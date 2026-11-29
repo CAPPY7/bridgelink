@@ -10,6 +10,17 @@
 - Open scans automatically stays off until you turn it on, and only a file the phone marks as a scan opens.
 - A Mac folder send gives up after 30 seconds instead of waiting forever.
 - A release tag must look like v1.2.3 and is passed in as an environment value, not pasted into the script.
+- The phone accepts a paired Mac only after a QR proof, a confirmed match code, or a token it already saved. It does not pin the fingerprint on a saved-token reconnect.
+- A message that is not part of pairing is ignored until the phone is paired.
+- Screen control works only when the phone is paired, control is on, and a mirror is active.
+- A picture from a Mac that is not the live paired one is dropped.
+- A shared photo is sent as a file. Text from a photo stays on the Send page.
+- The Mac can turn folder sync and phone input off. Turning them on from the Mac is ignored.
+- Clipboard sync stays off until it is turned on. A mode you already chose is kept. Mac clipboard history is a separate switch and stays off until it is turned on.
+- A photo is scaled so the long side is at most 2048 pixels. A photo that is still too large says so.
+- History keeps the path of a sent file. A missing file is not opened or sent again.
+- The microphone stops when the camera stops. Two edits of the same shared file keep both copies. Looking up a shared file does not create the folder.
+- Leave-lock sends a lock only when leave-lock is already on. Check for update hashes the disk image from a file and shows it in Finder. That hash is not a paid signature.
 - Nothing in 1.1.1 was tried on a real phone or Mac. CI runs unit tests and the emulator pairing test.
 
 ## 1.1.0

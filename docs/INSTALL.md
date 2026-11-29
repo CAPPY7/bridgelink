@@ -27,7 +27,7 @@ macOS 13 is the oldest version. macOS 14 uses the same first-open step as macOS 
 ## Pair
 
 1. Phone and Mac join the same Wi-Fi. Turn a VPN off for the first pair.
-2. On the phone, tap **Scan the Mac QR**. That is the main way. Paste and Find on Wi-Fi stay as backups.
+2. On the phone, tap **Scan the Mac QR**. That is the main way. Paste and Find on Wi-Fi stay as backups. Scan the Mac QR uses Google Play services. A phone without Play services can type the Mac address instead. That typed address does not need Play services.
 3. The QR lists every local Mac address. The phone tries each one.
 4. If you did not scan, both screens show a match code. Confirm it on both. A wrong code drops the attempt.
 5. After this, the phone reconnects by itself. You do not enter a code again unless you forget the device or the Mac key changed.

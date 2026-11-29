@@ -113,6 +113,8 @@ class LinkCore extends Service {
     volatile String matchCode = "";
     final AtomicBoolean fileCancel = new AtomicBoolean();
     volatile String sasPhoneNonce = "";
+    volatile String sasMacNonce = "";
+    volatile app.bridgelink.android.protocol.PairPath.Kind pairPath = app.bridgelink.android.protocol.PairPath.Kind.NONE;
     volatile String macCommit = "";
     LeaveWatch leave;
     PhoneFive five;
@@ -151,41 +153,25 @@ class LinkCore extends Service {
         manager().createNotificationChannel(ring);
         files = new FileBridge(this);
         five = new PhoneFive(this, new PhoneFive.Out() {
-            @Override
             public void frame(String type, JsonObject payload) throws Exception {
                 writeEnvelope(Envelope.make(type, "android", payload));
             }
-
-            @Override
-            public void status(String line) {
-                publish(line, null);
-            }
-
-            @Override
+            public void status(String line) { publish(line, null); }
             public long have(String id) {
                 return app.bridgelink.android.protocol.FolderAck.resume(fileHave.get(id), ackFresh.contains(id));
             }
-
-            @Override
-            public void dropAck(String id) {
-                dropFolderAck(id);
-            }
-
-            @Override
-            public boolean linkedNow() {
-                return paired;
-            }
+            public void dropAck(String id) { dropFolderAck(id); }
+            public boolean linkedNow() { return paired; }
         });
         six = new PhoneSix(this, new PhoneSix.Out() {
-            @Override
             public void frame(String type, JsonObject payload) throws Exception {
                 writeEnvelope(Envelope.make(type, "android", payload));
             }
-
-            @Override
-            public void status(String line) {
-                publish(line, null);
-            }
+            public void status(String line) { publish(line, null); }
+        }, new PhoneSix.Gates() {
+            public boolean paired() { return paired; }
+            public String flags() { return Prefs.open(LinkCore.this).getString("flags", ""); }
+            public boolean mirrorActive() { return MirrorService.active(); }
         });
         running = this;
         watchNetwork();
@@ -427,6 +413,8 @@ class LinkCore extends Service {
                 publish(plan.fatal, null);
                 return;
             }
+            pairPath = app.bridgelink.android.protocol.PairPath.fromHello(
+                    plan.payload, app.bridgelink.android.protocol.MacBook.known(book, seen));
             mine.channel = new FrameChannel(next);
             if (mine.closed || generation.get() != mine.gen) {
                 mine.close();
@@ -589,6 +577,12 @@ class LinkCore extends Service {
             publish("Wait until both screens show a code.", null);
             return;
         }
+        String own = app.bridgelink.android.protocol.Sas.code(sessionFp, sasPhoneNonce, sasMacNonce);
+        if (!own.equals(matchCode)) {
+            publish("The Mac code did not match. Connect again.", null);
+            return;
+        }
+        pairPath = app.bridgelink.android.protocol.PairPath.Kind.SAS_CONFIRMED;
         try {
             JsonObject payload = new JsonObject();
             payload.addProperty("code", matchCode);
@@ -842,6 +836,8 @@ class LinkCore extends Service {
                 return;
             }
             if (pinned == null || pinned.isEmpty()) {
+                // The handshake may finish so a match code can be shown. The fingerprint is not saved
+                // until the QR proof or the confirmed match code says this is the Mac.
                 return;
             }
             if (!MessageDigest.isEqual(pinned.getBytes(StandardCharsets.UTF_8), fp.getBytes(StandardCharsets.UTF_8))) {

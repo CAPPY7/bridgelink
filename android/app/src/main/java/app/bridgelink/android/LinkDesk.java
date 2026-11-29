@@ -88,11 +88,14 @@ final class LinkDesk {
         return value == null ? "" : value;
     }
 
+    private String lastSentPath = "";
+
     void sendFile(String source) {
         sendFiles(source);
     }
 
     void sendFiles(String source) {
+        lastSentPath = source == null ? "" : source;
         core.fileCancel.set(false);
         new Thread(() -> {
             if (!core.paired || core.files == null) {
@@ -133,7 +136,8 @@ final class LinkDesk {
             @Override
             public void progress(String name, int percent) {
                 if (percent == 100) {
-                    HistoryDatabase.record(core, "file", "out", name, name, 0, "done");
+                    String kept = lastSentPath == null || lastSentPath.isEmpty() ? name : lastSentPath;
+                    HistoryDatabase.record(core, "file", "out", name, kept, 0, "done");
                 }
                 long now = System.currentTimeMillis();
                 if (!app.bridgelink.android.protocol.ProgressPace.show(lastProgressAt, now, percent)) return;
@@ -214,6 +218,7 @@ final class LinkDesk {
     }
 
     private long waitHave(String id) {
+        core.dropFolderAck(id);
         long end = System.currentTimeMillis() + 800;
         while (System.currentTimeMillis() < end) {
             Long value = core.fileHave.remove(id);
@@ -432,7 +437,7 @@ final class LinkDesk {
     }
 
     boolean acceptClipboard() {
-        return Features.enabled(Prefs.open(core).getString("flags", ""), "clipboard", true);
+        return Features.enabled(Prefs.open(core).getString("flags", ""), "clipboard", false);
     }
 
     void watchClipboard() {

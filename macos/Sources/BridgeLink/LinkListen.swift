@@ -212,12 +212,14 @@ extension LinkModel {
                 }
             }
             let lanes = PictureLane.route(items)
-            pump.submit(lanes.pictures)
             let jsons = lanes.json
             let next = hold.buffer
             Task { @MainActor in
                 if self.liveID != id && !self.pendingSet.contains(id.uuidString) { return }
                 let stillPending = self.liveID != id
+                if PictureGate.allow(isLive: self.liveID == id) {
+                    pump.submit(lanes.pictures)
+                }
                 if failed {
                     connection.cancel()
                     self.note("Closed a connection that sent too much data.")

@@ -1,5 +1,5 @@
 export const PROTOCOL_VERSION = 1 as const;
-export const APP_VERSION = "1.0.0";
+export const APP_VERSION = "1.1.1";
 export const APPCAST_URL = "https://github.com/CAPPY7/bridgelink/releases/latest/download/appcast.xml";
 
 /** 1 when remote is newer, -1 when local is newer, 0 when they match. */
@@ -140,44 +140,3 @@ export function pairingGrid(seed: string, n = 21): boolean[][] {
   return grid;
 }
 
-async function aesKey(hex: string): Promise<CryptoKey> {
-  const raw = hexToBytes(hex);
-  if (raw.length !== 32) throw new Error("Expected a 32-byte key");
-  return crypto.subtle.importKey("raw", raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer, "AES-GCM", false, ["encrypt", "decrypt"]);
-}
-
-function bytesToB64(bytes: Uint8Array): string {
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  }
-  return btoa(binary);
-}
-
-function b64ToBytes(b64: string): Uint8Array {
-  const binary = atob(b64);
-  const out = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
-  return out;
-}
-
-/** AES-GCM seal. The sealed string does not contain the original text. */
-export async function sealJson(value: unknown, keyHex: string): Promise<string> {
-  const key = await aesKey(keyHex);
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const data = new TextEncoder().encode(JSON.stringify(value));
-  const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, data));
-  const packed = new Uint8Array(iv.length + cipher.length);
-  packed.set(iv, 0);
-  packed.set(cipher, iv.length);
-  return bytesToB64(packed);
-}
-
-export async function openJson<T>(sealed: string, keyHex: string): Promise<T> {
-  const packed = b64ToBytes(sealed);
-  const iv = packed.slice(0, 12);
-  const cipher = packed.slice(12);
-  const key = await aesKey(keyHex);
-  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, cipher);
-  return JSON.parse(new TextDecoder().decode(plain)) as T;
-}

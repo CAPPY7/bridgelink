@@ -514,8 +514,6 @@ public class ProtocolTest {
         assertFalse(Features.autoOpenScan("run.command", true));
         assertFalse(Features.autoOpenScan("app.pkg", true));
         assertFalse(Features.autoOpenScan("notes.txt", true));
-        assertTrue(Features.triggerMatches("charging", "charging", true));
-        assertFalse(Features.triggerMatches("charging", "charging", false));
         assertEquals(List.of("b"), Features.unseen(List.of("a"), List.of("a", "b")));
         assertEquals("photos/cat.jpg", Features.safeRelative("photos/../photos/cat.jpg".replace("photos/../", "")));
         assertEquals("photos/cat.jpg", Features.safeRelative("photos/cat.jpg"));
@@ -563,21 +561,6 @@ public class ProtocolTest {
         assertFalse(RestrictedHelp.blocked(32, 1));
         assertFalse(RestrictedHelp.blocked(34, 0));
         assertTrue(RestrictedHelp.stepsText().contains("Allow restricted settings"));
-        String secret = "pairing-secret-value";
-        assertEquals(32, Features.roomId(secret).length());
-        assertFalse(Features.roomId(secret).contains(secret));
-        byte[] key = Features.deriveKey(secret);
-        byte[] nonce = new byte[12];
-        nonce[0] = 7;
-        byte[] sealed = Features.seal(key, 1, nonce, "hello".getBytes(StandardCharsets.UTF_8));
-        assertEquals("hello", new String(Features.open(key, sealed), StandardCharsets.UTF_8));
-        sealed[sealed.length - 1] ^= 1;
-        try {
-            Features.open(key, sealed);
-            assertTrue(false);
-        } catch (Exception expected) {
-            assertTrue(true);
-        }
         assertEquals(17, Features.streamHeader(3, 100, 1, 20).length);
         assertEquals(20, Features.streamLength(Features.streamHeader(3, 100, 1, 20)));
         Frame.Parser parser = new Frame.Parser();
@@ -838,7 +821,10 @@ public class ProtocolTest {
                 "find_mac", "find_stop", "media", "media_now", "lock", "lock_setup",
                 "dnd", "sms", "folder", "pointer", "mirror_start", "mirror_stop",
                 "cam_start", "cam_stop", "control", "forget", "hello", "paired", "error",
-                "call", "call_decline", "photo_list", "photo_page", "photo_thumb", "photo_get", "signal"
+                "call", "call_decline", "photo_list", "photo_page", "photo_thumb", "photo_get", "signal",
+                "ring", "sas", "sas_reveal", "sas_confirm", "input", "folder_pause", "folder_index",
+                "folder_want", "folder_part", "folder_delete", "sms_send", "sms_ask", "sms_list", "sms_new",
+                "wifi", "watch"
         };
         assertEquals(FeatureMessages.TYPES.length, types.length);
         for (String type : types) {

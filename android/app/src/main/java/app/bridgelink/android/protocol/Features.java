@@ -12,11 +12,6 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import javax.crypto.Cipher;
-import javax.crypto.Mac;
-import javax.crypto.spec.GCMParameterSpec;
-import javax.crypto.spec.SecretKeySpec;
-
 /**
  * Pure rules for every feature. No Android APIs, so unit tests can run them
  * and the Mac port can match the same decisions.
@@ -233,10 +228,6 @@ public final class Features {
         return lower.startsWith("scan-") && (lower.endsWith(".pdf") || lower.endsWith(".jpg"));
     }
 
-    public static boolean triggerMatches(String rule, String event, boolean enabled) {
-        return enabled && rule != null && rule.equals(event);
-    }
-
     public static List<String> unseen(List<String> already, List<String> current) {
         LinkedHashSet<String> seen = new LinkedHashSet<>();
         if (already != null) seen.addAll(already);
@@ -270,48 +261,6 @@ public final class Features {
         return !ongoing && !silent && appAllowed && !duplicate;
     }
 
-    public static String roomId(String pairingSecret) {
-        if (pairingSecret == null || pairingSecret.length() < 16) return "";
-        return Transfers.sha256Hex(pairingSecret.getBytes(StandardCharsets.UTF_8)).substring(0, 32);
-    }
-
-    public static byte[] deriveKey(String pairingSecret) {
-        byte[] ikm = (pairingSecret == null ? "" : pairingSecret).getBytes(StandardCharsets.UTF_8);
-        return hkdf(ikm, "bridgelink-e2e-v1".getBytes(StandardCharsets.UTF_8), "key".getBytes(StandardCharsets.UTF_8), 32);
-    }
-
-    public static byte[] seal(byte[] key, long counter, byte[] nonce, byte[] plaintext) throws Exception {
-        if (key == null || key.length != 32 || nonce == null || nonce.length != 12 || plaintext == null) {
-            throw new IllegalArgumentException("Bad seal");
-        }
-        if (counter < 0) throw new IllegalArgumentException("Bad counter");
-        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(key, "AES"), new GCMParameterSpec(128, nonce));
-        cipher.updateAAD(ByteBuffer.allocate(8).putLong(counter).array());
-        byte[] body = cipher.doFinal(plaintext);
-        ByteBuffer out = ByteBuffer.allocate(12 + 8 + body.length);
-        out.put(nonce);
-        out.putLong(counter);
-        out.put(body);
-        return out.array();
-    }
-
-    public static byte[] open(byte[] key, byte[] sealed) throws Exception {
-        if (key == null || key.length != 32 || sealed == null || sealed.length < 12 + 8 + 16) {
-            throw new IllegalArgumentException("Bad seal");
-        }
-        ByteBuffer in = ByteBuffer.wrap(sealed);
-        byte[] nonce = new byte[12];
-        in.get(nonce);
-        long counter = in.getLong();
-        byte[] body = new byte[in.remaining()];
-        in.get(body);
-        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(key, "AES"), new GCMParameterSpec(128, nonce));
-        cipher.updateAAD(ByteBuffer.allocate(8).putLong(counter).array());
-        return cipher.doFinal(body);
-    }
-
     /** Full notification text only when the Mac is unlocked and show-text is on. */
     public static final class Notice {
         public final String title;
@@ -329,11 +278,6 @@ public final class Features {
         String shownTitle = title == null || title.isEmpty() ? name : title;
         String shownBody = body == null ? "" : body;
         return new Notice(shownTitle, shownBody);
-    }
-
-    public static long counterOf(byte[] sealed) {
-        if (sealed == null || sealed.length < 20) return -1;
-        return ByteBuffer.wrap(sealed, 12, 8).getLong();
     }
 
     /** 4 byte id, 8 byte offset, 1 flag byte, 4 byte payload length. No media bytes. */
@@ -422,32 +366,6 @@ public final class Features {
             alt = !alt;
         }
         return sum % 10 == 0;
-    }
-
-    static byte[] hkdf(byte[] ikm, byte[] salt, byte[] info, int length) {
-        try {
-            Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(salt, "HmacSHA256"));
-            byte[] prk = mac.doFinal(ikm);
-            byte[] okm = new byte[length];
-            byte[] block = new byte[0];
-            int offset = 0;
-            int counter = 1;
-            while (offset < length) {
-                mac.init(new SecretKeySpec(prk, "HmacSHA256"));
-                mac.update(block);
-                mac.update(info);
-                mac.update((byte) counter);
-                block = mac.doFinal();
-                int take = Math.min(block.length, length - offset);
-                System.arraycopy(block, 0, okm, offset, take);
-                offset += take;
-                counter++;
-            }
-            return okm;
-        } catch (Exception error) {
-            throw new IllegalStateException(error);
-        }
     }
 
     /** Used by the fuzz test so a hash of random bytes stays available without logging them. */

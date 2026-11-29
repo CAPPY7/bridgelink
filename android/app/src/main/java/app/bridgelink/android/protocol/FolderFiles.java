@@ -85,7 +85,7 @@ public final class FolderFiles {
                 close(slot);
                 File dir = new File(root, ".incoming");
                 if (!dir.isDirectory() && !dir.mkdirs()) return "Could not store the shared file.";
-                File tmp = new File(dir, safe.replace('/', '_'));
+                File tmp = new File(dir, safe.replace('/', '_') + "-" + Long.toHexString(System.nanoTime()));
                 if (tmp.exists() && !tmp.delete()) return "Could not store the shared file.";
                 slot = new Partial(tmp, size, mtime, sha, safe, MessageDigest.getInstance("SHA-256"));
                 incoming.put(safe, slot);
@@ -169,12 +169,29 @@ public final class FolderFiles {
         File dest = resolve(safe);
         if (dest == null) return null;
         if (!dest.isFile()) return dest;
-        if (sha.equalsIgnoreCase(sha(dest))) return dest;
-        String conflict = StageFive.conflictName(safe);
-        File copy = resolve(conflict);
-        if (copy == null) return null;
-        if (!copy.exists()) return copy;
-        return copy;
+        if (sha != null && sha.equalsIgnoreCase(sha(dest))) return dest;
+        String legacy = StageFive.conflictName(safe);
+        if (legacy != null) {
+            File named = resolve(legacy);
+            if (named != null && !named.exists()) return named;
+        }
+        for (int n = 1; n < 100; n++) {
+            File copy = resolve(conflictPath(safe, n));
+            if (copy == null) return null;
+            if (!copy.exists()) return copy;
+        }
+        return null;
+    }
+
+    /** "notes/a.txt" with n=2 becomes "notes/a (conflict 2).txt". */
+    static String conflictPath(String safe, int n) {
+        int slash = safe.lastIndexOf('/');
+        String dir = slash < 0 ? "" : safe.substring(0, slash + 1);
+        String file = slash < 0 ? safe : safe.substring(slash + 1);
+        int dot = file.lastIndexOf('.');
+        String stem = dot <= 0 ? file : file.substring(0, dot);
+        String ext = dot <= 0 ? "" : file.substring(dot);
+        return dir + stem + " (conflict " + n + ")" + ext;
     }
 
     private void walk(File dir, String prefix, List<StageFive.Entry> items, Map<String, StageFive.Entry> prior) {
@@ -219,7 +236,6 @@ public final class FolderFiles {
             if (!SafePath.inside(root, file)) return null;
             File parent = file.getParentFile();
             if (parent != null && !SafePath.inside(root, parent)) return null;
-            if (parent != null && !parent.isDirectory()) parent.mkdirs();
             return file;
         } catch (Exception error) {
             return null;

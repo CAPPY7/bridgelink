@@ -106,7 +106,7 @@ public final class IncomingFile {
 
     public func matches(_ sha256: String) -> Bool {
         if failed || written != size { return false }
-        var copy = digest
+        let copy = digest
         let hex = copy.finalize().map { String(format: "%02x", $0) }.joined()
         return constantTimeEquals(hex, sha256.lowercased())
     }

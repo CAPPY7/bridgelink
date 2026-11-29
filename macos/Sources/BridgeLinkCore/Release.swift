@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// Compares the installed app with the Sparkle-style appcast. No network in the compare itself.
@@ -89,6 +90,34 @@ public enum ReleaseCheck {
         } catch {
             return nil
         }
+    }
+
+    /// Writes the download to a file. The disk image is not held in memory.
+    public static func downloadFile(_ address: String, to dest: URL) async -> Bool {
+        guard let url = URL(string: address) else { return false }
+        do {
+            let (temp, response) = try await URLSession.shared.download(from: url)
+            if let http = response as? HTTPURLResponse, http.statusCode >= 400 { return false }
+            if FileManager.default.fileExists(atPath: dest.path) {
+                try FileManager.default.removeItem(at: dest)
+            }
+            try FileManager.default.moveItem(at: temp, to: dest)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    public static func sha256File(_ url: URL) -> String? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        var hasher = SHA256()
+        while true {
+            let chunk = handle.readData(ofLength: 1024 * 1024)
+            if chunk.isEmpty { break }
+            hasher.update(data: chunk)
+        }
+        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
     private static func parts(_ raw: String) -> [Int] {

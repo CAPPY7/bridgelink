@@ -152,7 +152,11 @@ public final class MirrorCast {
             @Override
             public void onDisplayChanged(int displayId) {
                 if (displayId != Display.DEFAULT_DISPLAY || !running) return;
-                main.post(MirrorCast.this::rebuild);
+                if (Looper.myLooper() == Looper.getMainLooper()) {
+                    new Thread(MirrorCast.this::rebuild, "bridgelink-mirror-rebuild").start();
+                    return;
+                }
+                rebuild();
             }
         };
         manager.registerDisplayListener(listener, main);

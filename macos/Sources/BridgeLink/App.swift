@@ -40,7 +40,10 @@ final class LinkModel: ObservableObject {
     @Published var draft = ""
     @Published var lines: [String] = ["Waiting for the phone."]
     @Published var launchAtLogin = SMAppService.mainApp.status == .enabled
-    @Published var clipboardMode = UserDefaults.standard.string(forKey: "clipboardMode") ?? "auto"
+    @Published var clipboardMode = UserDefaults.standard.string(forKey: "clipboardMode") ?? "off"
+    @Published var clipHistoryOn = UserDefaults.standard.object(forKey: "clipHistoryOn") == nil
+        ? false
+        : UserDefaults.standard.bool(forKey: "clipHistoryOn")
     @Published var pendingClipboard = ""
     @Published var pendingLink = ""
     @Published var linkDraft = ""

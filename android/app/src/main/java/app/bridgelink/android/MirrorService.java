@@ -16,7 +16,12 @@ import app.bridgelink.android.protocol.ServiceStart;
 /** Holds the screen-share permission while the Mac window is open. */
 public final class MirrorService extends Service {
     public static final String ACTION_STOP = "app.bridgelink.android.MIRROR_STOP";
+    private static volatile boolean live;
     private MirrorCast cast;
+
+    public static boolean active() {
+        return live;
+    }
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -64,6 +69,7 @@ public final class MirrorService extends Service {
         if (cast != null) cast.stop();
         cast = new MirrorCast();
         cast.start(this, projection, quality);
+        live = true;
         LinkService.postStatus("Sharing the screen with the Mac.");
         return START_NOT_STICKY;
     }
@@ -75,6 +81,7 @@ public final class MirrorService extends Service {
     }
 
     private void stopQuiet() {
+        live = false;
         if (cast != null) cast.stop();
         cast = null;
         try {
@@ -85,6 +92,7 @@ public final class MirrorService extends Service {
     }
 
     private void stop() {
+        live = false;
         if (cast != null) cast.stop();
         cast = null;
         stopForeground(STOP_FOREGROUND_REMOVE);

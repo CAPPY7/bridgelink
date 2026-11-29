@@ -10,7 +10,9 @@ import android.os.Build;
 
 import com.google.gson.JsonObject;
 
+import app.bridgelink.android.protocol.ControlGate;
 import app.bridgelink.android.protocol.Envelope;
+import app.bridgelink.android.protocol.Features;
 import app.bridgelink.android.protocol.StageSix;
 
 /** Screen mirror, camera, and touches. The link service only forwards. */
@@ -23,10 +25,54 @@ public final class PhoneSix {
 
     private final Context context;
     private final Out out;
+    private final Gates gates;
+
+    public interface Gates {
+        boolean paired();
+
+        String flags();
+
+        boolean mirrorActive();
+    }
 
     public PhoneSix(Context context, Out out) {
+        this(context, out, new Gates() {
+            @Override
+            public boolean paired() {
+                return false;
+            }
+
+            @Override
+            public String flags() {
+                return "";
+            }
+
+            @Override
+            public boolean mirrorActive() {
+                return false;
+            }
+        });
+    }
+
+    public PhoneSix(Context context, Out out, Gates gates) {
         this.context = context.getApplicationContext();
         this.out = out;
+        this.gates = gates == null ? new Gates() {
+            @Override
+            public boolean paired() {
+                return false;
+            }
+
+            @Override
+            public String flags() {
+                return "";
+            }
+
+            @Override
+            public boolean mirrorActive() {
+                return false;
+            }
+        } : gates;
     }
 
     public boolean known(String kind) {
@@ -51,6 +97,10 @@ public final class PhoneSix {
     public boolean handle(Envelope message) {
         switch (message.type) {
             case "mirror_start" -> {
+                if (!mayAsk("mirror")) {
+                    out.status("Screen share is off on the phone.");
+                    return true;
+                }
                 ask("mirror", StageSix.qualityName(message.text("quality")), "back", 1, false, false);
                 out.status("Allow screen share");
                 return true;
@@ -61,6 +111,10 @@ public final class PhoneSix {
                 return true;
             }
             case "cam_start" -> {
+                if (!mayAsk("cam")) {
+                    out.status("The camera is off on the phone.");
+                    return true;
+                }
                 int zoom = 1;
                 try {
                     zoom = Integer.parseInt(message.text("zoom"));
@@ -77,6 +131,17 @@ public final class PhoneSix {
                 return true;
             }
             case "control" -> {
+                if (!shouldTouch(gates.paired(), gates.flags(), gates.mirrorActive())) {
+                    out.status(ControlGate.OFF);
+                    try {
+                        JsonObject error = new JsonObject();
+                        error.addProperty("code", "control_off");
+                        error.addProperty("body", ControlGate.OFF);
+                        out.frame("error", error);
+                    } catch (Exception ignored) {
+                    }
+                    return true;
+                }
                 StageSix.Tap tap = StageSix.control(
                         message.text("kind"),
                         number(message.text("x")),
@@ -92,6 +157,17 @@ public final class PhoneSix {
                 return false;
             }
         }
+    }
+
+    static boolean shouldTouch(boolean paired, String flags, boolean mirrorActive) {
+        return ControlGate.allow(paired, Features.enabled(flags, "control", false), mirrorActive);
+    }
+
+    private boolean mayAsk(String kind) {
+        String flags = gates.flags();
+        if ("mirror".equals(kind)) return Features.enabled(flags, "mirror", false);
+        if ("cam".equals(kind)) return Features.enabled(flags, "camera", false);
+        return false;
     }
 
     private void ask(String kind, String quality, String facing, int zoom, boolean flash, boolean mic) {

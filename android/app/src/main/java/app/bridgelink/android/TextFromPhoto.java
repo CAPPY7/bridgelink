@@ -14,6 +14,7 @@ import java.io.InputStream;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import app.bridgelink.android.protocol.PhotoScale;
 import app.bridgelink.android.protocol.TextCap;
 
 /** Reads words from a picture on the phone. No network. The model is inside the app. */
@@ -21,7 +22,7 @@ public final class TextFromPhoto {
     public interface Done {
         void text(String value);
 
-        void failed();
+        void failed(String message);
     }
 
     private static final ExecutorService IO = Executors.newSingleThreadExecutor(runnable -> {
@@ -37,11 +38,25 @@ public final class TextFromPhoto {
         IO.execute(() -> {
             TextRecognizer recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
             Bitmap bitmap = null;
-            try (InputStream in = app.getContentResolver().openInputStream(uri)) {
-                bitmap = BitmapFactory.decodeStream(in);
+            try {
+                BitmapFactory.Options bounds = new BitmapFactory.Options();
+                bounds.inJustDecodeBounds = true;
+                try (InputStream in = app.getContentResolver().openInputStream(uri)) {
+                    if (in == null) {
+                        recognizer.close();
+                        done.failed("Could not read that photo. Try another picture.");
+                        return;
+                    }
+                    BitmapFactory.decodeStream(in, null, bounds);
+                }
+                BitmapFactory.Options opts = new BitmapFactory.Options();
+                opts.inSampleSize = PhotoScale.sampleSize(bounds.outWidth, bounds.outHeight, PhotoScale.MAX_SIDE);
+                try (InputStream in = app.getContentResolver().openInputStream(uri)) {
+                    bitmap = in == null ? null : BitmapFactory.decodeStream(in, null, opts);
+                }
                 if (bitmap == null) {
                     recognizer.close();
-                    done.failed();
+                    done.failed("Could not read that photo. Try another picture.");
                     return;
                 }
                 Bitmap held = bitmap;
@@ -54,15 +69,22 @@ public final class TextFromPhoto {
                         .addOnFailureListener(error -> {
                             held.recycle();
                             recognizer.close();
-                            done.failed();
+                            done.failed("Could not read that photo. Try another picture.");
                         });
+            } catch (OutOfMemoryError error) {
+                if (bitmap != null) bitmap.recycle();
+                try {
+                    recognizer.close();
+                } catch (Exception ignoredClose) {
+                }
+                done.failed("That photo is too large to read.");
             } catch (Exception ignored) {
                 if (bitmap != null) bitmap.recycle();
                 try {
                     recognizer.close();
                 } catch (Exception ignoredClose) {
                 }
-                done.failed();
+                done.failed("Could not read that photo. Try another picture.");
             }
         });
     }

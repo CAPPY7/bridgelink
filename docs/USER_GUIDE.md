@@ -14,7 +14,7 @@ On the Mac, the setup window also explains Finder. Right-click a file, then Quic
 
 - Pair on the same Wi-Fi. Scan the Mac QR. That is the first button on the phone. The code lasts 2 minutes.
 - Send a note, a link, or files either way. Drop files on the Mac window or the menu-bar icon.
-- Clipboard can stay in sync. Passwords and card numbers are skipped. Both apps keep the last 100 copies.
+- Clipboard stays off until you turn it on. A mode you already chose is kept. Passwords and card numbers are skipped. Clipboard history is a separate switch, off until you turn it on.
 - Notifications can mirror, with reply when the phone app allows it. Texts can be read and sent from the Mac after you allow SMS. Files stay with files. There is no combined list.
 - The phone can be a trackpad, keyboard, and slide remote. The Mac needs Accessibility.
 - Mirror shows the phone screen in a Mac window. Closing it stops the picture. Clicks in that window need the phone accessibility service.

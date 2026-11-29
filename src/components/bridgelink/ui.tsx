@@ -1,7 +1,7 @@
 import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { formatFingerprint } from "@/lib/bridgelink/protocol";
-import { DEMO_NOW, useBridge } from "@/lib/bridgelink/store";
+import { useBridge } from "@/lib/bridgelink/store";
 
 export function Mark({ className }: { className?: string }) {
   return (
@@ -102,27 +102,11 @@ export function Empty({ title, body }: { title: string; body: string }) {
   );
 }
 
-export function formatBytes(n: number): string {
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
-  return `${(n / 1024 / 1024).toFixed(1)} MB`;
-}
-
 export function ClockLabel({ clock }: { clock: number }) {
   const [live, setLive] = useState(false);
   useEffect(() => setLive(true), []);
   const text = live ? new Date(clock).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "--:--";
   return <span className="tabular-nums">{text}</span>;
-}
-
-export function ago(ts: number, nowMs = DEMO_NOW): string {
-  const s = Math.max(1, Math.round((nowMs - ts) / 1000));
-  if (s < 60) return `${s}s ago`;
-  const m = Math.round(s / 60);
-  if (m < 60) return `${m}m ago`;
-  const h = Math.round(m / 60);
-  if (h < 48) return `${h}h ago`;
-  return `${Math.round(h / 24)}d ago`;
 }
 
 export const SLIDES = [

@@ -72,7 +72,7 @@ for row in rows:
             errors.append(f"feature {row[0]} says finished without unit, integration, and manual ids")
     for item in named:
         name = item.split(".")[-1]
-        if name not in blob:
+        if not re.search(rf"(?:void|func|fun)\s+{re.escape(name)}\s*\(|test\(\s*[\"']{re.escape(name)}[\"']", blob):
             errors.append(f"feature {row[0]} lists missing test {name}")
 
 proto_path = root / "android/app/src/test/java/app/bridgelink/android/protocol/ProtocolTest.java"

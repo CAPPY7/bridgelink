@@ -51,7 +51,7 @@ fun HomePage(model: PhoneModel, actions: PhoneActions) {
         if (model.status.contains("key changed", ignoreCase = true)) {
             BigButton("Forget this Mac and scan again", "repair", actions::repair)
         }
-        if (model.status.contains("code", ignoreCase = true)) {
+        if (model.status.startsWith("Match code")) {
             BigButton("Codes match", "confirm", actions::confirm)
         }
         Text("Quick actions", style = MaterialTheme.typography.titleMedium)

@@ -598,6 +598,11 @@ class PhoneWork(private val activity: MainActivity) {
                 intent.action = LinkService.ACTION_SEND
                 when (row.kind) {
                     "file" -> {
+                        val blocked = app.bridgelink.android.protocol.HistoryReplay.blocked("file", row.body, java.io.File(row.body ?: "").isFile)
+                        if (blocked != null) {
+                            model.status = blocked
+                            return@runOnUiThread
+                        }
                         intent.putExtra(LinkService.EXTRA_KIND, "file")
                         intent.putExtra(LinkService.EXTRA_BODY, row.body)
                     }
@@ -622,7 +627,13 @@ class PhoneWork(private val activity: MainActivity) {
                 if (row == null) return@runOnUiThread
                 when (app.bridgelink.android.protocol.HistoryQuery.openPlan(row.kind)) {
                     "view" -> {
-                        val uri = Uri.parse(row.body)
+                        val blocked = app.bridgelink.android.protocol.HistoryReplay.blocked("file", row.body, java.io.File(row.body ?: "").isFile)
+                        if (blocked != null) {
+                            model.status = blocked
+                            return@runOnUiThread
+                        }
+                        val file = java.io.File(row.body ?: "")
+                        val uri = if (row.body != null && row.body.contains("://")) Uri.parse(row.body) else Uri.fromFile(file)
                         val view = Intent(Intent.ACTION_VIEW).setData(uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
                         try {
                             activity.startActivity(view)

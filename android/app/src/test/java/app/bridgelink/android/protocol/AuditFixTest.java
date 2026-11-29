@@ -57,7 +57,7 @@ public class AuditFixTest {
         assertTrue(outside.mkdirs());
         Files.createSymbolicLink(new File(root, "link").toPath(), outside.toPath());
         FolderFiles files = new FolderFiles(root);
-        File tmp = File.createTempFile("bl", ".bin");
+        File tmp = File.createTempFile("bl-part", ".bin");
         Files.write(tmp.toPath(), "hi".getBytes(StandardCharsets.UTF_8));
         String stored = files.storeFile("link/newdir/note.txt", tmp);
         assertEquals("Refused a shared file.", stored);

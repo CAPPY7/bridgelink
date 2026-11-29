@@ -62,7 +62,7 @@ What was tested: CI unit tests and the emulator pairing test. Nothing in this bu
 | 7 | OTP auto-copy | Built – NOT TESTED on a device. Codes from notifications and SMS, cleared on the Mac after 60 seconds |
 | 8 | Open a link on the other device | Built – NOT TESTED on a device. Both ways, with an always-open option |
 | 9 | Trackpad, keyboard, slides | Built – NOT TESTED on a device. Drag, click, two-finger scroll, right-click, typing, slides, and a laser dot. The Mac needs Accessibility |
-| 10 | Clipboard sync | Built – NOT TESTED on a device. On or off, skips sensitive text, sends small pictures |
+| 10 | Clipboard sync | Built – NOT TESTED on a device. Off until you turn it on. A mode you already chose is kept. Skips sensitive text and sends small pictures |
 | 11 | SMS | Built – NOT TESTED on a device. Read, send, banners, and a SIM choice. Allow SMS on the phone |
 | 12 | Screen mirror | Built – NOT TESTED on a device. Phone screen in a Mac window. Closing the window stops it. Quality is low, medium, or high |
 | 13 | Control the phone while mirroring | Built – NOT TESTED on a device. Click, drag, scroll, and type through the phone accessibility service. Back, Home, and Recents. The Mac never unlocks the phone |
@@ -75,11 +75,11 @@ What was tested: CI unit tests and the emulator pairing test. Nothing in this bu
 | 20 | Scan to Mac | Built – NOT TESTED on a device |
 | 21 | When-this-then-that rules | Removed in phase 2 |
 | 22 | Quick drop | Built – NOT TESTED on a device. Quick Settings tile, menu-bar drop, and a floating drop zone |
-| 23 | Pairing | Built – NOT TESTED on a device. QR, several phones and Macs, rename, and forget |
-| 24 | Encrypted local link (TLS, pinned key) | Built – NOT TESTED on a device. TLS on the local link, with the Mac key pinned |
+| 23 | Pairing | Built – NOT TESTED on a device. The phone saves a Mac only after a QR proof, a confirmed match code, or a token it already has |
+| 24 | Encrypted local link (TLS, pinned key) | Built – NOT TESTED on a device. TLS on the local link. The phone pins the Mac key only after a QR proof or a confirmed match code |
 | 25 | Key pin | Built – NOT TESTED on a device. If the Mac key changed, forget it and scan again |
 | 26 | Call alerts | Built – NOT TESTED on a device. Off until you turn it on. Decline is on the Mac banner |
-| 27 | Transfer history | Built – NOT TESTED on a device. Search files, links, and notes on the phone |
+| 27 | Transfer history | Built – NOT TESTED on a device. Search files, links, and notes on the phone. A file that is no longer there is not sent again |
 | 28 | Phone photos | Built – NOT TESTED on a device. Off until you turn it on. The Mac loads 30 at a time |
 | 29 | Sharper screen mirror | Built – NOT TESTED on a device. Quality follows the picture. Medium is 24 frames a second |
 | 30 | Menu-bar phone status | Built – NOT TESTED on a device. A menu-bar panel, not a widget. A widget does not load from a free sideload with no paid Apple team |

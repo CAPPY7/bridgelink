@@ -26,6 +26,13 @@ if f"BridgeLink {name}" not in about:
     errors.append(f"Mac About sheet does not say BridgeLink {name}")
 if not re.search(rf"Version {re.escape(name)}(?:\s|\.|$)", readme):
     errors.append(f"README does not say Version {name}")
+demo = (root / "src/lib/bridgelink/protocol.ts").read_text()
+mac_demo = (root / "src/components/bridgelink/mac.tsx").read_text()
+phone_demo = (root / "src/components/bridgelink/phone.tsx").read_text()
+if f'APP_VERSION = "{name}"' not in demo:
+    errors.append(f"demo protocol version is not {name}")
+if f"BridgeLink {name}" not in mac_demo or f"BridgeLink {name}" not in phone_demo:
+    errors.append(f"demo screens do not say BridgeLink {name}")
 if len(sys.argv) > 1 and sys.argv[1] != "v" + name:
     errors.append(f"tag {sys.argv[1]} is not v{name}")
 if errors:

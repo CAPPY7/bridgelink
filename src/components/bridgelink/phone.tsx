@@ -11,7 +11,8 @@ import {
 import { bindVideo, ensureCamera, releaseCamera, unbindVideo } from "@/lib/bridgelink/camera";
 import { pairingGrid } from "@/lib/bridgelink/protocol";
 import { useBridge, type ClipMethod, type SystemPage, TRACKS } from "@/lib/bridgelink/store";
-import { Ask, Btn, ClockLabel, Empty, Field, KeyWall, Pill, Progress, SLIDES, ago, formatBytes } from "./ui";
+import { Ask, Btn, ClockLabel, Empty, Field, KeyWall, Pill, Progress, SLIDES } from "./ui";
+import { ago, formatBytes } from "./format";
 
 const NAV = [
   { id: "home", label: "Home", icon: House },
@@ -1027,7 +1028,7 @@ function SettingsPage() {
       <Btn variant="danger" onClick={() => s.resetDesk()}>
         Reset BridgeLink
       </Btn>
-      <p className="text-xs text-subtle">BridgeLink 1.0.0</p>
+      <p className="text-xs text-subtle">BridgeLink 1.1.1</p>
       <Btn variant="danger" onClick={() => setConfirm("clear")}>
         Clear history
       </Btn>

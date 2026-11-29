@@ -32,7 +32,7 @@ Status words are only: Not started, Building, Built – NOT TESTED on a device, 
 | 26 | Call alerts with Decline (off by default) | Built – NOT TESTED on a device | CallRulesTest.callNoticeBecomesANameAndKey | CoreTests.testPhaseTwoMessagesStayKnown | ProtocolTest.everyFeatureMessageRoundTrips | M26 |
 | 27 | Searchable transfer history | Built – NOT TESTED on a device | HistoryQueryTest.searchEscapesWildcardsAndSkipsSecrets | CoreTests.testPhaseTwoMessagesStayKnown | MigrationTest.versionTwoKeepsTheOldRow | M27 |
 | 28 | Phone photos on the Mac (off by default) | Built – NOT TESTED on a device | PhotoRulesTest.pagesAreNewestFirstWithNoOverlap | CoreTests.testPhaseTwoMessagesStayKnown | ProtocolTest.everyFeatureMessageRoundTrips | M28 |
-| 29 | Sharper screen mirror | Built – NOT TESTED on a device | PictureFitTest | CoreTests.testStageSixRules | StageSixDeviceTest.stageSixOnDevice | M29 |
+| 29 | Sharper screen mirror | Built – NOT TESTED on a device | PictureFitTest.portraitKeepsItsShape | CoreTests.testStageSixRules | StageSixDeviceTest.stageSixOnDevice | M29 |
 | 30 | Phone status in the menu bar (menu-bar panel, not a widget) | Built – NOT TESTED on a device | SignalRulesTest.signalIsSentOnlyWhenTheBarsChange | CoreTests.testPlainFailuresAndSignal | ProtocolTest.everyFeatureMessageRoundTrips | M30 |
 | 31 | Pause phone notifications | Built – NOT TESTED on a device | DndFollowTest.toggleFollowsThePhoneReplyNotTheGuess | CoreTests.testPlainFailuresAndSignal | ProtocolTest.everyFeatureMessageRoundTrips | M31 |
 | 32 | Text from a photo | Built – NOT TESTED on a device | TextCapTest.trimsAndCapsAtOneHundredThousand | CoreTests.testPhaseTwoMessagesStayKnown | ProtocolTest.everyFeatureMessageRoundTrips | M32 |

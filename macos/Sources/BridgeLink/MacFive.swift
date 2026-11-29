@@ -835,8 +835,7 @@ extension LinkModel {
             if trackpadOn && !MacInput.trusted() { notePointerOnce() }
             return true
         case "pointer":
-            let flags = UserDefaults.standard.string(forKey: "flags") ?? ""
-            guard Features.enabled(flags, "input", fallback: false) else {
+            guard RemoteSwitch.pointer(trackpadOn) else {
                 note("Phone trackpad is off")
                 return true
             }

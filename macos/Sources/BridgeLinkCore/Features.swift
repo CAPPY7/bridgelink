@@ -1,4 +1,3 @@
-import CryptoKit
 import Darwin
 import Foundation
 
@@ -188,8 +187,10 @@ public enum Features {
         return lower.hasPrefix("scan-") && (lower.hasSuffix(".pdf") || lower.hasSuffix(".jpg"))
     }
 
-    public static func triggerMatches(rule: String, event: String, enabled: Bool) -> Bool {
-        enabled && rule == event
+    public static func clipboardDefault(_ stored: String?) -> String {
+        let mode = stored?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if mode.isEmpty { return "off" }
+        return mode
     }
 
     public static func unseen(already: [String], current: [String]) -> [String] {
@@ -218,48 +219,6 @@ public enum Features {
         let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty || trimmed.count > 180 { return "" }
         return "notify-" + trimmed
-    }
-
-    public static func roomId(_ pairingSecret: String) -> String {
-        if pairingSecret.count < 16 { return "" }
-        return String(sha256Hex(pairingSecret).prefix(32))
-    }
-
-    public static func deriveKey(_ pairingSecret: String) -> Data {
-        hkdf(ikm: Data(pairingSecret.utf8), salt: Data("bridgelink-e2e-v1".utf8), info: Data("key".utf8), length: 32)
-    }
-
-    public static func directionKey(_ secret: String, _ info: String) -> Data {
-        hkdf(ikm: Data(secret.utf8), salt: Data("bridgelink-e2e-v1".utf8), info: Data(info.utf8), length: 32)
-    }
-
-    public static func seal(key: Data, counter: Int64, nonce: Data, plaintext: Data) throws -> Data {
-        if key.count != 32 || nonce.count != 12 || counter < 0 { throw CodecError.badJson }
-        let box = try AES.GCM.seal(plaintext, using: SymmetricKey(data: key), nonce: AES.GCM.Nonce(data: nonce), authenticating: counterData(counter))
-        var out = Data()
-        out.append(nonce)
-        out.append(counterData(counter))
-        out.append(box.ciphertext)
-        out.append(box.tag)
-        return out
-    }
-
-    public static func open(key: Data, sealed: Data) throws -> Data {
-        if key.count != 32 || sealed.count < 12 + 8 + 16 { throw CodecError.badJson }
-        let nonce = sealed.prefix(12)
-        let counter = sealed.subdata(in: 12..<20)
-        let body = sealed.suffix(from: 20)
-        let tag = body.suffix(16)
-        let cipher = body.dropLast(16)
-        let box = try AES.GCM.SealedBox(nonce: AES.GCM.Nonce(data: nonce), ciphertext: cipher, tag: tag)
-        return try AES.GCM.open(box, using: SymmetricKey(data: key), authenticating: counter)
-    }
-
-    public static func counterOf(_ sealed: Data) -> Int64 {
-        if sealed.count < 20 { return -1 }
-        var value: Int64 = 0
-        for byte in sealed.subdata(in: 12..<20) { value = (value << 8) | Int64(byte) }
-        return value
     }
 
     public struct Notice: Equatable {
@@ -380,32 +339,6 @@ public enum Features {
             alt.toggle()
         }
         return sum % 10 == 0
-    }
-
-    private static func hkdf(ikm: Data, salt: Data, info: Data, length: Int) -> Data {
-        let prk = Data(HMAC<SHA256>.authenticationCode(for: ikm, using: SymmetricKey(data: salt)))
-        var okm = Data()
-        var block = Data()
-        var counter = 1
-        while okm.count < length {
-            var message = block
-            message.append(info)
-            message.append(UInt8(counter))
-            block = Data(HMAC<SHA256>.authenticationCode(for: message, using: SymmetricKey(data: prk)))
-            okm.append(block)
-            counter += 1
-        }
-        return okm.prefix(length)
-    }
-
-    private static func counterData(_ counter: Int64) -> Data {
-        var out = Data(count: 8)
-        var value = counter
-        for index in (0..<8).reversed() {
-            out[index] = UInt8(value & 0xff)
-            value >>= 8
-        }
-        return out
     }
 
     private static func appendInt(_ value: Int, _ bytes: Int, _ out: inout Data) {

@@ -407,17 +407,6 @@ final class CoreTests: XCTestCase {
         XCTAssertTrue(LinkKind.firewall.message.contains("Firewall"))
         XCTAssertFalse(LinkKind.refused.fatal)
         XCTAssertFalse(LinkKind.timeout.message.contains("ETIMEDOUT"))
-        XCTAssertEqual(Features.roomId("pairing-secret-value"), "f507aed2ed2149bbb78e8dccbe166a53")
-        let key = Features.deriveKey("pairing-secret-value")
-        XCTAssertEqual(key.map { String(format: "%02x", $0) }.joined(), "530b21bed696739ee321edc2b49c0dc8a0c443df9799e6ca8601f74f2fa5f959")
-        var nonce = Data(count: 12)
-        nonce[0] = 7
-        let sealed = try Features.seal(key: key, counter: 1, nonce: nonce, plaintext: Data("hello".utf8))
-        XCTAssertEqual(sealed.map { String(format: "%02x", $0) }.joined(), "0700000000000000000000000000000000000001ba56ed7d29da1f0d090e38babf509b3f45c3284483")
-        XCTAssertEqual(try Features.open(key: key, sealed: sealed), Data("hello".utf8))
-        var flipped = sealed
-        flipped[flipped.count - 1] ^= 1
-        XCTAssertThrowsError(try Features.open(key: key, sealed: flipped))
         let header = try XCTUnwrap(Features.streamHeader(streamId: 3, offset: 100, flags: 1, length: 20))
         XCTAssertEqual(header.count, 17)
         XCTAssertEqual(Features.streamLength(header), 20)
@@ -621,6 +610,23 @@ final class CoreTests: XCTestCase {
         XCTAssertFalse(FolderGuard.staysInside(root: root, file: escaped))
         XCTAssertTrue(FolderGuard.staysInside(root: root, file: root.appendingPathComponent("note.txt")))
         try? FileManager.default.removeItem(at: parent)
+    }
+
+    func testFixPassGates() {
+        XCTAssertFalse(PictureGate.allow(isLive: false))
+        XCTAssertTrue(PictureGate.allow(isLive: true))
+        XCTAssertFalse(RemoteSwitch.allowOn(true))
+        XCTAssertTrue(RemoteSwitch.allowOn(false))
+        XCTAssertFalse(RemoteSwitch.pointer(false))
+        XCTAssertTrue(RemoteSwitch.pointer(true))
+        XCTAssertFalse(LeaveLock.allow(false, true))
+        XCTAssertTrue(LeaveLock.allow(true, true))
+        XCTAssertFalse(LeaveLock.allow(true, false))
+        XCTAssertFalse(ClipHistory.shouldWrite(false, "hello"))
+        XCTAssertFalse(ClipHistory.shouldWrite(true, "  "))
+        XCTAssertTrue(ClipHistory.shouldWrite(true, "hello"))
+        XCTAssertEqual(Features.clipboardDefault(nil), "off")
+        XCTAssertEqual(Features.clipboardDefault("ask"), "ask")
     }
 }
 

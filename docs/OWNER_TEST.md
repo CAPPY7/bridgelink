@@ -62,7 +62,8 @@ Pass / Fail / Notes:
 
 1. Share a file to BridgeLink from another phone app and tap Send.
    You should see: the file arrive on the Mac.
-2. Drop a file on the Mac menu-bar icon.
+2. Share one photo. You should see: the photo arrive on the Mac.
+3. Drop a file on the Mac menu-bar icon.
    You should see: the file arrive on the phone.
 
 Pass / Fail / Notes:

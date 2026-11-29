@@ -88,7 +88,7 @@ struct DeskDetail: View {
             }
             Button("Dismiss on the phone") { model.dismissNotification() }
             Toggle("Quiet while the phone is in Do Not Disturb", isOn: Binding(get: { model.dndSync }, set: { model.setDndSync($0) }))
-            Text("Phone Do Not Disturb quiets these banners. Sending Mac Focus to the phone needs a paid Apple account, so that direction stays off.")
+            Text("When Do Not Disturb sync is on and macOS has allowed Focus, this Mac tells the phone. If Focus is not allowed, nothing is sent.")
                 .font(.callout).foregroundStyle(.secondary)
             EmptyNote(symbol: "bell", title: "Banners show above, not in a stored list.", line: "Message text is not written into the activity log.")
         }
@@ -116,6 +116,15 @@ struct DeskDetail: View {
             Button("Send clipboard") { model.sendClipboard() }
             Text("Auto sends text and pictures. Passwords and card numbers are skipped.")
                 .font(.callout).foregroundStyle(.secondary)
+            Toggle("Keep clipboard history", isOn: Binding(
+                get: { model.clipHistoryOn },
+                set: {
+                    model.clipHistoryOn = $0
+                    UserDefaults.standard.set($0, forKey: "clipHistoryOn")
+                    if !$0 { model.clearClipHistory() }
+                }
+            ))
+            Button("Clear history") { model.clearClipHistory() }
             Toggle("Open links from the phone right away", isOn: Binding(get: { model.linksAlways }, set: { model.setLinksAlways($0) }))
             if !model.pendingClipboard.isEmpty {
                 Button("Use phone clipboard") { model.acceptClipboard() }
@@ -251,7 +260,7 @@ private struct ResetBridgeButton: View {
                 Button("Reset BridgeLink", role: .destructive) { model.resetBridgeLink() }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("This removes the saved phone, the settings, and the away secrets.")
+                Text("This removes the saved phone, the settings, and the pairing keys.")
             }
     }
 }

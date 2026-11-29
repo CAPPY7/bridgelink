@@ -6,9 +6,7 @@ import {
   extractOtp,
   looksSensitive,
   nextBackoff,
-  openJson,
   rememberId,
-  sealJson,
   splitChunks,
   compareVersions,
   versionInAppcast,
@@ -63,13 +61,4 @@ test("otp and sensitive detection", () => {
   assert.equal(looksSensitive("abc123XYZ890"), true);
   assert.equal(looksSensitive("Meet at the lobby"), false);
   assert.equal(looksSensitive("hello", "1Password"), true);
-});
-
-test("seal is not plaintext and opens", async () => {
-  const key = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
-  const sealed = await sealJson({ text: "secret-note" }, key);
-  assert.equal(sealed.includes("secret-note"), false);
-  const opened = await openJson<{ text: string }>(sealed, key);
-  assert.equal(opened.text, "secret-note");
-  await assert.rejects(() => openJson(sealed, key.replace("00", "ff")));
 });

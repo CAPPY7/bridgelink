@@ -320,7 +320,6 @@ export type BridgeState = {
   attempt: number;
   path: LinkPath;
   manualHost: string;
-  fcmEnabled: boolean;
   latencyMs: number;
   lastHeartbeat: number;
   features: Record<FeatureKey, boolean>;
@@ -388,7 +387,6 @@ export type BridgeState = {
   setPermission: (side: "android" | "mac", key: string, on: boolean) => void;
   setPath: (path: LinkPath) => void;
   setManualHost: (host: string) => void;
-  setFcm: (on: boolean) => void;
   heartbeat: () => void;
   dropLink: () => void;
   sendPayload: (from: Side, kind: "text" | "link" | "file", name: string, text: string | undefined, size: number, chunks: number) => Promise<string | null>;
@@ -477,7 +475,6 @@ export const useBridge = create<BridgeState>()(
       attempt: 0,
       path: "lan",
       manualHost: "",
-      fcmEnabled: false,
       latencyMs: 18,
       lastHeartbeat: now(),
       phoneCharging: false,
@@ -656,10 +653,6 @@ export const useBridge = create<BridgeState>()(
       },
 
       setManualHost: (manualHost) => set({ manualHost }),
-      setFcm: (fcmEnabled) => {
-        set({ fcmEnabled });
-        get().log("info", fcmEnabled ? "Wake-up pushes enabled. They carry no message content." : "Wake-up pushes off.");
-      },
 
       heartbeat: () => {
         if (get().status !== "connected") return;
@@ -1230,7 +1223,6 @@ export const useBridge = create<BridgeState>()(
             status: s.status,
             path: s.path,
             manualHostSet: Boolean(s.manualHost),
-            fcmEnabled: s.fcmEnabled,
             features: s.features,
             permissions: s.permissions,
             counts: {

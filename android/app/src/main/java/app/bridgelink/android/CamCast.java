@@ -22,13 +22,16 @@ import java.nio.ByteBuffer;
 import java.util.List;
 
 import app.bridgelink.android.protocol.Frame;
+import app.bridgelink.android.protocol.MicGuard;
 import app.bridgelink.android.protocol.StageSix;
+import app.bridgelink.android.protocol.TorchPick;
 
 /** Phone camera as JPEGs, plus optional mic audio. The Mac shows them in a window. */
 public final class CamCast {
     private CameraDevice camera;
     private CameraCaptureSession session;
     private ImageReader reader;
+    private final Object micLock = new Object();
     private AudioRecord mic;
     private HandlerThread thread;
     private volatile boolean running;
@@ -46,7 +49,7 @@ public final class CamCast {
             return;
         }
         try {
-            String id = choose(manager, StageSix.facing(facing));
+            String id = choose(manager, StageSix.facing(facing), flash);
             if (id == null) {
                 LinkService.postStatus("That camera is not on this phone.");
                 return;
@@ -92,25 +95,27 @@ public final class CamCast {
 
     public void stop() {
         running = false;
-        if (session != null) {
-            session.close();
-            session = null;
-        }
-        if (camera != null) {
-            camera.close();
-            camera = null;
-        }
-        if (reader != null) {
-            reader.close();
-            reader = null;
-        }
-        if (mic != null) {
-            try {
-                mic.stop();
-            } catch (Exception ignored) {
+        synchronized (micLock) {
+            if (session != null) {
+                session.close();
+                session = null;
             }
-            mic.release();
-            mic = null;
+            if (camera != null) {
+                camera.close();
+                camera = null;
+            }
+            if (reader != null) {
+                reader.close();
+                reader = null;
+            }
+            if (mic != null) {
+                try {
+                    mic.stop();
+                } catch (Exception ignored) {
+                }
+                mic.release();
+                mic = null;
+            }
         }
         if (thread != null) {
             thread.quitSafely();
@@ -184,32 +189,47 @@ public final class CamCast {
     }
 
     private void startMic() {
-        int min = AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
-        if (min <= 0) return;
-        try {
-            mic = new AudioRecord(MediaRecorder.AudioSource.MIC, 16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, min * 2);
-            if (mic.getState() != AudioRecord.STATE_INITIALIZED) return;
-            mic.startRecording();
-            Thread worker = new Thread(() -> {
-                byte[] buf = new byte[640];
-                while (running && mic != null) {
-                    int n = mic.read(buf, 0, buf.length);
-                    if (n <= 0) continue;
-                    byte[] packed = StageSix.pack(3, 0, 0, 1, n == buf.length ? buf : java.util.Arrays.copyOf(buf, n));
-                    if (packed != null) LinkService.sendRaw(Frame.encode(Frame.BINARY, packed));
+        synchronized (micLock) {
+            if (!running) return;
+            int min = AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+            if (min <= 0) return;
+            try {
+                mic = new AudioRecord(MediaRecorder.AudioSource.MIC, 16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, min * 2);
+                if (mic.getState() != AudioRecord.STATE_INITIALIZED) {
+                    mic.release();
+                    mic = null;
+                    return;
                 }
-            }, "bridgelink-mic");
-            worker.start();
-        } catch (SecurityException error) {
-            LinkService.postStatus("The microphone was not allowed. The picture still works.");
+                mic.startRecording();
+                Thread worker = new Thread(() -> {
+                    byte[] buf = new byte[640];
+                    while (true) {
+                        AudioRecord current;
+                        synchronized (micLock) {
+                            if (!MicGuard.read(running, mic != null)) return;
+                            current = mic;
+                        }
+                        int n = current.read(buf, 0, buf.length);
+                        if (n <= 0) continue;
+                        byte[] packed = StageSix.pack(3, 0, 0, 1, n == buf.length ? buf : java.util.Arrays.copyOf(buf, n));
+                        if (packed != null) LinkService.sendRaw(Frame.encode(Frame.BINARY, packed));
+                    }
+                }, "bridgelink-mic");
+                worker.start();
+            } catch (SecurityException error) {
+                LinkService.postStatus("The microphone was not allowed. The picture still works.");
+            }
         }
     }
 
-    private static String choose(CameraManager manager, String facing) throws Exception {
+    private static String choose(CameraManager manager, String facing, boolean needFlash) throws Exception {
         int want = "front".equals(facing) ? CameraCharacteristics.LENS_FACING_FRONT : CameraCharacteristics.LENS_FACING_BACK;
         String fallback = null;
         for (String id : manager.getCameraIdList()) {
-            Integer lens = manager.getCameraCharacteristics(id).get(CameraCharacteristics.LENS_FACING);
+            CameraCharacteristics info = manager.getCameraCharacteristics(id);
+            Integer lens = info.get(CameraCharacteristics.LENS_FACING);
+            Boolean flash = info.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
+            if (!TorchPick.usable(needFlash, flash)) continue;
             if (fallback == null) fallback = id;
             if (lens != null && lens == want) return id;
         }

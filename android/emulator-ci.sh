@@ -45,7 +45,7 @@ run_tests() {
 pull_shots() {
   mkdir -p ../docs/screenshots
   echo "---- phone screenshots ----"
-  local names="home send notifications messages files remote mirror settings"
+  local names="home send notifications messages files history remote mirror settings"
   for name in $names; do
     adb pull "/data/local/tmp/android-${name}.png" "../docs/screenshots/android-${name}.png" \
       && echo "tmp $name" || echo "tmp missing $name"
@@ -101,8 +101,8 @@ PY
     fi
   done
   echo "phone screenshots: $count"
-  if [ "$count" -ne 8 ]; then
-    echo "Need 8 phone screenshots"
+  if [ "$count" -ne 9 ]; then
+    echo "Need 9 phone screenshots"
     return 1
   fi
 }

@@ -40,7 +40,7 @@ Java key files ending in .jks are ignored, the same as .keystore files. Do not c
 
 The away sign-in retry is one saved wait. A new wait replaces that same wait. The sign-in bytes are written on the send thread, never on the main thread.
 
-Clipboard history is off until the user turns it on. Clear history deletes it. Copies older than 24 hours are dropped. The file is sealed with the same keystore key as the pairing token. If that key cannot be used, the copies stay in memory and are not written as plain text.
+Clipboard history is off until the user turns it on. On the Mac that is its own switch, and it stays off when the setting is missing. Clear history deletes it. Copies older than 24 hours are dropped. On the phone the file is sealed with the same keystore key as the pairing token. On the Mac it is sealed with a keychain key. If that key cannot be used, the copies stay in memory and are not written as plain text.
 
 Home Wi-Fi automations are removed. Android 10 and newer do not tell an app the Wi-Fi name unless it asks for location, and this app does not use location for that. Old Home Wi-Fi rules are ignored.
 
@@ -49,6 +49,10 @@ Precise location stays only through Android 11. Leave-lock Bluetooth on those ph
 The Mac Bluetooth beacon runs only while leave-lock is on. Turning leave-lock off stops the beacon.
 
 The Android release signer is checked against the public fingerprint in android/release-cert.sha256. That line is not a secret. A different signer stops the release.
+
+Check for update downloads the disk image to a temporary file, hashes it in chunks, and shows it in Finder. The check is the file hash only. There is no paid signature, and the disk image is not opened by itself.
+
+The web demo still includes the template extensions script and the template sign-in code. BridgeLink does not use them.
 
 Switching to a saved Mac uses that Mac's own token. The handshake does not change the token while it is running. A certificate that is not a saved Mac does not erase the saved token. Forget removes that one Mac from the token book and leaves the others.
 
@@ -158,7 +162,7 @@ Notification text crosses the link only so the Mac can show it when asked. The M
 
 The Mac app is sideloaded with one self-signed certificate when CI has the Mac signing secrets. There is no Apple Developer ID. Each ad-hoc build can drop Accessibility, Screen Recording, and Bluetooth. The menu window tells the owner how to open the app the first time.
 
-Clipboard history, leave-lock, rate limit, and replay classes were deleted because nothing in the apps called them. They come back only when those features are wired in.
+Clipboard history, leave-lock, rate limit, and replay classes were deleted in 0.7.0 because nothing in the apps called them. Clipboard history and leave-lock are wired in again. The Mac still never unlocks itself.
 
 ## v0.4.0 pairing proof
 
@@ -205,6 +209,8 @@ The token is sealed with a Keystore AES-GCM key. The fingerprint and the list of
 ## History
 
 The phone and the Mac keep a short in-memory log. There is no Room or SQLite history yet. That is why clipboard history and the unified inbox are "Not started".
+
+That sentence is the 0.3.0 note. The phone now keeps transfer history in Room, schema version 2. Opening or sending a history row again uses the file path stored in that row. A missing file says it is no longer on the phone.
 
 ## What 0.3.0 does not do
 

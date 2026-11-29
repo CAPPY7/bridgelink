@@ -46,7 +46,7 @@ code = first 6 digits of HMAC-SHA256(key = "bridgelink-sas-v1",
         message = macFingerprint + newline + phoneNonce + newline + macNonce)
 ```
 
-The phone uses the fingerprint it actually saw. The Mac uses its own. Someone in the middle makes the codes differ. The Mac issues a token only after both sides tap confirm and the codes match. Three wrong confirms end the attempt.
+The phone uses the fingerprint it actually saw. The Mac uses its own. Someone in the middle makes the codes differ. The Mac issues a token only after both sides tap confirm and the codes match. The phone also refuses that token unless this phone proved the Mac: the QR fingerprint matched and a PIN proof was sent, the user tapped Codes match and the phone's own code equals the Mac's, or the certificate was already in the saved token book. The phone does not pin the fingerprint on a saved-token reconnect. Three wrong confirms end the attempt.
 
 A saved token is sent only when the certificate matches the pinned fingerprint. The Mac stores a hash of each phone token, not the token itself. `New PIN` adds a slot. It does not remove phones that are already paired.
 

@@ -85,6 +85,15 @@ final class PhoneFolder {
         stopWatch();
     }
 
+    /** The Mac may only turn the shared folder off. */
+    void setSwitchFromMac(boolean on) {
+        if (!app.bridgelink.android.protocol.RemoteSwitch.allowOn(on)) {
+            out.status(app.bridgelink.android.protocol.RemoteSwitch.ONLY_HERE);
+            return;
+        }
+        setSwitch(false);
+    }
+
     /** The phone asked to turn the shared folder on or off. */
     void setSwitch(boolean on) {
         host.setFlag("folder", on);
@@ -311,8 +320,7 @@ final class PhoneFolder {
         long end = System.currentTimeMillis() + 30_000L;
         while (out.linkedNow() && System.currentTimeMillis() < end) {
             long ack = out.have(id);
-            if (ack < 0) ack = 0;
-            if (sent - ack < cap) return;
+            if (app.bridgelink.android.protocol.WindowWait.ready(sent, ack, cap)) return;
             try {
                 Thread.sleep(40);
             } catch (InterruptedException error) {

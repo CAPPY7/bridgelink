@@ -128,16 +128,22 @@ extension LinkModel {
     func drainShareQueue() {
         let base = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/Application Support/BridgeLink")
-        for name in ["share-queue.txt", "share-inbox.txt"] {
-            let file = base.appendingPathComponent(name)
-            guard let text = try? String(contentsOf: file, encoding: .utf8), !text.isEmpty else { continue }
-            try? FileManager.default.removeItem(at: file)
-            fileCancel.on = false
-            for line in text.split(separator: "\n") {
-                let path = String(line).trimmingCharacters(in: .whitespacesAndNewlines)
-                if path.isEmpty { continue }
-                sendFile(URL(fileURLWithPath: path))
-            }
+        let queue = base.appendingPathComponent("share-queue.txt")
+        let oldInbox = base.appendingPathComponent("share-inbox.txt")
+        if FileManager.default.fileExists(atPath: oldInbox.path) {
+            let old = (try? String(contentsOf: oldInbox, encoding: .utf8)) ?? ""
+            let current = (try? String(contentsOf: queue, encoding: .utf8)) ?? ""
+            let merged = current.isEmpty ? old : current + (current.hasSuffix("\n") || old.isEmpty ? "" : "\n") + old
+            try? merged.write(to: queue, atomically: true, encoding: .utf8)
+            try? FileManager.default.removeItem(at: oldInbox)
+        }
+        guard let text = try? String(contentsOf: queue, encoding: .utf8), !text.isEmpty else { return }
+        try? FileManager.default.removeItem(at: queue)
+        fileCancel.on = false
+        for line in text.split(separator: "\n") {
+            let path = String(line).trimmingCharacters(in: .whitespacesAndNewlines)
+            if path.isEmpty { continue }
+            sendFile(URL(fileURLWithPath: path))
         }
     }
 }

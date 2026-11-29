@@ -81,8 +81,8 @@ class MainActivity : AppCompatActivity(), PhoneActions {
                 }
             }
 
-            override fun failed() {
-                runOnUiThread { model.status = "Could not read that photo. Try another picture." }
+            override fun failed(message: String) {
+                runOnUiThread { model.status = message }
             }
         })
     }

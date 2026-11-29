@@ -92,8 +92,8 @@ public final class PhoneFive {
             case "folder_part" -> folder.onPart(message);
             case "folder_delete" -> folder.onDelete(message.text("path"), message.text("sha"));
             case "folder_pause" -> folder.setPaused("1".equals(message.text("on")), true);
-            case "input" -> setFlag("input", "1".equals(message.text("on")));
-            case "folder" -> folder.setSwitch("1".equals(message.text("on")));
+            case "input" -> applyRemote("input", "1".equals(message.text("on")));
+            case "folder" -> folder.setSwitchFromMac("1".equals(message.text("on")));
             default -> {
                 return false;
             }
@@ -293,6 +293,21 @@ public final class PhoneFive {
         payload.addProperty("y", Integer.toString(y));
         payload.addProperty("text", text);
         out.frame("pointer", payload);
+    }
+
+    private void applyRemote(String name, boolean on) {
+        if (!app.bridgelink.android.protocol.RemoteSwitch.allowOn(on)) {
+            out.status(app.bridgelink.android.protocol.RemoteSwitch.ONLY_HERE);
+            try {
+                com.google.gson.JsonObject error = new com.google.gson.JsonObject();
+                error.addProperty("code", "switch_off");
+                error.addProperty("body", app.bridgelink.android.protocol.RemoteSwitch.ONLY_HERE);
+                out.frame("error", error);
+            } catch (Exception ignored) {
+            }
+            return;
+        }
+        setFlag(name, false);
     }
 
     private void setFlag(String name, boolean on) {

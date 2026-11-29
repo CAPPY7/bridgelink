@@ -11,7 +11,10 @@ public final class FeatureMessages {
             "find_mac", "find_stop", "media", "media_now", "lock", "lock_setup",
             "dnd", "sms", "folder", "pointer", "mirror_start", "mirror_stop",
             "cam_start", "cam_stop", "control", "forget", "hello", "paired", "error",
-            "call", "call_decline", "photo_list", "photo_page", "photo_thumb", "photo_get", "signal"
+            "call", "call_decline", "photo_list", "photo_page", "photo_thumb", "photo_get", "signal",
+            "ring", "sas", "sas_reveal", "sas_confirm", "input", "folder_pause", "folder_index",
+            "folder_want", "folder_part", "folder_delete", "sms_send", "sms_ask", "sms_list", "sms_new",
+            "wifi", "watch"
     };
 
     public static boolean known(String type) {

@@ -7,12 +7,21 @@ enum ClipFile {
     static func url() -> URL { store("clip-history.txt") }
 
     static func load() -> [StageFour.Clip] {
-        guard let raw = try? String(contentsOf: url(), encoding: .utf8) else { return [] }
-        return StageFour.decodeClips(raw)
+        guard let raw = try? Data(contentsOf: url()),
+              let key = ClipHistory.key(),
+              let plain = ClipHistory.open(raw, key),
+              let text = String(data: plain, encoding: .utf8) else { return [] }
+        return StageFour.decodeClips(text)
     }
 
     static func save(_ clips: [StageFour.Clip]) {
-        try? StageFour.encodeClips(clips).write(to: url(), atomically: true, encoding: .utf8)
+        guard let key = ClipHistory.key(),
+              let sealed = ClipHistory.seal(Data(StageFour.encodeClips(clips).utf8), key) else { return }
+        try? sealed.write(to: url(), options: .atomic)
+    }
+
+    static func clear() {
+        try? FileManager.default.removeItem(at: url())
     }
 }
 
@@ -33,8 +42,14 @@ extension LinkModel {
     }
 
     func rememberClip(_ text: String) {
+        guard ClipHistory.shouldWrite(clipHistoryOn, text) else { return }
         clips = StageFour.add(clips, text, Features.sensitiveText(text), nowMs())
         ClipFile.save(clips)
+    }
+
+    func clearClipHistory() {
+        clips = []
+        ClipFile.clear()
     }
 
     func dropOldListFile() {
@@ -195,15 +210,15 @@ extension LinkModel {
             note(nowPlaying)
             return true
         case "lock":
-            if StageFour.lockRequest(envelope.text("reason")) {
-                Task.detached { [weak self] in
-                    let line = MacLock.lock()
-                    await MainActor.run {
-                        self?.note(line)
-                    }
+            guard LeaveLock.allow(lockOn, StageFour.lockRequest(envelope.text("reason"))) else {
+                note(lockOn ? "Ignored a request to unlock. BridgeLink never unlocks the Mac." : "Lock when you leave is off.")
+                return true
+            }
+            Task.detached { [weak self] in
+                let line = MacLock.lock()
+                await MainActor.run {
+                    self?.note(line)
                 }
-            } else {
-                note("Ignored a request to unlock. BridgeLink never unlocks the Mac.")
             }
             return true
         case "lock_setup":

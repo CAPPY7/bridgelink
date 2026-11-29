@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type DragEvent } from "react";
 import { bindVideo, ensureCamera, unbindVideo } from "@/lib/bridgelink/camera";
 import { formatFingerprint } from "@/lib/bridgelink/protocol";
 import { useBridge, type MacPane, TRACKS } from "@/lib/bridgelink/store";
-import { Btn, ClockLabel, Empty, Field, KeyWall, Pill, Progress, SLIDES, ago, formatBytes } from "./ui";
+import { Btn, ClockLabel, Empty, Field, KeyWall, Pill, Progress, SLIDES } from "./ui";
+import { ago, formatBytes } from "./format";
 import { PairMark } from "./phone";
 
 const PANES: { id: MacPane; label: string }[] = [
@@ -688,13 +689,6 @@ function MacSettings() {
         ))}
       </div>
       <Field label="Saved host or Tailscale address" value={s.manualHost} onChange={s.setManualHost} placeholder="100.x.y.z or host:port" />
-      <label className="flex items-start justify-between gap-3 text-sm">
-        <span>
-          <span className="block font-medium">Wake-up push</span>
-          <span className="text-muted">A ping with no message content, so the phone can reconnect. Off unless you add a Firebase project later.</span>
-        </span>
-        <input type="checkbox" checked={s.fcmEnabled} onChange={(e) => s.setFcm(e.target.checked)} />
-      </label>
       <label className="block text-sm">
         Lock delay {s.lockDelaySec}s
         <input className="mt-2 w-full" type="range" min={5} max={60} value={s.lockDelaySec} onChange={(e) => s.setLockDelay(Number(e.target.value))} />
@@ -728,7 +722,7 @@ function MacSettings() {
       <Btn variant="danger" onClick={() => s.resetDesk()}>
         Reset BridgeLink
       </Btn>
-      <p className="text-xs text-subtle">BridgeLink 1.0.0</p>
+      <p className="text-xs text-subtle">BridgeLink 1.1.1</p>
       <Btn onClick={() => s.triggerKeyChange()}>Simulate a key change</Btn>
     </div>
   );

@@ -2,6 +2,8 @@ package app.bridgelink.android;
 
 import android.content.SharedPreferences;
 
+import android.util.Log;
+
 import com.google.gson.JsonObject;
 
 import app.bridgelink.android.protocol.Envelope;
@@ -9,6 +11,7 @@ import app.bridgelink.android.protocol.LinkFailure;
 import app.bridgelink.android.protocol.LinkState;
 import app.bridgelink.android.protocol.MacList;
 import app.bridgelink.android.protocol.MacTokens;
+import app.bridgelink.android.protocol.PairPath;
 import app.bridgelink.android.protocol.Sas;
 import app.bridgelink.android.protocol.SecondPhone;
 import app.bridgelink.android.protocol.StageFour;
@@ -26,23 +29,36 @@ final class LinkReceive {
             Envelope message = Envelope.parse(line);
             if (app.bridgelink.android.protocol.OldMessages.ignore(message.type)) return;
             if (!message.id.isEmpty() && !core.seen.firstTime(message.id)) return;
+            if (PairPath.dropBeforePair(core.paired, message.type)) {
+                Log.i("BridgeLink", "Ignored " + message.type + " before pairing");
+                return;
+            }
             String body = message.body();
             switch (message.type) {
                 case "paired" -> {
+                    String savedFp = Prefs.open(core).getString("fp", "");
+                    PairPath.Result decision = PairPath.onPaired(core.pairPath, message.text("token"), core.sessionFp, savedFp);
+                    if (!decision.accept) {
+                        core.markUnpaired();
+                        core.linkState.failFatal(decision.error);
+                        core.publish(decision.error, null);
+                        core.generation.incrementAndGet();
+                        core.closeSocket();
+                        break;
+                    }
                     core.paired = true;
                     core.linkState.paired();
-                    String issued = message.text("token");
-                    if (issued.length() >= 16) {
+                    if (decision.token != null && decision.token.length() >= 16) {
                         SharedPreferences prefs = Prefs.open(core);
-                        SharedPreferences.Editor editor = prefs.edit().putString("token", issued);
-                        String fp = core.sessionFp == null || core.sessionFp.isEmpty() ? prefs.getString("fp", "") : core.sessionFp;
+                        SharedPreferences.Editor editor = prefs.edit().putString("token", decision.token);
+                        String fp = decision.fingerprint;
                         if (fp != null && !fp.isEmpty()) editor.putString("fp", fp);
                         String device = message.text("deviceId");
                         if (!device.isEmpty()) editor.putString("deviceId", device);
                         String macs = prefs.getString("macs", "[]");
-                        editor.putString("macs", MacList.add(macs, "Mac", core.lastHost, core.lastPort, fp, device));
+                        editor.putString("macs", MacList.add(macs, "Mac", core.lastHost, core.lastPort, fp == null ? "" : fp, device));
                         if (fp != null && !fp.isEmpty()) {
-                            editor.putString("macTokens", MacTokens.put(prefs.getString("macTokens", ""), fp, issued));
+                            editor.putString("macTokens", MacTokens.put(prefs.getString("macTokens", ""), fp, decision.token));
                         }
                         editor.putString("host", core.lastHost);
                         editor.remove("pendingFp").remove("pin").commit();
@@ -50,7 +66,7 @@ final class LinkReceive {
                             core.markUnpaired();
                             core.linkState.failFatal(Prefs.WARNING);
                             core.publish(Prefs.WARNING, null);
-                            return;
+                            break;
                         }
                     }
                     core.publish("Paired with the Mac", "Mac accepted the phone");
@@ -84,6 +100,7 @@ final class LinkReceive {
                         core.closeSocket();
                     } else {
                         core.matchCode = Sas.code(core.sessionFp, core.sasPhoneNonce, revealed);
+                        core.sasMacNonce = revealed;
                         core.publish("Match code " + core.matchCode + ". Tap Codes match on the phone and the Mac.", null);
                     }
                 }

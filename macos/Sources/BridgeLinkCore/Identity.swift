@@ -125,10 +125,7 @@ public enum MacIdentity {
         guard CFGetTypeID(ref) == SecIdentityGetTypeID() else {
             throw IdentityError.message("The TLS identity was the wrong type.")
         }
-        guard let identity = value as? SecIdentity else {
-            throw IdentityError.message("The TLS identity was the wrong type.")
-        }
-        return identity
+        return ref as! SecIdentity
     }
 
     private static func importP12(_ data: Data, password: String) throws -> (identity: SecIdentity, fingerprint: String) {
