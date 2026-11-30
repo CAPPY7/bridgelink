@@ -12,6 +12,7 @@ import org.junit.runner.RunWith;
 
 import java.nio.ByteBuffer;
 
+import app.bridgelink.android.protocol.Frame;
 import app.bridgelink.android.protocol.MediaQueue;
 import app.bridgelink.android.protocol.StageSix;
 
@@ -51,14 +52,16 @@ public class MirrorEncoderDeviceTest {
                     MediaFormat changed = codec.getOutputFormat();
                     ByteBuffer csd0 = changed.getByteBuffer("csd-0");
                     ByteBuffer csd1 = changed.getByteBuffer("csd-1");
-                    if (csd0 != null && csd1 != null) {
+                    if (csd0 != null && csd1 != null && csd0.remaining() > 0 && csd1.remaining() > 0) {
                         sawConfig = true;
-                        byte[] sets = new byte[csd0.remaining() + csd1.remaining()];
-                        csd0.get(sets, 0, csd0.remaining());
-                        csd1.get(sets, csd0.remaining(), csd1.remaining());
+                        int n0 = csd0.remaining();
+                        int n1 = csd1.remaining();
+                        byte[] sets = new byte[n0 + n1];
+                        csd0.get(sets, 0, n0);
+                        csd1.get(sets, n0, n1);
                         byte[] packed = StageSix.pack(1, 2, 0, 1, sets);
-                        MediaQueue.Result kept = queue.offer(packed, false);
-                        Assert.assertTrue(kept.kept);
+                        MediaQueue.Result kept = queue.offer(Frame.encode(Frame.BINARY, packed), false);
+                        Assert.assertTrue("parameter sets were dropped", kept.kept);
                     }
                     continue;
                 }
@@ -74,7 +77,7 @@ public class MirrorEncoderDeviceTest {
                     if (key) {
                         sawKey = true;
                         byte[] packed = StageSix.pack(1, 1, 0, 1, raw);
-                        MediaQueue.Result kept = queue.offer(packed, true);
+                        MediaQueue.Result kept = queue.offer(Frame.encode(Frame.BINARY, packed), true);
                         Assert.assertTrue("keyframe was dropped", kept.kept);
                     }
                 }
