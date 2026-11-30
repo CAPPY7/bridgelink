@@ -722,7 +722,7 @@ function MacSettings() {
       <Btn variant="danger" onClick={() => s.resetDesk()}>
         Reset BridgeLink
       </Btn>
-      <p className="text-xs text-subtle">BridgeLink 1.1.2</p>
+      <p className="text-xs text-subtle">BridgeLink 1.1.3</p>
       <Btn onClick={() => s.triggerKeyChange()}>Simulate a key change</Btn>
     </div>
   );

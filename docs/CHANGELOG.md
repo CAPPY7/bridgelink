@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.3
+
+- The Mac design check now draws the real pages and fails if a page comes out blank.
+- Turning the trackpad or shared folder on from the phone works quietly when the Mac switch is already on. If the Mac refuses, the phone's trackpad switch turns back off.
+- Hint text inside Mac text boxes is light grey and easy to read.
+- At the smallest Mac window, buttons and filter labels are no longer cut off. The address menu is dark.
+- Devices shows the port as 8787, not 8,787.
+- Opening a file from history never crashes, and the file check no longer runs on the phone's screen thread.
+- Only web links (http or https) open from history.
+- The Mac sidebar and Home page follow the design more closely. Photos is under Tools. Music settings moved to Settings.
+- Nothing in 1.1.3 was tried on a real phone or Mac.
+
 ## 1.1.2
 
 - Screen share, the camera, and remote control stay off until you turn them on in the phone's Settings. You still tap Allow each time.
