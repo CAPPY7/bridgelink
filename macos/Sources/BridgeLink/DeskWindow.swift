@@ -1,7 +1,8 @@
 import SwiftUI
 
 enum DeskTab: String, CaseIterable, Identifiable {
-    case home, notifications, messages, files, photos, clipboard, shared, mirror, webcam, devices, settings
+    // Same order as the sidebar, so the arrow keys walk it top to bottom.
+    case home, notifications, messages, files, clipboard, shared, mirror, webcam, photos, devices, settings
 
     var id: String { rawValue }
 
@@ -82,8 +83,10 @@ struct DeskWindow: View {
             .accessibilityElement(children: .combine)
             .accessibilityLabel("BridgeLink")
 
-            sideGroup("Connect", [.home, .notifications, .messages, .files, .photos, .clipboard])
-            sideGroup("Tools", [.shared, .mirror, .webcam])
+            // Connect matches the design exactly. Photos is a real feature the design does not show; it sits in
+            // Tools where the design has Automations (not built: there is nothing for it to open yet).
+            sideGroup("Connect", [.home, .notifications, .messages, .files, .clipboard])
+            sideGroup("Tools", [.shared, .mirror, .webcam, .photos])
             sideGroup("System", [.devices, .settings])
             Spacer(minLength: 0)
         }

@@ -310,6 +310,12 @@ public final class PhoneFive {
         setFlag(name, false);
     }
 
+    /** The Mac said "Turn this on from the Mac." Only the trackpad is switched on from the phone, so an unnamed switch means input. */
+    public void remoteRefused(String which) {
+        String name = which == null || which.isEmpty() ? "input" : which;
+        if ("input".equals(name)) setFlag("input", false);
+    }
+
     private void setFlag(String name, boolean on) {
         String flags = Prefs.open(context).getString("flags", "");
         Prefs.open(context).edit().putString("flags", StageRules.setFlag(flags, name, on)).apply();

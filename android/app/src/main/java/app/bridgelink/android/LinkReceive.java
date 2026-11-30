@@ -133,6 +133,9 @@ final class LinkReceive {
                 case "error" -> {
                     String code = message.code();
                     if ("remote_switch".equals(code) || "feature_off".equals(code)) {
+                        // The Mac refused a switch the phone turned on: turn the phone's own flag back off
+                        // before the status goes out, so the trackpad button no longer says "on".
+                        if ("remote_switch".equals(code) && core.five != null) core.five.remoteRefused(message.text("switch"));
                         String shown = message.body();
                         core.publish(shown.isEmpty() ? "The Mac rejected that message." : shown, null);
                         break;

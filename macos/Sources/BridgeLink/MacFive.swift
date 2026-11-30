@@ -825,7 +825,7 @@ extension LinkModel {
             let decision = RemoteSwitch.apply(current: folderOn, requested: wantOn)
             if decision.refused {
                 note(RemoteSwitch.onlyHere)
-                send(type: "error", payload: ["code": "remote_switch", "body": RemoteSwitch.onlyHere], on: live)
+                send(type: "error", payload: ["code": "remote_switch", "switch": "folder", "body": RemoteSwitch.onlyHere], on: live)
                 return true
             }
             folderOn = decision.newValue
@@ -839,7 +839,7 @@ extension LinkModel {
             let decision = RemoteSwitch.apply(current: trackpadOn, requested: wantOn)
             if decision.refused {
                 note(RemoteSwitch.onlyHere)
-                send(type: "error", payload: ["code": "remote_switch", "body": RemoteSwitch.onlyHere], on: live)
+                send(type: "error", payload: ["code": "remote_switch", "switch": "input", "body": RemoteSwitch.onlyHere], on: live)
                 return true
             }
             trackpadOn = decision.newValue

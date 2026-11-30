@@ -52,7 +52,7 @@ struct DeskDetail: View {
                 recentCard
                 nowPlayingCard
             }
-            MediaButtons()
+            // The full music controls (Mac media keys, phone volume) live in Settings, More, like the design's Home.
         }
     }
 
@@ -177,7 +177,7 @@ struct DeskDetail: View {
         return ThemeCard {
             Text("Now playing").font(Theme.caption).foregroundStyle(Theme.secondary)
             Text(title.isEmpty ? "Nothing is playing" : title)
-                .font(Theme.cardTitle)
+                .font(Theme.nowPlaying)
                 .foregroundStyle(Theme.text)
                 .lineLimit(2)
             // At the smallest window the card is narrow: the volume moves under the buttons
@@ -661,6 +661,7 @@ struct DeskDetail: View {
                     .foregroundStyle(Theme.secondary)
                 ThemeButton("Quit", expands: false) { model.quit() }
             }
+            MediaButtons()
         }
     }
 }

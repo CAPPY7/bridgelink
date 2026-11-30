@@ -608,20 +608,21 @@ class PhoneWork(private val activity: MainActivity) {
     }
 
     fun resendHistory(id: Long) {
-        HistoryDatabase.one(activity, id) { row ->
-            activity.runOnUiThread {
+        // The file check runs on the history IO thread; this block runs on the main thread.
+        HistoryLookup.load(activity, id) { row, usable ->
+            run {
                 if (row == null) {
                     model.status = "That row is gone."
-                    return@runOnUiThread
+                    return@run
                 }
                 val intent = Intent(activity, LinkService::class.java)
                 intent.action = LinkService.ACTION_SEND
                 when (row.kind) {
                     "file" -> {
                         val body = row.body ?: ""
-                        if (!historyUsable(body)) {
+                        if (!usable) {
                             model.status = app.bridgelink.android.protocol.HistoryReplay.GONE
-                            return@runOnUiThread
+                            return@run
                         }
                         intent.putExtra(LinkService.EXTRA_KIND, "file")
                         intent.putExtra(LinkService.EXTRA_BODY, body)
@@ -642,15 +643,16 @@ class PhoneWork(private val activity: MainActivity) {
     }
 
     fun openHistory(id: Long) {
-        HistoryDatabase.one(activity, id) { row ->
-            activity.runOnUiThread {
-                if (row == null) return@runOnUiThread
+        // The file check runs on the history IO thread; this block runs on the main thread.
+        HistoryLookup.load(activity, id) { row, usable ->
+            run {
+                if (row == null) return@run
                 when (app.bridgelink.android.protocol.HistoryQuery.openPlan(row.kind)) {
                     "view" -> {
                         val body = row.body ?: ""
-                        if (!historyUsable(body)) {
+                        if (!usable) {
                             model.status = app.bridgelink.android.protocol.HistoryReplay.GONE
-                            return@runOnUiThread
+                            return@run
                         }
                         // The intent is built inside HistoryOpen.open's try: FileProvider throws for paths it does not map.
                         if (!app.bridgelink.android.protocol.HistoryOpen.open(activity, body)) {
@@ -658,10 +660,10 @@ class PhoneWork(private val activity: MainActivity) {
                         }
                     }
                     "browse" -> {
-                        val uri = Uri.parse(row.body)
-                        try {
-                            activity.startActivity(Intent(Intent.ACTION_VIEW, uri))
-                        } catch (_: Exception) {
+                        val body = row.body ?: ""
+                        if (!app.bridgelink.android.protocol.HistoryOpen.webLink(body)) {
+                            model.status = "Only web links (http or https) open from history."
+                        } else if (!app.bridgelink.android.protocol.HistoryOpen.browse(activity, body)) {
                             model.status = "Could not open that link."
                         }
                     }
@@ -673,24 +675,6 @@ class PhoneWork(private val activity: MainActivity) {
                     }
                 }
             }
-        }
-    }
-
-    private fun historyUsable(body: String): Boolean {
-        return app.bridgelink.android.protocol.HistorySource.usable(body, { uri -> uriReadable(uri) }, { path ->
-            app.bridgelink.android.protocol.HistorySource.inCache(activity.cacheDir, path)
-        })
-    }
-
-    private fun uriReadable(body: String): Boolean {
-        val uri = Uri.parse(body)
-        val kept = activity.contentResolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission }
-        if (kept) return true
-        return try {
-            activity.contentResolver.openFileDescriptor(uri, "r")?.close()
-            true
-        } catch (_: Exception) {
-            false
         }
     }
 

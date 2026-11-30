@@ -73,6 +73,7 @@ enum Theme {
     static let pageTitle = Font.system(size: 28, weight: .bold)
     static let statusTitle = Font.system(size: 20, weight: .semibold)
     static let cardTitle = Font.system(size: 15, weight: .semibold)
+    static let nowPlaying = Font.system(size: 15, weight: .regular)
     static let sectionTitle = Font.system(size: 15, weight: .semibold)
     static let bigNumber = Font.system(size: 26, weight: .semibold)
     static let pin = Font.system(size: 44, weight: .bold)
