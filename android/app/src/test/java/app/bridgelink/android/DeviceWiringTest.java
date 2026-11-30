@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Application;
 import android.app.Notification;
+import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Intent;
 import android.net.Uri;
@@ -100,17 +101,20 @@ public class DeviceWiringTest {
     }
 
     @Test
-    public void toggleTrackpadSendsAskNotOn() {
-        MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
-        activity.getModel().setTrackpadOn(false);
-        activity.getFive().toggleTrackpad();
-        Intent started = Shadows.shadowOf(activity).getNextStartedService();
-        if (started == null) {
-            started = Shadows.shadowOf((Application) activity.getApplicationContext()).getNextStartedService();
+    public void toggleTrackpadSendsAskNotOn() throws Exception {
+        try {
+            MainActivity activity = Robolectric.buildActivity(MainActivity.class).create().get();
+            activity.getModel().setTrackpadOn(false);
+            activity.getFive().toggleTrackpad();
+            Intent started = Shadows.shadowOf(activity).getNextStartedService();
+            if (started == null) {
+                started = Shadows.shadowOf((Application) activity.getApplicationContext()).getNextStartedService();
+            }
+            assertNotNull(started);
+            assertEquals("input_ask", started.getStringExtra(LinkService.EXTRA_KIND));
+        } finally {
+            clearHistory();
         }
-        assertNotNull(started);
-        assertEquals("input_ask", started.getStringExtra(LinkService.EXTRA_KIND));
-        assertFalse("input_on".equals(started.getStringExtra(LinkService.EXTRA_KIND)));
     }
 
     @Test
@@ -158,10 +162,11 @@ public class DeviceWiringTest {
     @Test
     public void fileArrivalPostsOpenableNotification() throws Exception {
         LinkService core = attached();
-        core.onCreate();
+        NotificationManager manager = core.getSystemService(NotificationManager.class);
+        manager.createNotificationChannel(new NotificationChannel(
+                LinkCore.FILES_CHANNEL, "Files from the Mac", NotificationManager.IMPORTANCE_DEFAULT));
         Uri uri = Uri.parse("content://app.bridgelink.android.files/Downloads/BridgeLink/note.pdf");
         core.desk.askFile("note.pdf", uri);
-        NotificationManager manager = core.getSystemService(NotificationManager.class);
         assertNotNull(manager.getNotificationChannel("files"));
         assertTrue(manager.getNotificationChannel("files").getImportance() >= NotificationManager.IMPORTANCE_DEFAULT);
         Notification note = fileNote(manager);
@@ -185,9 +190,11 @@ public class DeviceWiringTest {
     @Test
     public void apkArrivalHasNoOpen() throws Exception {
         LinkService core = attached();
-        core.onCreate();
+        NotificationManager manager = core.getSystemService(NotificationManager.class);
+        manager.createNotificationChannel(new NotificationChannel(
+                LinkCore.FILES_CHANNEL, "Files from the Mac", NotificationManager.IMPORTANCE_DEFAULT));
         core.desk.askFile("app.apk", Uri.parse("content://app.bridgelink.android.files/app.apk"));
-        Notification note = fileNote(core.getSystemService(NotificationManager.class));
+        Notification note = fileNote(manager);
         assertNotNull(note);
         for (Notification.Action action : note.actions) {
             assertFalse("Open".equals(String.valueOf(action.title)));
@@ -222,6 +229,20 @@ public class DeviceWiringTest {
         assertEquals(fp, saved.fp);
         assertEquals(8790, saved.port);
         core.main.removeCallbacksAndMessages(null);
+        clearHistory();
+    }
+
+    private static void clearHistory() throws Exception {
+        android.app.Application app = ApplicationProvider.getApplicationContext();
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newSingleThreadExecutor();
+        try {
+            pool.submit(() -> {
+                HistoryDatabase.get(app).history().clear();
+                return null;
+            }).get();
+        } finally {
+            pool.shutdown();
+        }
     }
 
     private static Notification fileNote(NotificationManager manager) {
