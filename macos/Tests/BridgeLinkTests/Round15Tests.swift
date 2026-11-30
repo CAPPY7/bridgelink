@@ -1,3 +1,4 @@
+import Combine
 import XCTest
 @testable import BridgeLinkCore
 
@@ -141,12 +142,20 @@ final class Round15Tests: XCTestCase {
     }
 
     func testInboxPublishesAtMostTenPerSecond() {
-        let pace = InboxPace()
+        let board = InboxBoard()
+        var ticks = 0
+        let bag = board.objectWillChange.sink { ticks += 1 }
         for i in 0..<5_000 {
-            pace.ingest(nowMs: Int64(i) * 2)
+            let item = StageFive.Sms(id: "\(i)", address: "1", body: "m", incoming: true, sim: 0, at: Int64(i))
+            board.accept(item, nowMs: Int64(i) * 2)
         }
-        XCTAssertLessThanOrEqual(pace.published, 100)
-        XCTAssertEqual(pace.hangsOver250ms, 0)
+        XCTAssertLessThanOrEqual(board.publishes, 100)
+        XCTAssertLessThanOrEqual(board.pace.published, 100)
+        XCTAssertLessThanOrEqual(ticks, 100)
+        XCTAssertEqual(board.pace.hangsOver250ms, 0)
+        XCTAssertEqual(board.snapshot().count, StageFive.smsCap)
+        XCTAssertGreaterThan(board.publishes, 1)
+        withExtendedLifetime(bag) {}
     }
 
     func testMirrorEndToEndFakeChannel() throws {

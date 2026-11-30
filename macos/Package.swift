@@ -15,7 +15,7 @@ let package = Package(
         ),
         .testTarget(
             name: "BridgeLinkTests",
-            dependencies: ["BridgeLinkCore"],
+            dependencies: ["BridgeLinkCore", "BridgeLink"],
             resources: [.copy("Fixtures")]
         ),
     ]

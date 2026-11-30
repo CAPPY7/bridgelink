@@ -94,7 +94,7 @@ extension LinkModel {
         clips = []
         ClipFile.save([])
         dropOldListFile()
-        messages = []
+        texts.clear()
         try? "".write(to: smsFile(), atomically: true, encoding: .utf8)
         try? Data("[]".utf8).write(to: historyURL(), options: .atomic)
         lines = ["BridgeLink was reset. Quit, open it again, then pair the phone."]

@@ -10,7 +10,7 @@ extension LinkModel {
         folderPaused = UserDefaults.standard.bool(forKey: "folderPaused")
         folderPath = sharedBox.root().path
         if let saved = try? String(contentsOf: messagesURL(), encoding: .utf8) {
-            messages = StageFive.decodeSms(saved)
+            texts.replace(StageFive.decodeSms(saved))
         }
     }
 
@@ -132,7 +132,7 @@ extension LinkModel {
     func handleFive(_ envelope: ParsedEnvelope, _: NWConnection) -> Bool {
         switch envelope.type {
         case "sms_list":
-            messages = StageFive.decodeSms(envelope.text("body"))
+            texts.replace(StageFive.decodeSms(envelope.text("body")))
             simCount = max(1, Int(envelope.text("sims")) ?? 1)
             try? envelope.text("body").write(to: messagesURL(), atomically: true, encoding: .utf8)
             note("Texts updated")
@@ -146,9 +146,8 @@ extension LinkModel {
                 sim: Int(envelope.text("sim")) ?? 0,
                 at: Int64(envelope.text("at")) ?? Int64(Date().timeIntervalSince1970 * 1000)
             )
-            messages = StageFive.addSms(messages, item)
-            inbox.ingest(nowMs: clockMs())
-            try? StageFive.encodeSms(messages).write(to: messagesURL(), atomically: true, encoding: .utf8)
+            texts.accept(item, nowMs: clockMs())
+            try? StageFive.encodeSms(texts.snapshot()).write(to: messagesURL(), atomically: true, encoding: .utf8)
             let preview = item.body.count > 80 ? String(item.body.prefix(80)) : item.body
             notify("Text from \(item.address)", preview)
             note("New text message")

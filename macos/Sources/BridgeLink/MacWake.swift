@@ -15,23 +15,33 @@ enum MacWake {
         let center = NSWorkspace.shared.notificationCenter
         let distributed = DistributedNotificationCenter.default()
         tokens.append(center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { _ in
-            Task { @MainActor in sleep(model) }
+            Task { @MainActor in apply(model, "sleep") }
         })
         tokens.append(center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
-            Task { @MainActor in wake(model, "wake") }
+            Task { @MainActor in apply(model, "wake") }
         })
         tokens.append(center.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { _ in
-            Task { @MainActor in sleep(model) }
+            Task { @MainActor in apply(model, "sleep") }
         })
         tokens.append(center.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { _ in
-            Task { @MainActor in wake(model, "screens") }
+            Task { @MainActor in apply(model, "screens") }
         })
         tokens.append(distributed.addObserver(forName: Notification.Name("com.apple.screenIsLocked"), object: nil, queue: .main) { _ in
-            Task { @MainActor in sleep(model) }
+            Task { @MainActor in apply(model, "lock") }
         })
         tokens.append(distributed.addObserver(forName: Notification.Name("com.apple.screenIsUnlocked"), object: nil, queue: .main) { _ in
-            Task { @MainActor in wake(model, "unlock") }
+            Task { @MainActor in apply(model, "unlock") }
         })
+    }
+
+    /// Sleep, lock, wake, and unlock. The notification observers call this. Tests call it too.
+    @MainActor
+    static func apply(_ model: LinkModel, _ event: String) {
+        if event == "sleep" || event == "lock" {
+            sleep(model)
+        } else {
+            wake(model, event)
+        }
     }
 
     @MainActor

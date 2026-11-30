@@ -39,6 +39,16 @@ public class Round15DeviceTest {
     }
 
     @Test
+    public void helloOkClearsAsleepThroughReceive() throws Exception {
+        LinkService core = attached();
+        core.installChannels();
+        core.paired = false;
+        core.macAsleep = true;
+        new LinkReceive(core).onLine(Envelope.make("hello_ok", "mac", new JsonObject()).toJsonString());
+        assertFalse(core.macAsleep);
+    }
+
+    @Test
     public void notificationTitleConnectedToMac() throws Exception {
         LinkService core = attached();
         core.installChannels();

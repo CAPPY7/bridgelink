@@ -363,3 +363,14 @@ Nothing in 1.1.5 was tried on a real phone or Mac yet. After each step write Pas
 7. Trackpad allow. On the phone press Turn trackpad on. The Mac shows "Your phone wants to use the trackpad." with Allow and Not now. Allow turns the saved switch on. If Accessibility is off, Open Accessibility settings is shown. A slow drag moves the Mac pointer.
 8. Devices. The live phone row says Connected now.
 
+## 13. Version 1.1.6 device checks
+
+Not tested on a real device. After each step write Pass or Fail.
+
+1. Lock the Mac with the trackpad switch ON. Unlock it. The switch is still ON, and the pointer works again.
+2. Phone Home shows Received from the Mac after a file arrives.
+3. Settings shows Auto-stop: 5 min, 10 min, 30 min, Never. With mirror off and the trackpad on, leaving it idle pauses the trackpad only.
+4. Devices shows Connected now for the live phone.
+5. Turning the trackpad on from the phone shows Allow / Not now.
+6. Photos is a thumbnail grid.
+

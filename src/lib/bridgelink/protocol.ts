@@ -1,5 +1,5 @@
 export const PROTOCOL_VERSION = 1 as const;
-export const APP_VERSION = "1.1.5";
+export const APP_VERSION = "1.1.6";
 export const APPCAST_URL = "https://github.com/CAPPY7/bridgelink/releases/latest/download/appcast.xml";
 
 /** 1 when remote is newer, -1 when local is newer, 0 when they match. */

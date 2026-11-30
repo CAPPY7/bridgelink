@@ -1,16 +1,31 @@
 # Mac performance
 
-Instruments was not run. This machine cannot profile a Release build on a MacBook Air M5. Every number below is **not measured**.
+This commit was made on a machine with no Xcode, no Instruments, and no Android emulator. Wall-clock times below are **not measured**. The reason is that those tools are not on this machine. Do not treat any cell as a benchmark result.
 
-| Check | Before | After |
-|---|---|---|
-| Click to visible response | not measured | not measured |
-| Page switch | not measured | not measured |
-| 500-row scroll | not measured | not measured |
-| Main-thread hang over 250 ms | not measured | not measured |
-| Cold launch | not measured | not measured |
-| 5,000 message publishes | not measured on a Mac | CI checks at most 10 publishes a second of simulated time |
+| Screen or action | File | Before 13dd97b | After this commit | How |
+|---|---|---|---|---|
+| Click to visible response | not measured | not measured | not measured | No Instruments |
+| Page switch | not measured | not measured | not measured | No Instruments |
+| Scroll 500 rows | not measured | not measured | not measured | No Instruments |
+| 5,000 text accepts | `InboxBoard.accept` in `macos/Sources/BridgeLinkCore/InboxBoard.swift` | not measured | not measured | CI test `testInboxPublishesAtMostTenPerSecond` drives `accept` (the same call `MacModelFive.handleFive` uses for `sms_new`). It checks publishes ≤ 100 for 10 simulated seconds and `hangsOver250ms == 0`. It does not print milliseconds. |
+| Cold launch | not measured | not measured | not measured | No Instruments |
+| Mirror 60 s | not measured | not measured | not measured | No Instruments |
+| 200 MB file | not measured | not measured | not measured | No Instruments |
 
-Signposts use subsystem `app.bridgelink` and category `perf` around page switches. List updates are coalesced in `InboxPace`. Photos tiles use a grid, not a full-size decode on the main thread for the sample path. File sends already run off the main queue.
+What the code does now, without a timing number:
 
-Suspected lag, not measured: one large `LinkModel` republishes every page; message handling and screenshot capture were on the main actor; long `ForEach` lists were not lazy before the Photos grid.
+- `sms_new` calls `texts.accept` (`MacModelFive.swift`). The published array changes at most once per 100 ms of the caller's clock.
+- Photo tiles go through `PhotoThumbCache.image` (`PhotosPane.swift`), which keeps an `NSCache` of images and `ThumbStore` of bytes.
+- Texts are an `InboxBoard`, not a `@Published` field on `LinkModel`, so a text does not republish the rest of the window.
+
+## PF4
+
+| Rule | Where |
+|---|---|
+| Empty states | Photos `PhotosPane.swift` uses `EmptyCopy.photos`. Messages `FivePages.swift` shows "No texts yet". Files, notifications, and clipboard have their own empty cards in `DeskPages.swift`. |
+| Tooltips | `ThemeButton` sets `.help` to the button title. Sidebar rows use `.help(item.title)`. The menu-bar icon sets `toolTip` to BridgeLink. The photo check uses `.help("Selected")`. |
+| Shortcuts | `DeskWindow.swift` maps ⌘1–⌘9, ⌘F, and ⌘Return. `AppMain.swift` repeats ⌘1–⌘9 in the menu. |
+| Esc | The menu-bar panel closes on Esc (`StatusBar.swift`, key code 53). Reset confirmation uses the system Cancel button. |
+| Spacing | Existing `Theme` tokens. No new spacing numbers were added for this round. |
+| Transfer progress | Home shows the send card with the status line, percent, and Cancel while `fileSending` is true (`DeskPages.swift`). Speed is not a separate field. |
+| Busy state | `ThemeButton` dims when `dimmed` is set. The send control uses that while a file is not sending (`DeskPages.swift`). |

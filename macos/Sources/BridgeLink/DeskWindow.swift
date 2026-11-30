@@ -157,6 +157,7 @@ struct DeskWindow: View {
             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
         .buttonStyle(.plain)
+        .help(item.title)
         .accessibilityLabel(item.title)
         .accessibilityAddTraits(on ? AccessibilityTraits.isSelected : [])
     }

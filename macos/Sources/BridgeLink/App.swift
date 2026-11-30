@@ -85,7 +85,7 @@ final class LinkModel: ObservableObject {
     @Published var lockFar = savedLockInt("lockFar", 70)
     @Published var lockDelay = savedLockInt("lockDelay", 30)
     @Published var volumeText = "40"
-    @Published var messages: [StageFive.Sms] = []
+    let texts = InboxBoard()
     @Published var smsTo = ""
     @Published var smsBody = ""
     @Published var smsSim = 0
@@ -118,7 +118,7 @@ final class LinkModel: ObservableObject {
     let mirrorLive = MirrorLive()
     let photoGrid = PhotoGridModel()
     let auto = AutoScheduler()
-    let inbox = InboxPace()
+    let thumbs = PhotoThumbCache()
     @Published var autoChoice = UserDefaults.standard.string(forKey: "autoStopMin") ?? "10"
     @Published var autoBanner = ""
     @Published var searchFocus = false

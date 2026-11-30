@@ -75,6 +75,8 @@ extension LinkModel {
             "y2": String(tap.y2),
             "text": tap.text,
         ], on: live)
+        six.controlOn = true
+        auto.noteUse("Phone control", nowMs: clockMs())
     }
 
     func handleSix(_ envelope: ParsedEnvelope, _ connection: NWConnection) -> Bool {

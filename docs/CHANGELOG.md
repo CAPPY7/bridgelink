@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.6
+
+- The phone clears the asleep line when the Mac accepts the hello (`hello_ok`), not only on `paired` and `mac_awake`.
+- Lock and wake go through MacWake into pause and resume. The saved trackpad switch is not rewritten.
+- Auto-stop treats phone control as its own state. Mirror being on does not count as phone control. Trackpad-only use still stops on the real timer.
+- New texts update the message list at most 10 times a second. Photo tiles keep a thumbnail cache. The text list is its own object, so one text does not republish every page.
+- Screenshots in docs/screenshots show Received from the Mac, Connected now, Auto-stop, the trackpad Allow banner, and the Photos grid. The emulator copy step overwrites old phone pictures.
+- Not tested on a real device.
+
 ## 1.1.5
 
 - Webcam mic can be turned off and on again. The new session sends sound, and Stop releases the microphone.

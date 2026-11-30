@@ -31,7 +31,8 @@ public final class PairPath {
 
     public static boolean beforePair(String type) {
         return "paired".equals(type) || "sas".equals(type) || "sas_reveal".equals(type)
-                || "error".equals(type) || "pong".equals(type) || "pair_first".equals(type);
+                || "error".equals(type) || "pong".equals(type) || "pair_first".equals(type)
+                || "hello_ok".equals(type);
     }
 
     public static boolean dropBeforePair(boolean paired, String type) {

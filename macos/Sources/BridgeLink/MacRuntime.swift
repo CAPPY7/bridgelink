@@ -79,8 +79,9 @@ extension LinkModel {
         if six.mirrorOn && auto.mirror.startedMs == 0 { auto.mirror.startedMs = nowMs }
         auto.camera.running = six.camOn
         if six.camOn && auto.camera.startedMs == 0 { auto.camera.startedMs = nowMs }
-        auto.control.running = six.mirrorOn
-        if six.mirrorOn && auto.control.startedMs == 0 { auto.control.startedMs = nowMs }
+        auto.control.running = six.controlOn
+        if six.controlOn && auto.control.startedMs == 0 { auto.control.startedMs = nowMs }
+        if !six.controlOn { auto.control.startedMs = 0 }
         auto.trackpad.running = trackpadOn && !trackpadPaused
         if auto.trackpad.running && auto.trackpad.startedMs == 0 { auto.trackpad.startedMs = nowMs }
         auto.tick(nowMs: nowMs)
@@ -93,6 +94,7 @@ extension LinkModel {
             auto.camera.startedMs = 0
         }
         if auto.stopped.contains("Phone control") {
+            six.controlOn = false
             send(type: "control_stop", payload: [:], on: live)
             auto.control.startedMs = 0
         }

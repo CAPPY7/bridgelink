@@ -8,6 +8,7 @@ final class SixHold: ObservableObject {
     @Published var camera: NSImage?
     @Published var mirrorOn = false
     @Published var camOn = false
+    @Published var controlOn = false
     @Published var quality = "medium"
     @Published var facing = "back"
     @Published var zoom = 1

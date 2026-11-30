@@ -109,6 +109,10 @@ final class LinkReceive {
                     }
                 }
                 case "pong" -> core.lastRx = System.currentTimeMillis();
+                case "hello_ok" -> {
+                    core.macAsleep = app.bridgelink.android.protocol.SleepCopy.stillAsleep("hello_ok", core.macAsleep);
+                    if (!core.macAsleep) core.publish("The Mac is awake.", null);
+                }
                 case "mac_sleep", "mac_awake" -> {
                     core.macAsleep = app.bridgelink.android.protocol.SleepCopy.stillAsleep(message.type, core.macAsleep);
                     if (core.macAsleep) {

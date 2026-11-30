@@ -51,7 +51,7 @@ pull_shots() {
       && echo "tmp $name" || echo "tmp missing $name"
   done
   find app/build/outputs -name 'android-*.png' -print || true
-  find app/build/outputs -name 'android-*.png' -exec cp -n {} ../docs/screenshots/ \; || true
+  find app/build/outputs -name 'android-*.png' -exec cp -f {} ../docs/screenshots/ \; || true
   adb shell ls -la /sdcard/Android/media/app.bridgelink.android /sdcard/Android/media/app.bridgelink.android/additional_test_output /data/local/tmp || true
   adb pull /data/local/tmp/blshot-log.txt /tmp/blshot-log.txt || true
   if [ ! -s /tmp/blshot-log.txt ]; then
@@ -82,12 +82,11 @@ for name, expected in sorted(ends.items()):
         continue
     png = base64.b64decode("".join(chunks[i] for i in range(expected)))
     dest = out / f"{name}.png"
-    if dest.exists() and dest.stat().st_size > 1000 and open(dest, "rb").read(8).startswith(b"\x89PNG"):
-        wrote.append(name + " (kept)")
-        continue
     if png.startswith(b"\x89PNG") and len(png) > 1000:
         dest.write_bytes(png)
         wrote.append(name)
+    else:
+        print("bad png", name, len(png))
 print("from log:", ", ".join(wrote) or "none")
 PY
   local count=0

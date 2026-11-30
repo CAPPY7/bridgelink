@@ -1,6 +1,6 @@
 # User guide
 
-BridgeLink 1.1.5 links one or more Android phones to a Mac on the menu bar. The browser page is a simulation. It is not connected to your devices.
+BridgeLink 1.1.6 links one or more Android phones to a Mac on the menu bar. The browser page is a simulation. It is not connected to your devices.
 
 ## First open
 

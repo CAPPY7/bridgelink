@@ -351,6 +351,7 @@ extension LinkModel {
         phase = .paired(name)
         clearLeaveLock()
         send(type: "paired", payload: ["token": token, "deviceId": deviceId], on: connection)
+        send(type: ConnectHello.ok, payload: [:], on: connection)
         send(type: "mac_awake", payload: [:], on: connection)
         lastRx = Date()
         note("Paired with \(name)")

@@ -1,6 +1,16 @@
+import BridgeLinkCore
 import SwiftUI
 
 struct MessagesPane: View {
+    @EnvironmentObject private var model: LinkModel
+
+    var body: some View {
+        MessagesList(board: model.texts)
+    }
+}
+
+private struct MessagesList: View {
+    @ObservedObject var board: InboxBoard
     @EnvironmentObject private var model: LinkModel
 
     var body: some View {
@@ -30,7 +40,7 @@ struct MessagesPane: View {
                     }
                 }
             }
-            if model.messages.isEmpty {
+            if board.messages.isEmpty {
                 ThemeEmpty(
                     title: "No texts yet",
                     line: "Turn texts on from the phone Messages page, then tap Refresh.",
@@ -39,7 +49,7 @@ struct MessagesPane: View {
             } else {
                 ThemeCard {
                     VStack(alignment: .leading, spacing: 0) {
-                        ForEach(Array(model.messages.prefix(40).enumerated()), id: \.offset) { index, sms in
+                        ForEach(Array(board.messages.prefix(40).enumerated()), id: \.offset) { index, sms in
                             if index > 0 { ThemeDivider().padding(.vertical, 8) }
                             VStack(alignment: .leading, spacing: 2) {
                                 Text((sms.incoming ? "From " : "To ") + sms.address)

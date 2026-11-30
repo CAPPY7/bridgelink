@@ -28,6 +28,7 @@ final class MenuHost: NSObject, NSWindowDelegate {
             let image = NSImage(systemSymbolName: "link", accessibilityDescription: "BridgeLink")
             image?.isTemplate = true
             button.image = image
+            button.toolTip = "BridgeLink"
             button.target = self
             button.action = #selector(toggleFromButton)
             let cover = DropCover(frame: button.bounds)
@@ -43,6 +44,10 @@ final class MenuHost: NSObject, NSWindowDelegate {
             self?.item.button?.appearsDisabled = !paired
         }.store(in: &bag)
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            if event.keyCode == 53, self?.popover.isShown == true {
+                self?.popover.performClose(nil)
+                return nil
+            }
             if Self.quickDrop(event) {
                 self?.toggle()
                 return nil

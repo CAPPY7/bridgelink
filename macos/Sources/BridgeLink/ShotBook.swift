@@ -32,7 +32,7 @@ enum ShotBook {
         model.lockOn = false
         model.lockFar = 70
         model.lockDelay = 30
-        model.messages = [StageFive.Sms(id: "1", address: "+15551212", body: "On my way", incoming: true, sim: 0, at: 5)]
+        model.texts.replace([StageFive.Sms(id: "1", address: "+15551212", body: "On my way", incoming: true, sim: 0, at: 5)])
         model.folderOn = true
         model.folderPath = "BridgeLink Shared"
         model.trackpadOn = true
@@ -160,7 +160,7 @@ enum ShotBook {
         model.atDesk = false
         model.lockFar = 70
         model.lockDelay = 30
-        model.messages = []
+        model.texts.clear()
         model.trackpadOn = false
         model.trackpadAsk = false
         model.photosOn = true

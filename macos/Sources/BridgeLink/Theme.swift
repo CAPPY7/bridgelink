@@ -218,6 +218,7 @@ struct ThemeButton: View {
         .buttonStyle(.plain)
         .opacity(dimmed ? 0.5 : 1)
         .accessibilityLabel(access ?? title)
+        .help(access ?? title)
     }
 
     private var foreground: Color {
@@ -387,6 +388,6 @@ func clipWhen(_ at: Int64, now: Date = Date()) -> String {
 
 func bridgeVersionLine() -> String {
     let bundled = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-    if bundled.isEmpty { return "BridgeLink 1.1.5" }
+    if bundled.isEmpty { return "BridgeLink 1.1.6" }
     return "BridgeLink \(bundled)"
 }

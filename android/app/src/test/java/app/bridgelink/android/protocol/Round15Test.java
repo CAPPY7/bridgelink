@@ -38,6 +38,7 @@ public class Round15Test {
         assertFalse(SleepCopy.stillAsleep("mac_awake", true));
         assertFalse(SleepCopy.stillAsleep("paired", true));
         assertFalse(SleepCopy.stillAsleep("hello_ok", true));
+        assertFalse(PairPath.dropBeforePair(false, "hello_ok"));
         assertTrue(SleepCopy.stillAsleep("pong", true));
     }
 

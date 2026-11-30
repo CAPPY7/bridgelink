@@ -56,7 +56,7 @@ struct PhotosPane: View {
         } label: {
             ZStack(alignment: .topTrailing) {
                 Group {
-                    if let data = photo.thumb, let image = NSImage(data: data) {
+                    if let raw = photo.thumb, let image = model.thumbs.image(id: photo.id, data: raw) {
                         Image(nsImage: image).resizable().scaledToFill()
                     } else {
                         Theme.fieldBg
@@ -69,6 +69,7 @@ struct PhotosPane: View {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(Theme.accent)
                         .padding(6)
+                        .help("Selected")
                 }
             }
         }
