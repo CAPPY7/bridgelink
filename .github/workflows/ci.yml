@@ -56,8 +56,9 @@ jobs:
         run: bash macos/build.sh
       - name: Compare Mac design screenshots
         run: |
-          python3 -m pip install --user pillow
-          python3 scripts/design-compare.py
+          python3 -m venv "$RUNNER_TEMP/pillow"
+          "$RUNNER_TEMP/pillow/bin/pip" install pillow
+          "$RUNNER_TEMP/pillow/bin/python" scripts/design-compare.py
       - name: Upload Mac screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

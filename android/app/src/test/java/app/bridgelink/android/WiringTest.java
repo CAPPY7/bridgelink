@@ -110,7 +110,7 @@ public class WiringTest {
 
     @Test
     public void multiSendStoresOneSourcePerRow() throws Exception {
-        LinkCore core = Robolectric.buildService(LinkCore.class).create().get();
+        LinkService core = Robolectric.buildService(LinkService.class).create().get();
         core.paired = true;
         core.sinkWrites = true;
         core.skipHaveWait = true;
