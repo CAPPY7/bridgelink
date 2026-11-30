@@ -99,6 +99,7 @@ public final class PhoneSix {
             case "mirror_start" -> {
                 if (!mayAsk("mirror")) {
                     out.status("Screen share is off on the phone.");
+                    refuse(app.bridgelink.android.protocol.ScreenAsk.MIRROR_HINT);
                     return true;
                 }
                 ask("mirror", StageSix.qualityName(message.text("quality")), "back", 1, false, false);
@@ -113,6 +114,7 @@ public final class PhoneSix {
             case "cam_start" -> {
                 if (!mayAsk("cam")) {
                     out.status("The camera is off on the phone.");
+                    refuse(app.bridgelink.android.protocol.ScreenAsk.CAM_HINT);
                     return true;
                 }
                 int zoom = 1;
@@ -161,6 +163,16 @@ public final class PhoneSix {
 
     static boolean shouldTouch(boolean paired, String flags, boolean mirrorActive) {
         return ControlGate.allow(paired, Features.enabled(flags, "control", false), mirrorActive);
+    }
+
+    private void refuse(String line) {
+        try {
+            JsonObject error = new JsonObject();
+            error.addProperty("code", "feature_off");
+            error.addProperty("body", line);
+            out.frame("error", error);
+        } catch (Exception ignored) {
+        }
     }
 
     private boolean mayAsk(String kind) {

@@ -51,6 +51,9 @@ fun HomePage(model: PhoneModel, actions: PhoneActions) {
         if (model.status.contains("key changed", ignoreCase = true)) {
             BigButton("Forget this Mac and scan again", "repair", actions::repair)
         }
+        if (model.status.startsWith("This Mac was paired with an older BridgeLink")) {
+            BigButton("Forget this Mac", "forget-legacy", actions::forget)
+        }
         if (model.status.startsWith("Match code")) {
             BigButton("Codes match", "confirm", actions::confirm)
         }

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.2
+
+- Screen share, the camera, and remote control stay off until you turn them on in the phone's Settings. You still tap Allow each time.
+- Sending or opening a file from history uses that one file. A missing file says it is no longer on the phone.
+- The phone cannot turn the Mac shared folder or trackpad on. Turn those on from the Mac. Turning them off from the phone still works.
+- A Mac paired with an older BridgeLink asks you to forget it and pair again with the QR code. It does not keep reconnecting.
+- An old unencrypted clipboard history file on the Mac is deleted. New history stays sealed, and it stays off until you turn it on.
+- Asking for flash on the front camera keeps the front camera and turns the flash off.
+- The microphone is not released while a read is still running.
+- New dark Mac design for Home, Notifications, Messages, Files, Clipboard, Devices, Mirror and Settings (D1–D8).
+- Home has one box for a note or a link. Settings uses a slider and 15/30/60 s choices for leave-lock.
+- Mac screenshots are now compared side by side with the owner's design images (D9).
+- Nothing in 1.1.2 was tried on a real phone or Mac.
+
 ## 1.1.1
 
 - A shared-folder path cannot leave the folder, including a look-alike name or a symlink.

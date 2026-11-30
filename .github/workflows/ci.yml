@@ -54,12 +54,18 @@ jobs:
           MAC_SIGN_P12_BASE64: ${{ secrets.MAC_SIGN_P12_BASE64 }}
           MAC_SIGN_P12_PASSWORD: ${{ secrets.MAC_SIGN_P12_PASSWORD }}
         run: bash macos/build.sh
+      - name: Compare Mac design screenshots
+        run: |
+          pip install pillow
+          python3 scripts/design-compare.py
       - name: Upload Mac screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: mac-screenshots
-          path: docs/screenshots/mac-*.png
+          path: |
+            docs/screenshots/mac-*.png
+            docs/screenshots/compare-*.png
           if-no-files-found: ignore
 
   web:

@@ -314,6 +314,14 @@ extension LinkModel {
             phase = .listening
             MacInput.releaseHeld()
             note("The phone forgot this Mac")
+        case "error":
+            let body = envelope.text("body")
+            let code = envelope.text("code")
+            if code == "remote_switch" || !body.isEmpty {
+                note(body)
+                if body.contains("show this phone's screen") { six.mirrorStatus = body }
+                if body.contains("use this phone's camera") { six.camStatus = body }
+            }
         default:
             if handleSix(envelope, connection) { break }
             if handleFive(envelope, connection) { break }

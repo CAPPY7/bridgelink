@@ -1,6 +1,6 @@
 # User guide
 
-BridgeLink 1.1.1 links one or more Android phones to a Mac on the menu bar. The browser page is a simulation. It is not connected to your devices.
+BridgeLink 1.1.2 links one or more Android phones to a Mac on the menu bar. The browser page is a simulation. It is not connected to your devices.
 
 ## First open
 
@@ -17,8 +17,10 @@ On the Mac, the setup window also explains Finder. Right-click a file, then Quic
 - Clipboard stays off until you turn it on. A mode you already chose is kept. Passwords and card numbers are skipped. Clipboard history is a separate switch, off until you turn it on.
 - Notifications can mirror, with reply when the phone app allows it. Texts can be read and sent from the Mac after you allow SMS. Files stay with files. There is no combined list.
 - The phone can be a trackpad, keyboard, and slide remote. The Mac needs Accessibility.
-- Mirror shows the phone screen in a Mac window. Closing it stops the picture. Clicks in that window need the phone accessibility service.
-- Webcam shows the phone camera inside BridgeLink. It does not appear in Zoom unless you have a paid Apple Developer ID.
+- Mirror shows the phone screen in a Mac window only after you turn on "Let the Mac show this phone's screen" in the phone's Settings. You still tap Allow each time. Closing the window stops the picture.
+- Clicks in that window need "Let the Mac control this phone", and they work only while screen share is running. The Mac never unlocks the phone.
+- Webcam shows the phone camera inside BridgeLink only after you turn on "Let the Mac use this phone's camera". You still tap Allow each time. It does not appear in Zoom unless you have a paid Apple Developer ID.
+- If the phone was paired with an older BridgeLink, the phone asks you to tap Forget this Mac and pair again with the QR code.
 - If you turn it on, a weak Bluetooth signal locks the Mac. The phone never unlocks it. It is off after a fresh install.
 - A ringing call can show on the Mac, with Decline, after you turn call alerts on.
 - History on the phone searches files, links, and notes. Secrets are not stored.

@@ -132,6 +132,11 @@ final class LinkReceive {
                 }
                 case "error" -> {
                     String code = message.code();
+                    if ("remote_switch".equals(code) || "feature_off".equals(code)) {
+                        String shown = message.body();
+                        core.publish(shown.isEmpty() ? "The Mac rejected that message." : shown, null);
+                        break;
+                    }
                     if ("busy".equals(code)) {
                         core.linkState.holdUntil = SecondPhone.until(System.currentTimeMillis());
                         core.publish("Another phone is connected. This phone will wait 5 minutes.", null);

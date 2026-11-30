@@ -8,7 +8,13 @@ The unified inbox is removed. Notifications, texts, and received files are not c
 
 The away relay was removed. The phone and the Mac link only on the same Wi-Fi. An old relay message is ignored and is never sent. Saved relay settings are deleted on the next open. NOT TESTED on a device.
 
-Automations are removed. Old auto, auto_rules, and open_app messages are ignored and never sent. The saved autoRules setting is deleted once on launch. NOT TESTED on a device.
+Automations are removed. Old auto, auto_rules, and open_app messages are ignored and never sent. The saved autoRules setting is deleted once on launch. The Mac design pictures still draw an Automations row and an Away from home card. Both stay out. BridgeLink does not add that code back. NOT TESTED on a device.
+
+The Mac main window is always dark. The menu-bar panel and the setup sheet follow the system appearance, and they use the same blue accent. The type is the system font. No font file is bundled.
+
+A switch is a pill with a light knob, so On and Off are not told by color alone. The slider and the checkbox use the same blue accent.
+
+The microphone read and the release share one lock. Stop sets the mic off, takes that lock, then stops and releases the recorder. A read cannot run after release. NOT TESTED on a device.
 
 Leave-lock stays off until you tap it. A lock setup message from the other side updates the distance and the wait only. It does not turn the feature on. NOT TESTED on a device.
 

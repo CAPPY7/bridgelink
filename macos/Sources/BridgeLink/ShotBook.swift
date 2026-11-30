@@ -36,7 +36,7 @@ enum ShotBook {
         model.folderOn = true
         model.folderPath = "BridgeLink Shared"
         model.trackpadOn = true
-        model.six.mirrorStatus = "Waiting for the phone to allow the screen."
+        model.six.mirrorStatus = "Waiting for the phone to allow the screen"
         model.six.camStatus = "The phone camera shows here."
         model.six.quality = "medium"
         try saveImage(PopoverView().environmentObject(model).frame(width: 360), "mac-popover.png", folder, .light)
@@ -45,6 +45,7 @@ enum ShotBook {
             try saveWindow(model, tab, "mac-\(tab.rawValue).png", folder, .light)
         }
         try saveWindow(model, .home, "mac-home-dark.png", folder, .dark)
+        try saveDesignShots(model, folder)
     }
 
     @MainActor
@@ -91,6 +92,95 @@ enum ShotBook {
         }
         try png.write(to: folder.appendingPathComponent(name))
         window.close()
+    }
+
+    /// Design shots use ImageRenderer. The sidebar is a plain HStack, so it draws without a window.
+    @MainActor
+    private static func saveDesignShots(_ model: LinkModel, _ folder: URL) throws {
+        model.phase = .listening
+        model.phoneBattery = ""
+        model.macBattery = "79%"
+        model.lines = [
+            "New pairing code created",
+            "New pairing code created",
+            "Listening for a phone",
+        ]
+        model.pin = "482913"
+        model.pinLeft = 45
+        model.fingerprint = "ab12cd34ef56"
+        model.addresses = "192.168.1.109"
+        model.addressChoices = ["192.168.1.109"]
+        model.chosenAddress = "192.168.1.109"
+        model.listenPort = 8787
+        model.pairedSummary = ""
+        model.phoneList = []
+        model.matchCode = ""
+        model.launchAtLogin = false
+        model.nowPlaying = "Nothing is playing"
+        model.volumeText = "40"
+        model.lockOn = false
+        model.atDesk = false
+        model.lockFar = 70
+        model.lockDelay = 30
+        model.messages = []
+        model.trackpadOn = false
+        model.clipboardMode = "off"
+        model.clipHistoryOn = true
+        model.linksAlways = false
+        model.six.quality = "medium"
+        model.six.mirrorStatus = "Waiting for the phone to allow the screen"
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+        let start = Calendar.current.startOfDay(for: Date())
+        var today = now - 5 * 3_600_000
+        if Date(timeIntervalSince1970: TimeInterval(today) / 1000) < start {
+            today = Int64(start.timeIntervalSince1970 * 1000) + 1_000
+        }
+        model.clips = [
+            StageFour.Clip(id: "shot-1", text: "iphone", pinned: false, at: now),
+            StageFour.Clip(
+                id: "shot-2",
+                text: "<!DOCTYPE html> <html lang=\"en\"> Deutsch A1 Coach practice page…",
+                pinned: false,
+                at: now - 120_000
+            ),
+            StageFour.Clip(
+                id: "shot-3",
+                text: "https://drive.google.com/file/d/…/view?usp=sharing",
+                pinned: false,
+                at: today
+            ),
+        ]
+        let pages: [(DeskTab, String, CGFloat)] = [
+            (.home, "mac-design-Home.png", 860),
+            (.notifications, "mac-design-Notifications.png", 860),
+            (.messages, "mac-design-Messages.png", 860),
+            (.files, "mac-design-Files.png", 860),
+            (.clipboard, "mac-design-Clipboard.png", 860),
+            (.devices, "mac-design-Devices.png", 860),
+            (.mirror, "mac-design-Mirror.png", 860),
+            (.settings, "mac-design-Settings.png", 1400),
+        ]
+        for page in pages {
+            try saveRendered(model, page.0, page.1, folder, 1280, page.2)
+        }
+    }
+
+    @MainActor
+    private static func saveRendered(_ model: LinkModel, _ tab: DeskTab, _ name: String, _ folder: URL, _ width: CGFloat, _ height: CGFloat) throws {
+        let view = DeskWindow(tab: tab)
+            .environmentObject(model)
+            .environment(\.colorScheme, .dark)
+            .frame(width: width, height: height)
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 2
+        renderer.proposedSize = ProposedViewSize(width: width, height: height)
+        guard let cg = renderer.cgImage,
+              let rep = NSBitmapImageRep(cgImage: cg),
+              let png = rep.representation(using: .png, properties: [:]),
+              !png.isEmpty else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        try png.write(to: folder.appendingPathComponent(name))
     }
 
     @MainActor

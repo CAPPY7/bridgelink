@@ -15,9 +15,9 @@ Status words are only: Not started, Building, Built – NOT TESTED on a device, 
 | 9 | Trackpad and keyboard | Built – NOT TESTED on a device | ProtocolTest.stageFiveRules | CoreTests.testStageFiveRules | StageFiveDeviceTest.stageFiveOnDevice | M9 |
 | 10 | Clipboard sync | Built – NOT TESTED on a device | ProtocolTest.stageThreeRules | CoreTests.testStageThreeRules | StageThreeDeviceTest.stageThreeOnDevice | M10 |
 | 11 | SMS | Built – NOT TESTED on a device | ProtocolTest.stageFiveRules | CoreTests.testStageFiveRules | StageFiveDeviceTest.stageFiveOnDevice | M11 |
-| 12 | Screen mirror | Built – NOT TESTED on a device | ProtocolTest.stageSixRules | CoreTests.testStageSixRules | StageSixDeviceTest.stageSixOnDevice | M12 |
-| 13 | Control the phone | Built – NOT TESTED on a device | ProtocolTest.stageSixRules | CoreTests.testStageSixRules | StageSixDeviceTest.stageSixOnDevice | M13 |
-| 14 | Phone as webcam | Built – NOT TESTED on a device | ProtocolTest.stageSixRules | CoreTests.testStageSixRules | StageSixDeviceTest.stageSixOnDevice | M14 |
+| 12 | Screen mirror. Needs the phone switch, off until you turn it on | Built – NOT TESTED on a device | ProtocolTest.stageSixRules | CoreTests.testStageSixRules | StageSixDeviceTest.stageSixOnDevice | M12 |
+| 13 | Control the phone. Needs the phone switch, and a screen share that is running | Built – NOT TESTED on a device | ProtocolTest.stageSixRules | CoreTests.testStageSixRules | StageSixDeviceTest.stageSixOnDevice | M13 |
+| 14 | Phone as webcam. Needs the phone switch, off until you turn it on | Built – NOT TESTED on a device | ProtocolTest.stageSixRules | CoreTests.testStageSixRules | StageSixDeviceTest.stageSixOnDevice | M14 |
 | 15 | Shared folder | Built – NOT TESTED on a device | ProtocolTest.stageFiveRules | CoreTests.testStageFiveRules | StageFiveDeviceTest.stageFiveOnDevice | M15 |
 | 16 | Lock the Mac when you leave (off by default) | Built – NOT TESTED on a device | ProtocolTest.stageFourRules | CoreTests.testStageFourRules | StageFourDeviceTest.stageFourOnDevice | M16 |
 | 17 | Remote link. Removed in phase 2 | Removed | — | — | — | — |

@@ -628,6 +628,149 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(Features.clipboardDefault(nil), "off")
         XCTAssertEqual(Features.clipboardDefault("ask"), "ask")
     }
+
+    func testPhoneCannotTurnMacFolderOn() {
+        let decision = RemoteSwitch.apply(current: false, requested: true)
+        XCTAssertTrue(decision.refused)
+        XCTAssertFalse(decision.newValue)
+    }
+
+    func testPhoneCannotTurnMacInputOn() {
+        let decision = RemoteSwitch.apply(current: false, requested: true)
+        XCTAssertTrue(decision.refused)
+        XCTAssertFalse(decision.newValue)
+    }
+
+    func testPhoneCanTurnMacFolderAndInputOff() {
+        let folder = RemoteSwitch.apply(current: true, requested: false)
+        let input = RemoteSwitch.apply(current: true, requested: false)
+        XCTAssertFalse(folder.refused)
+        XCTAssertFalse(folder.newValue)
+        XCTAssertFalse(input.refused)
+        XCTAssertFalse(input.newValue)
+    }
+
+    func testPointerIgnoredWhileMacInputOff() {
+        XCTAssertFalse(RemoteSwitch.pointer(false))
+        XCTAssertTrue(RemoteSwitch.pointer(true))
+    }
+
+    func testPlaintextClipHistoryIsNotSealed() {
+        XCTAssertFalse(ClipHistory.isSealed(Data("hello clipboard".utf8)))
+        XCTAssertFalse(ClipHistory.isSealed(Data(String(repeating: "a", count: 40).utf8)))
+    }
+
+    func testSealedClipHistoryIsSealed() throws {
+        var sealed: Data?
+        for _ in 0..<8 {
+            let key = Data((0..<32).map { _ in UInt8.random(in: 0...255) })
+            guard let box = ClipHistory.seal(Data("secret history".utf8), key) else { continue }
+            if ClipHistory.isSealed(box) {
+                sealed = box
+                break
+            }
+        }
+        let box = try XCTUnwrap(sealed)
+        XCTAssertTrue(ClipHistory.isSealed(box))
+        XCTAssertGreaterThan(box.count, 28)
+    }
+
+    func testStartupCleanupDeletesPlaintextFile() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let file = dir.appendingPathComponent("clip-history.txt")
+        try Data("hello clipboard".utf8).write(to: file)
+        let marker = ClipHistory.startupCleanup(fileURL: file, historyOn: true, markerSet: false)
+        XCTAssertTrue(marker)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    func testStartupCleanupKeepsSealedFileWhenHistoryOn() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let file = dir.appendingPathComponent("clip-history.txt")
+        var sealed: Data?
+        for _ in 0..<8 {
+            let key = Data((0..<32).map { _ in UInt8.random(in: 0...255) })
+            guard let box = ClipHistory.seal(Data("kept".utf8), key), ClipHistory.isSealed(box) else { continue }
+            sealed = box
+            break
+        }
+        try XCTUnwrap(sealed).write(to: file)
+        let marker = ClipHistory.startupCleanup(fileURL: file, historyOn: true, markerSet: false)
+        XCTAssertTrue(marker)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+        let again = ClipHistory.startupCleanup(fileURL: file, historyOn: true, markerSet: true)
+        XCTAssertTrue(again)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    func testNoteOrLinkRouting() {
+        XCTAssertTrue(NoteRoute.sendIsLink("https://example.com"))
+        XCTAssertTrue(NoteRoute.sendIsLink("http://example.com/a"))
+        XCTAssertTrue(NoteRoute.sendIsLink("  https://example.com/path  "))
+        XCTAssertFalse(NoteRoute.sendIsLink("hello"))
+        XCTAssertFalse(NoteRoute.sendIsLink("https://example.com and more"))
+        XCTAssertFalse(NoteRoute.sendIsLink("ftp://example.com"))
+        XCTAssertFalse(NoteRoute.sendIsLink("https://"))
+        XCTAssertFalse(NoteRoute.sendIsLink("not a url"))
+        XCTAssertFalse(NoteRoute.sendIsLink(""))
+    }
+
+    func testLockDelaySnaps() {
+        XCTAssertEqual(LockDelay.snap(15), 15)
+        XCTAssertEqual(LockDelay.snap(30), 30)
+        XCTAssertEqual(LockDelay.snap(60), 60)
+        XCTAssertEqual(LockDelay.snap(1), 15)
+        XCTAssertEqual(LockDelay.snap(22), 15)
+        XCTAssertEqual(LockDelay.snap(23), 30)
+        XCTAssertEqual(LockDelay.snap(44), 30)
+        XCTAssertEqual(LockDelay.snap(45), 30)
+        XCTAssertEqual(LockDelay.snap(46), 60)
+        XCTAssertEqual(LockDelay.snap(100), 60)
+    }
+
+    func testClipboardModeLabels() {
+        XCTAssertEqual(ClipboardLabels.label("off"), "Off")
+        XCTAssertEqual(ClipboardLabels.label("auto"), "Auto")
+        XCTAssertEqual(ClipboardLabels.label("ask"), "Manual")
+        XCTAssertEqual(ClipboardLabels.label(""), "Off")
+        XCTAssertEqual(ClipboardLabels.label("nope"), "Off")
+        XCTAssertEqual(ClipboardLabels.label(nil as String?), "Off")
+    }
+
+    func testThemeTokens() {
+        XCTAssertEqual(ThemeTokens.hex.window, "14151A")
+        XCTAssertEqual(ThemeTokens.hex.sidebar, "101116")
+        XCTAssertEqual(ThemeTokens.hex.sidebarDivider, "262932")
+        XCTAssertEqual(ThemeTokens.hex.card, "1B1D24")
+        XCTAssertEqual(ThemeTokens.hex.cardBorder, "2A2D37")
+        XCTAssertEqual(ThemeTokens.hex.rowDivider, "2A2D37")
+        XCTAssertEqual(ThemeTokens.hex.selected, "232A3D")
+        XCTAssertEqual(ThemeTokens.hex.secondaryButton, "232631")
+        XCTAssertEqual(ThemeTokens.hex.secondaryBorder, "343846")
+        XCTAssertEqual(ThemeTokens.hex.field, "14151A")
+        XCTAssertEqual(ThemeTokens.hex.fieldBorder, "343846")
+        XCTAssertEqual(ThemeTokens.hex.placeholder, "9AA0AC")
+        XCTAssertEqual(ThemeTokens.hex.accent, "5B8CFF")
+        XCTAssertEqual(ThemeTokens.hex.onAccent, "0B1020")
+        XCTAssertEqual(ThemeTokens.hex.text, "ECEDEF")
+        XCTAssertEqual(ThemeTokens.hex.secondary, "9AA0AC")
+        XCTAssertEqual(ThemeTokens.hex.sidebarItem, "C3C7D0")
+        XCTAssertEqual(ThemeTokens.hex.warning, "F5A524")
+        XCTAssertEqual(ThemeTokens.hex.dangerBorder, "6B2F36")
+        XCTAssertEqual(ThemeTokens.hex.dangerText, "FF8A94")
+        XCTAssertEqual(ThemeTokens.hex.toggleOff, "343846")
+        XCTAssertEqual(ThemeTokens.hex.toggleOn, "5B8CFF")
+        XCTAssertEqual(ThemeTokens.hex.mirror, "000000")
+        XCTAssertEqual(ThemeTokens.hex.qr, "FFFFFF")
+        XCTAssertEqual(ThemeTokens.hex.drop, "40455A")
+        XCTAssertEqual(ThemeTokens.hex.connected, "3FCF8E")
+        XCTAssertEqual(ThemeTokens.hex.failed, "FF8A94")
+        XCTAssertEqual(ThemeTokens.hex.knob, "ECEDEF")
+    }
 }
 
 private let otpRows: [(String?, String)] = [

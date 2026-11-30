@@ -42,6 +42,10 @@ public final class FileBridge {
         default void progress(String name, int percent) {
         }
 
+        /** The one path or URI this file is being read from. */
+        default void sending(String source) {
+        }
+
         default boolean cancelled() {
             return false;
         }
@@ -202,6 +206,7 @@ public final class FileBridge {
 
     public void send(String source, Out out) throws Exception {
         if (source == null || source.isEmpty()) throw new PlainFailure("No file");
+        if (out != null) out.sending(source);
         Stream opened = open(source);
         if (opened.size > Transfers.MAX_BYTES) {
             opened.close();

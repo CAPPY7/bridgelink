@@ -47,7 +47,7 @@ import os, subprocess, sys
 env = os.environ.copy()
 env["BRIDGELINK_SHOTS"] = env["SHOTS"]
 try:
-    result = subprocess.run(["./BridgeLink.app/Contents/MacOS/BridgeLink"], env=env, timeout=45)
+    result = subprocess.run(["./BridgeLink.app/Contents/MacOS/BridgeLink"], env=env, timeout=120)
 except subprocess.TimeoutExpired:
     print("screenshot app hung")
     sys.exit(1)

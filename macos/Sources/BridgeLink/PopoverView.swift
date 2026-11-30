@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The menu-bar panel. The full window is a separate button.
+/// The menu-bar panel. The full window is a separate button. System scheme, same accent.
 struct PopoverView: View {
     @EnvironmentObject private var model: LinkModel
 
@@ -9,52 +9,58 @@ struct PopoverView: View {
             HStack(alignment: .center, spacing: 10) {
                 LinkDot(phase: model.phase)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(phoneTitle(model.phase)).font(.title3.weight(.semibold))
-                    Text(statusLine(model)).font(.callout).foregroundStyle(.secondary).lineLimit(3)
+                    Text(phoneTitle(model.phase)).font(Theme.cardTitle).foregroundStyle(Theme.text)
+                    Text(statusLine(model)).font(Theme.caption).foregroundStyle(Theme.secondary).lineLimit(3)
                 }
                 Spacer()
             }
             HStack {
                 Label(model.phoneBattery.isEmpty ? "Phone —" : model.phoneBattery, systemImage: "iphone")
                 Spacer()
-                Text(model.phoneSignal).font(.callout)
+                Text(model.phoneSignal).font(Theme.caption)
             }
-            .font(.callout)
-            Text(model.latestNote.isEmpty ? "No notification yet" : model.latestNote).font(.callout).lineLimit(2)
-            Toggle("Pause phone notifications", isOn: Binding(get: { model.phonePause }, set: { model.pausePhone($0) }))
-            Toggle("Show battery on the icon", isOn: Binding(get: { model.menuBattery }, set: { model.setMenuBattery($0) }))
+            .font(Theme.caption)
+            .foregroundStyle(Theme.text)
+            Text(model.latestNote.isEmpty ? "No notification yet" : model.latestNote)
+                .font(Theme.caption)
+                .foregroundStyle(Theme.secondary)
+                .lineLimit(2)
+            FlagToggle(
+                title: "Pause phone notifications",
+                isOn: Binding(get: { model.phonePause }, set: { model.pausePhone($0) })
+            )
+            FlagToggle(
+                title: "Show battery on the icon",
+                isOn: Binding(get: { model.menuBattery }, set: { model.setMenuBattery($0) })
+            )
             Text("Pause phone notifications follows the phone. Quiet Mac banners while the phone is in Do Not Disturb is a separate switch.")
-                .font(.caption).foregroundStyle(.secondary)
-            Text(model.nowPlaying).font(.callout).lineLimit(2)
-            HStack {
-                Button("Play on phone") { model.sendMedia("play") }
-                Button("Pause") { model.sendMedia("pause") }
-                Button("Next") { model.sendMedia("next") }
+                .font(Theme.caption).foregroundStyle(Theme.secondary)
+            Text(model.nowPlaying).font(Theme.caption).foregroundStyle(Theme.text).lineLimit(2)
+            HStack(spacing: 8) {
+                ThemeButton("Play on phone", height: 32, expands: true) { model.sendMedia("play") }
+                ThemeButton("Pause", height: 32, expands: true) { model.sendMedia("pause") }
+                ThemeButton("Next", height: 32, expands: true) { model.sendMedia("next") }
             }
-            .buttonStyle(.bordered)
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                Button("Send file") { model.pickFile() }
-                Button("Send clipboard") { model.sendClipboard() }
-                Button("Ring phone") { model.ring() }
-                Button("Stop ring") { model.stopRing() }
-                Button("Mirror screen") { model.mirrorLater() }
+                ThemeButton("Send file", height: 32, expands: true) { model.pickFile() }
+                ThemeButton("Send clipboard", height: 32, expands: true) { model.sendClipboard() }
+                ThemeButton("Ring phone", height: 32, expands: true) { model.ring() }
+                ThemeButton("Stop ring", height: 32, expands: true) { model.stopRing() }
+                ThemeButton("Mirror screen", height: 32, expands: true) { model.mirrorLater() }
             }
-            .buttonStyle(.bordered)
-            Text("Recent").font(.headline)
+            Text("Recent").font(Theme.cardTitle).foregroundStyle(Theme.text)
             recent
-            Button("Open BridgeLink") { model.showDesk() }
-                .buttonStyle(.borderedProminent)
-                .frame(maxWidth: .infinity)
+            ThemeButton("Open BridgeLink", kind: .accent, expands: true) { model.showDesk() }
             HStack {
-                Button("Quit") { model.quit() }
+                ThemeButton("Quit", height: 32) { model.quit() }
                 Spacer()
-                Text("Command-Shift-D").font(.caption).foregroundStyle(.secondary)
+                Text("Command-Shift-D").font(Theme.caption).foregroundStyle(Theme.secondary)
             }
         }
         .padding(16)
         .frame(width: 360)
-        .background(.ultraThinMaterial)
-        .tint(bridgeAccent)
+        .background(Theme.window)
+        .tint(Theme.accent)
         .bridgeDrop(model)
         .onAppear { model.refreshMacBatteryLabel() }
     }
@@ -62,11 +68,11 @@ struct PopoverView: View {
     @ViewBuilder private var recent: some View {
         if model.lines.isEmpty {
             Text("Nothing yet. Pair the phone, then send a note or a file.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
+                .font(Theme.caption)
+                .foregroundStyle(Theme.secondary)
         } else {
             ForEach(Array(model.lines.prefix(5).enumerated()), id: \.offset) { _, line in
-                Text(line).font(.callout).lineLimit(2)
+                Text(line).font(Theme.caption).foregroundStyle(Theme.text).lineLimit(2)
             }
         }
     }

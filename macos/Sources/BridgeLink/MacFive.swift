@@ -821,14 +821,28 @@ extension LinkModel {
             if !folderPaused { pushFolder() }
             return true
         case "folder":
-            folderOn = envelope.text("on") == "1"
+            let wantOn = envelope.text("on") == "1"
+            let decision = RemoteSwitch.apply(current: folderOn, requested: wantOn)
+            if decision.refused {
+                note(RemoteSwitch.onlyHere)
+                send(type: "error", payload: ["code": "remote_switch", "body": RemoteSwitch.onlyHere], on: live)
+                return true
+            }
+            folderOn = decision.newValue
             let flags = UserDefaults.standard.string(forKey: "flags") ?? ""
             UserDefaults.standard.set(StageRules.setFlag(flags, "folder", folderOn), forKey: "flags")
             note(folderOn ? "Shared folder is on" : "Shared folder is off")
             if folderOn && !folderPaused { pushFolder() }
             return true
         case "input":
-            trackpadOn = envelope.text("on") == "1"
+            let wantOn = envelope.text("on") == "1"
+            let decision = RemoteSwitch.apply(current: trackpadOn, requested: wantOn)
+            if decision.refused {
+                note(RemoteSwitch.onlyHere)
+                send(type: "error", payload: ["code": "remote_switch", "body": RemoteSwitch.onlyHere], on: live)
+                return true
+            }
+            trackpadOn = decision.newValue
             let flags = UserDefaults.standard.string(forKey: "flags") ?? ""
             UserDefaults.standard.set(StageRules.setFlag(flags, "input", trackpadOn), forKey: "flags")
             note(trackpadOn ? "Phone trackpad is on" : "Phone trackpad is off")

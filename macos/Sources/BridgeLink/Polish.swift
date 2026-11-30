@@ -123,6 +123,9 @@ struct FirstRunView: View {
             }
             if step == 3 {
                 Toggle("Launch at login", isOn: Binding(get: { model.launchAtLogin }, set: { _ in model.toggleLogin() }))
+                    .toggleStyle(PillToggleStyle())
+                    .accessibilityLabel("Launch at login")
+                    .accessibilityValue(model.launchAtLogin ? "On" : "Off")
             }
             if step == 4 {
                 Button("Open Keyboard Shortcuts") { model.openFinderServices() }
@@ -144,6 +147,7 @@ struct FirstRunView: View {
         }
         .padding(24)
         .frame(width: 440)
+        .tint(Theme.accent)
     }
 
     private var stepTitle: String {

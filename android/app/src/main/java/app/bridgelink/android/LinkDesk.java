@@ -88,29 +88,30 @@ final class LinkDesk {
         return value == null ? "" : value;
     }
 
-    private String lastSentPath = "";
+    private String currentSource = "";
 
     void sendFile(String source) {
         sendFiles(source);
     }
 
     void sendFiles(String source) {
-        lastSentPath = source == null ? "" : source;
         core.fileCancel.set(false);
-        new Thread(() -> {
-            if (!core.paired || core.files == null) {
-                core.publish("Connect and pair before sending", null);
-                return;
-            }
-            try {
-                core.files.sendMany(source, fileOut());
-                core.publish("Sent the file", null);
-            } catch (Exception error) {
-                core.publish(error instanceof app.bridgelink.android.protocol.PlainFailure plain
-                        ? plain.line
-                        : "Could not send the file. Check the file, then try again.", null);
-            }
-        }, "bridgelink-file").start();
+        new Thread(() -> deliver(source), "bridgelink-file").start();
+    }
+
+    void deliver(String source) {
+        if (!core.paired || core.files == null) {
+            core.publish("Connect and pair before sending", null);
+            return;
+        }
+        try {
+            core.files.sendMany(source, fileOut());
+            core.publish("Sent the file", null);
+        } catch (Exception error) {
+            core.publish(error instanceof app.bridgelink.android.protocol.PlainFailure plain
+                    ? plain.line
+                    : "Could not send the file. Check the file, then try again.", null);
+        }
     }
 
     private synchronized boolean otpFresh(String code) {
@@ -129,6 +130,11 @@ final class LinkDesk {
             }
 
             @Override
+            public void sending(String source) {
+                currentSource = source == null ? "" : source;
+            }
+
+            @Override
             public long have(String id) {
                 return waitHave(id);
             }
@@ -136,7 +142,7 @@ final class LinkDesk {
             @Override
             public void progress(String name, int percent) {
                 if (percent == 100) {
-                    String kept = lastSentPath == null || lastSentPath.isEmpty() ? name : lastSentPath;
+                    String kept = currentSource == null || currentSource.isEmpty() ? name : currentSource;
                     HistoryDatabase.record(core, "file", "out", name, kept, 0, "done");
                 }
                 long now = System.currentTimeMillis();
@@ -218,6 +224,7 @@ final class LinkDesk {
     }
 
     private long waitHave(String id) {
+        if (core.skipHaveWait) return 0;
         core.dropFolderAck(id);
         long end = System.currentTimeMillis() + 800;
         while (System.currentTimeMillis() < end) {

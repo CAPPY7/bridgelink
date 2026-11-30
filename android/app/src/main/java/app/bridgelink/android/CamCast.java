@@ -23,6 +23,7 @@ import java.util.List;
 
 import app.bridgelink.android.protocol.Frame;
 import app.bridgelink.android.protocol.MicGuard;
+import app.bridgelink.android.protocol.MicOwner;
 import app.bridgelink.android.protocol.StageSix;
 import app.bridgelink.android.protocol.TorchPick;
 
@@ -33,6 +34,7 @@ public final class CamCast {
     private ImageReader reader;
     private final Object micLock = new Object();
     private AudioRecord mic;
+    private MicOwner micOwner = new MicOwner();
     private HandlerThread thread;
     private volatile boolean running;
     private long lastFrame;
@@ -42,6 +44,7 @@ public final class CamCast {
 
     public void start(Context context, String facing, int zoom, boolean flash, boolean withMic) {
         stop();
+        micOwner = new MicOwner();
         app = context.getApplicationContext();
         CameraManager manager = (CameraManager) context.getSystemService(Context.CAMERA_SERVICE);
         if (manager == null) {
@@ -49,11 +52,14 @@ public final class CamCast {
             return;
         }
         try {
-            String id = choose(manager, StageSix.facing(facing), flash);
-            if (id == null) {
+            TorchPick.Choice choice = choose(manager, StageSix.facing(facing), flash);
+            if (choice.id == null) {
                 LinkService.postStatus("That camera is not on this phone.");
                 return;
             }
+            if (choice.status != null) LinkService.postStatus(choice.status);
+            String id = choice.id;
+            boolean useFlash = choice.flashOn;
             CameraCharacteristics info = manager.getCameraCharacteristics(id);
             Integer sensor = info.get(CameraCharacteristics.SENSOR_ORIENTATION);
             Integer lens = info.get(CameraCharacteristics.LENS_FACING);
@@ -69,7 +75,7 @@ public final class CamCast {
                 @Override
                 public void onOpened(CameraDevice device) {
                     camera = device;
-                    begin(device, info, StageSix.zoom(zoom), StageSix.flashOn(facing, flash), handler);
+                    begin(device, info, StageSix.zoom(zoom), useFlash, handler);
                 }
 
                 @Override
@@ -109,12 +115,16 @@ public final class CamCast {
                 reader = null;
             }
             if (mic != null) {
-                try {
-                    mic.stop();
-                } catch (Exception ignored) {
-                }
-                mic.release();
-                mic = null;
+                micOwner.release(() -> {
+                    try {
+                        mic.stop();
+                    } catch (Exception ignored) {
+                    }
+                    mic.release();
+                    mic = null;
+                });
+            } else {
+                micOwner.release(null);
             }
         }
         if (thread != null) {
@@ -204,12 +214,13 @@ public final class CamCast {
                 Thread worker = new Thread(() -> {
                     byte[] buf = new byte[640];
                     while (true) {
-                        AudioRecord current;
-                        synchronized (micLock) {
-                            if (!MicGuard.read(running, mic != null)) return;
-                            current = mic;
-                        }
-                        int n = current.read(buf, 0, buf.length);
+                        int n = micOwner.read(() -> {
+                            if (!MicGuard.read(running, mic != null)) return Integer.MIN_VALUE;
+                            AudioRecord current = mic;
+                            if (current == null) return Integer.MIN_VALUE;
+                            return current.read(buf, 0, buf.length);
+                        });
+                        if (n == Integer.MIN_VALUE) return;
                         if (n <= 0) continue;
                         byte[] packed = StageSix.pack(3, 0, 0, 1, n == buf.length ? buf : java.util.Arrays.copyOf(buf, n));
                         if (packed != null) LinkService.sendRaw(Frame.encode(Frame.BINARY, packed));
@@ -222,18 +233,16 @@ public final class CamCast {
         }
     }
 
-    private static String choose(CameraManager manager, String facing, boolean needFlash) throws Exception {
-        int want = "front".equals(facing) ? CameraCharacteristics.LENS_FACING_FRONT : CameraCharacteristics.LENS_FACING_BACK;
-        String fallback = null;
+    private static TorchPick.Choice choose(CameraManager manager, String facing, boolean needFlash) throws Exception {
+        java.util.ArrayList<TorchPick.Cam> cameras = new java.util.ArrayList<>();
         for (String id : manager.getCameraIdList()) {
             CameraCharacteristics info = manager.getCameraCharacteristics(id);
             Integer lens = info.get(CameraCharacteristics.LENS_FACING);
             Boolean flash = info.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
-            if (!TorchPick.usable(needFlash, flash)) continue;
-            if (fallback == null) fallback = id;
-            if (lens != null && lens == want) return id;
+            String side = lens != null && lens == CameraCharacteristics.LENS_FACING_FRONT ? "front" : "back";
+            cameras.add(new TorchPick.Cam(id, side, Boolean.TRUE.equals(flash)));
         }
-        return fallback;
+        return TorchPick.pick(facing, needFlash, cameras);
     }
 
     @SuppressWarnings("deprecation")

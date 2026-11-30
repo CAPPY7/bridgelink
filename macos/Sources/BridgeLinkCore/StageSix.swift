@@ -4,8 +4,8 @@ import Foundation
 public enum StageSix {
     public static let chunk = 24 * 1024
     public static let norm = 10_000
-    public static let mirrorSteps = "On the phone, tap Mirror, then Share screen. Android asks once. Closing the Mac window stops the picture."
-    public static let controlSteps = "Turn on BridgeLink under Accessibility. On Android 13 and newer, open App info, the menu, and Allow restricted settings, then turn the service on. Back, Home, and Recents work after that. The Mac never unlocks the phone."
+    public static let mirrorSteps = "On the phone, tap Mirror, then Share screen. Android asks once. Closing this window stops the picture."
+    public static let controlSteps = "To use Back, Home and Recents, turn on BridgeLink under Accessibility. On Android 13 and newer, open App info, the menu, then Allow restricted settings, then turn the service on. The Mac never unlocks the phone."
     public static let camNote = "The free app shows the phone camera inside a BridgeLink window. You can share that window in a call. A camera that appears in Zoom, Meet, or FaceTime needs a paid Apple Developer ID, so that extension stays off until those secrets exist."
 
     public struct Picture: Equatable {

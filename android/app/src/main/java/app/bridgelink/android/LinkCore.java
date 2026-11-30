@@ -413,6 +413,14 @@ class LinkCore extends Service {
                 publish(plan.fatal, null);
                 return;
             }
+            String repair = app.bridgelink.android.protocol.LegacyPair.repair(
+                    prefs, plan.payload, app.bridgelink.android.protocol.MacBook.known(book, seen));
+            if (repair != null) {
+                next.close();
+                linkState.failFatal(repair);
+                publish(repair, null);
+                return;
+            }
             pairPath = app.bridgelink.android.protocol.PairPath.fromHello(
                     plan.payload, app.bridgelink.android.protocol.MacBook.known(book, seen));
             mine.channel = new FrameChannel(next);
@@ -674,7 +682,11 @@ class LinkCore extends Service {
         writeRaw(Frame.encode(Frame.JSON, envelope.toJsonString().getBytes(StandardCharsets.UTF_8)));
     }
 
+    volatile boolean sinkWrites;
+    volatile boolean skipHaveWait;
+
     void writeRaw(byte[] framed) throws Exception {
+        if (sinkWrites) return;
         Attempt current = attempt;
         if (current != null && current.channel != null && !current.closed) {
             current.channel.write(framed);

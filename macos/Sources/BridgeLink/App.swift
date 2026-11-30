@@ -119,6 +119,8 @@ final class LinkModel: ObservableObject {
     var leaveTimer: Timer?
     var lastMacNow = ""
     let fileCancel = CancelFlag()
+    @Published var fileSending = false
+    private var fileSends = 0
     var phoneLowAlerted = false
     var phoneFullAlerted = false
     var dropPanel: DropPanel?
@@ -316,6 +318,18 @@ final class LinkModel: ObservableObject {
         note("Sent")
     }
 
+    /// One Home field. A single web link uses sendLink. Anything else uses sendDraft.
+    func sendNoteOrLink() {
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        if NoteRoute.sendIsLink(text) {
+            linkDraft = text
+            draft = ""
+            sendLink()
+        } else {
+            sendDraft()
+        }
+    }
+
     func sendLink() {
         guard let url = Transfers.acceptUrl(linkDraft) else {
             note("Only http and https links can be sent.")
@@ -347,6 +361,8 @@ final class LinkModel: ObservableObject {
             return
         }
         fileCancel.on = false
+        fileSends += 1
+        fileSending = true
         let flag = fileCancel
         files.send(url: url, emit: { [weak self] type, payload, finished in
             Task { @MainActor in
@@ -372,7 +388,12 @@ final class LinkModel: ObservableObject {
         }, cancelled: {
             flag.on
         }, done: { [weak self] line in
-            Task { @MainActor in self?.note(line) }
+            Task { @MainActor in
+                guard let self else { return }
+                self.fileSends = max(0, self.fileSends - 1)
+                self.fileSending = self.fileSends > 0
+                self.note(line)
+            }
         })
     }
 

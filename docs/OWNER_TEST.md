@@ -42,6 +42,8 @@ Pass / Fail / Notes:
    You should see: both say they are paired.
 4. On the phone, tap Forget this Mac. Pair again with the QR.
    You should see: the old pair is gone, and the new pair works.
+5. If this phone was paired by an older BridgeLink, open the app.
+   You should see: "This Mac was paired with an older BridgeLink. Tap Forget this Mac, then pair again with the QR code." It should not keep reconnecting by itself.
 
 Pass / Fail / Notes:
 
@@ -135,23 +137,29 @@ Pass / Fail / Notes:
 
 ### 3.12 Screen mirror
 
-1. On the Mac, start the mirror. Allow the screen on the phone.
-   You should see: the phone screen in the Mac window.
-2. Close the Mac window.
+1. Open Settings. Leave "Let the Mac show this phone's screen" off.
+   You should see: the switch is off. Starting a mirror from the Mac does not ask and does not show the screen.
+2. Turn screen sharing on. On the Mac, start the mirror. Tap Allow on the phone.
+   You should see: the phone screen in the Mac window. You still tap Allow each time.
+3. Close the Mac window.
    You should see: the mirror stop.
 
 Pass / Fail / Notes:
 
 ### 3.13 Control the phone
 
-1. Turn on the accessibility service. Tap inside the mirror window.
+1. Leave "Let the Mac control this phone" off. Start a mirror.
+   You should see: a tap in the mirror window does nothing on the phone.
+2. Turn phone control on, while the mirror is running. Turn on the accessibility service. Tap inside the mirror window.
    You should see: the phone react. The Mac should not unlock the phone.
 
 Pass / Fail / Notes:
 
 ### 3.14 Webcam
 
-1. Start the webcam in BridgeLink.
+1. Leave "Let the Mac use this phone's camera" off. Start the webcam from the Mac.
+   You should see: the camera does not start.
+2. Turn camera sharing on. Start the webcam in BridgeLink. Tap Allow.
    You should see: the phone camera inside the BridgeLink window. It should not appear as a Zoom camera.
 
 Pass / Fail / Notes:

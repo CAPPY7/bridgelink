@@ -72,4 +72,26 @@ public enum ClipHistory {
         add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
         SecItemAdd(add as CFDictionary, nil)
     }
+
+    /// Sealed blobs are nonce(12)+cipher+tag(16) and are not valid UTF-8 text. Plaintext history is UTF-8.
+    public static func isSealed(_ data: Data) -> Bool {
+        guard data.count > 28 else { return false }
+        return String(data: data, encoding: .utf8) == nil
+    }
+
+    /// Returns the new marker value (true once this 1.1.2 cleanup has run, or if we deleted because history is off).
+    public static func startupCleanup(fileURL: URL, historyOn: Bool, markerSet: Bool) -> Bool {
+        let fm = FileManager.default
+        if !historyOn {
+            try? fm.removeItem(at: fileURL)
+            return true
+        }
+        if markerSet { return true }
+        if fm.fileExists(atPath: fileURL.path) {
+            if let data = try? Data(contentsOf: fileURL), !isSealed(data) {
+                try? fm.removeItem(at: fileURL)
+            }
+        }
+        return true
+    }
 }

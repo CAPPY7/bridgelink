@@ -39,6 +39,10 @@ class PhoneWork(private val activity: MainActivity) {
         model.host = prefs.getString("host", "") ?: ""
         model.port = prefs.getString("port", "8787") ?: "8787"
         model.pin = ""
+        val flags = prefs.getString("flags", "") ?: ""
+        model.screenShareOn = Features.enabled(flags, "mirror", false)
+        model.cameraAskOn = Features.enabled(flags, "camera", false)
+        model.phoneControlOn = Features.enabled(flags, "control", false)
         model.version = try {
             activity.packageManager.getPackageInfo(activity.packageName, 0).versionName ?: ""
         } catch (_: Exception) {
@@ -466,6 +470,9 @@ class PhoneWork(private val activity: MainActivity) {
         val flags = Prefs.open(activity).getString("flags", "") ?: ""
         model.callsOn = Features.enabled(flags, "calls", false)
         model.photosOn = Features.enabled(flags, "photos", false)
+        model.screenShareOn = Features.enabled(flags, "mirror", false)
+        model.cameraAskOn = Features.enabled(flags, "camera", false)
+        model.phoneControlOn = Features.enabled(flags, "control", false)
         model.partialPhotos = sdk >= 34 && granted(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) && !granted(Manifest.permission.READ_MEDIA_IMAGES)
         model.permLines = steps.map { step ->
             val word = when {
@@ -577,6 +584,19 @@ class PhoneWork(private val activity: MainActivity) {
         else launcher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.BLUETOOTH))
     }
 
+    fun toggleScreenShare() = toggleAsk(app.bridgelink.android.protocol.ScreenAsk.MIRROR)
+    fun toggleCameraAsk() = toggleAsk(app.bridgelink.android.protocol.ScreenAsk.CAMERA)
+    fun togglePhoneControl() = toggleAsk(app.bridgelink.android.protocol.ScreenAsk.CONTROL)
+
+    private fun toggleAsk(name: String) {
+        val prefs = Prefs.open(activity)
+        model.status = app.bridgelink.android.protocol.ScreenAsk.toggle(prefs, name)
+        val flags = prefs.getString("flags", "") ?: ""
+        model.screenShareOn = Features.enabled(flags, "mirror", false)
+        model.cameraAskOn = Features.enabled(flags, "camera", false)
+        model.phoneControlOn = Features.enabled(flags, "control", false)
+    }
+
     fun chooseMorePhotos() {
         PhotoShelf.chooseMore(activity)
     }
@@ -598,13 +618,13 @@ class PhoneWork(private val activity: MainActivity) {
                 intent.action = LinkService.ACTION_SEND
                 when (row.kind) {
                     "file" -> {
-                        val blocked = app.bridgelink.android.protocol.HistoryReplay.blocked("file", row.body, java.io.File(row.body ?: "").isFile)
-                        if (blocked != null) {
-                            model.status = blocked
+                        val body = row.body ?: ""
+                        if (!historyUsable(body)) {
+                            model.status = app.bridgelink.android.protocol.HistoryReplay.GONE
                             return@runOnUiThread
                         }
                         intent.putExtra(LinkService.EXTRA_KIND, "file")
-                        intent.putExtra(LinkService.EXTRA_BODY, row.body)
+                        intent.putExtra(LinkService.EXTRA_BODY, body)
                     }
                     "link" -> {
                         intent.putExtra(LinkService.EXTRA_KIND, "link")
@@ -627,14 +647,12 @@ class PhoneWork(private val activity: MainActivity) {
                 if (row == null) return@runOnUiThread
                 when (app.bridgelink.android.protocol.HistoryQuery.openPlan(row.kind)) {
                     "view" -> {
-                        val blocked = app.bridgelink.android.protocol.HistoryReplay.blocked("file", row.body, java.io.File(row.body ?: "").isFile)
-                        if (blocked != null) {
-                            model.status = blocked
+                        val body = row.body ?: ""
+                        if (!historyUsable(body)) {
+                            model.status = app.bridgelink.android.protocol.HistoryReplay.GONE
                             return@runOnUiThread
                         }
-                        val file = java.io.File(row.body ?: "")
-                        val uri = if (row.body != null && row.body.contains("://")) Uri.parse(row.body) else Uri.fromFile(file)
-                        val view = Intent(Intent.ACTION_VIEW).setData(uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                        val view = app.bridgelink.android.protocol.HistoryOpen.viewIntent(activity, body)
                         try {
                             activity.startActivity(view)
                         } catch (_: Exception) {
@@ -657,6 +675,24 @@ class PhoneWork(private val activity: MainActivity) {
                     }
                 }
             }
+        }
+    }
+
+    private fun historyUsable(body: String): Boolean {
+        return app.bridgelink.android.protocol.HistorySource.usable(body, { uri -> uriReadable(uri) }, { path ->
+            app.bridgelink.android.protocol.HistorySource.inCache(activity.cacheDir, path)
+        })
+    }
+
+    private fun uriReadable(body: String): Boolean {
+        val uri = Uri.parse(body)
+        val kept = activity.contentResolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission }
+        if (kept) return true
+        return try {
+            activity.contentResolver.openFileDescriptor(uri, "r")?.close()
+            true
+        } catch (_: Exception) {
+            false
         }
     }
 

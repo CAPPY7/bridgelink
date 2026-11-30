@@ -1,6 +1,7 @@
 import SwiftUI
 
-let bridgeAccent = Color(red: 0.05, green: 0.42, blue: 0.40)
+/// Old name. Screens use Theme.accent.
+let bridgeAccent = Theme.accent
 
 struct LinkDot: View {
     let phase: Phase
@@ -14,9 +15,9 @@ struct LinkDot: View {
 
     private var color: Color {
         switch phase {
-        case .paired: return Color(red: 0.10, green: 0.55, blue: 0.32)
-        case .listening, .idle: return Color(red: 0.85, green: 0.55, blue: 0.10)
-        case .failed: return Color(red: 0.75, green: 0.22, blue: 0.18)
+        case .paired: return Theme.connected
+        case .listening, .idle: return Theme.warning
+        case .failed: return Theme.failed
         }
     }
 
@@ -37,12 +38,12 @@ struct EmptyNote: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Image(systemName: symbol).font(.system(size: 36)).foregroundStyle(.secondary)
-            Text(title).font(.title3.weight(.semibold))
-            Text(line).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Image(systemName: symbol).font(.system(size: 28)).foregroundStyle(Theme.secondary)
+            Text(title).font(Theme.cardTitle).foregroundStyle(Theme.text)
+            Text(line).font(Theme.caption).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
         }
-        .frame(maxWidth: 460)
-        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
     }
 }
 
@@ -51,9 +52,10 @@ struct CardBox<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8, content: content)
-            .padding(16)
+            .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.cardBorder, lineWidth: 1))
     }
 }
 

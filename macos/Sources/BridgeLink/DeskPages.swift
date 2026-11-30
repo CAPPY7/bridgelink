@@ -1,21 +1,18 @@
+import AppKit
 import SwiftUI
 import BridgeLinkCore
 
 struct DeskDetail: View {
     @EnvironmentObject private var model: LinkModel
-    let tab: DeskTab
+    @Binding var tab: DeskTab
+    @State private var inboxFilter = "All"
+    @State private var inboxQuery = ""
+    @State private var openScans = UserDefaults.standard.object(forKey: "openScans") as? Bool ?? false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text(tab.title).font(.largeTitle.weight(.semibold))
-                content
-            }
-            .padding(24)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(nsColor: .windowBackgroundColor))
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Theme.window)
     }
 
     @ViewBuilder private var content: some View {
@@ -40,211 +37,592 @@ struct DeskDetail: View {
     }
 
     private var home: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            CardBox {
-                HStack(spacing: 10) {
-                    LinkDot(phase: model.phase)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(phoneTitle(model.phase)).font(.title2.weight(.semibold))
-                        Text(statusLine(model)).foregroundStyle(.secondary)
-                    }
-                }
-            }
-            HStack(spacing: 12) {
-                battery("Phone", model.phoneBattery.isEmpty ? "—" : model.phoneBattery)
+        ThemePage {
+            ThemeTitle(text: "Home") {
                 if !model.macBattery.isEmpty {
-                    battery("Mac", model.macBattery)
+                    Text("Mac battery \(model.macBattery)")
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.secondary)
                 }
             }
-            CardBox {
-                Text("Quick actions").font(.headline)
-                HStack {
-                    Button("Send file") { model.pickFile() }
-                    Button("Send clipboard") { model.sendClipboard() }
-                    Button("Ring phone") { model.ring() }
-                    Button("Stop ring") { model.stopRing() }
-                }
-                TextField("Note for the phone", text: $model.draft).textFieldStyle(.roundedBorder)
-                Button("Send note") { model.sendDraft() }
-                TextField("Link for the phone", text: $model.linkDraft).textFieldStyle(.roundedBorder)
-                Button("Open on phone") { model.sendLink() }
+            statusCard
+            statRow
+            quickActions
+            HStack(alignment: .top, spacing: 16) {
+                recentCard
+                nowPlayingCard
             }
-            Text("Recent").font(.headline)
-            recent(5)
             MediaButtons()
         }
     }
 
-    private var notifications: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Toggle("Mirror notifications", isOn: Binding(get: { model.mirrorOn }, set: { model.setMirror($0) }))
-            Toggle("Show notification text", isOn: Binding(get: { model.showNotificationText }, set: { model.setShowNotificationText($0) }))
-            Text("Notification text is shown only while this Mac is unlocked and that switch is on. Otherwise only the app name is shown.")
-                .font(.callout).foregroundStyle(.secondary)
-            Button("Allow notifications") { model.notifications() }
-            if model.canReply {
-                TextField("Reply", text: $model.replyDraft)
-                Button("Send reply") { model.replyToNotification() }
+    private var statusCard: some View {
+        ThemeCard(pad: 24, minHeight: 94) {
+            HStack(spacing: 16) {
+                Circle()
+                    .fill(pairedNow ? Theme.connected : Theme.warning)
+                    .frame(width: 12, height: 12)
+                    .accessibilityLabel(pairedNow ? "Connected" : "Waiting")
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(statusTitle).font(Theme.statusTitle).foregroundStyle(Theme.text)
+                    Text(statusCaption)
+                        .font(Theme.listen)
+                        .foregroundStyle(Theme.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 12)
+                if case .paired = model.phase {
+                    ThemeButton("Devices", kind: .secondary, expands: false) { tab = .devices }
+                } else {
+                    ThemeButton("Pair a phone", kind: .accent, expands: false) { tab = .devices }
+                }
             }
-            Button("Dismiss on the phone") { model.dismissNotification() }
-            Toggle("Quiet while the phone is in Do Not Disturb", isOn: Binding(get: { model.dndSync }, set: { model.setDndSync($0) }))
-            Text("When Do Not Disturb sync is on and macOS has allowed Focus, this Mac tells the phone. If Focus is not allowed, nothing is sent.")
-                .font(.callout).foregroundStyle(.secondary)
-            EmptyNote(symbol: "bell", title: "Banners show above, not in a stored list.", line: "Message text is not written into the activity log.")
+        }
+    }
+
+    private var pairedNow: Bool {
+        if case .paired = model.phase { return true }
+        return false
+    }
+
+    private var statusTitle: String {
+        if case .paired(let name) = model.phase { return name }
+        return "No phone connected"
+    }
+
+    private var statusCaption: String {
+        if case .paired = model.phase { return "Connected" }
+        return "Open BridgeLink on your Android phone on the same Wi-Fi. This Mac is listening at \(listenHost):\(model.listenPort)."
+    }
+
+    private var listenHost: String {
+        if !model.chosenAddress.isEmpty && model.chosenAddress != "No Wi-Fi address yet" { return model.chosenAddress }
+        if !model.addresses.isEmpty { return model.addresses }
+        return "this Mac"
+    }
+
+    private var statRow: some View {
+        HStack(spacing: 16) {
+            statCard("Phone battery", phoneBatteryValue, Theme.text)
+            if !model.macBattery.isEmpty {
+                statCard("Mac battery", model.macBattery, Theme.text)
+            }
+            statCard("Connection", connectionValue.0, connectionValue.1)
+        }
+    }
+
+    private var phoneBatteryValue: String {
+        let raw = model.phoneBattery
+        if raw.isEmpty { return "–" }
+        if let range = raw.range(of: #"\d+%"#, options: .regularExpression) {
+            return String(raw[range])
+        }
+        return raw
+    }
+
+    private var connectionValue: (String, Color) {
+        switch model.phase {
+        case .paired: return ("Connected", Theme.connected)
+        case .failed: return ("Needs attention", Theme.failed)
+        default: return ("Waiting", Theme.warning)
+        }
+    }
+
+    private func statCard(_ title: String, _ value: String, _ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(Theme.caption).foregroundStyle(Theme.secondary)
+            Text(value).font(Theme.bigNumber).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, minHeight: 94, alignment: .leading)
+        .background(Theme.card)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.cardBorder, lineWidth: 1))
+    }
+
+    private var quickActions: some View {
+        ThemeCard {
+            Text("Quick actions").font(Theme.caption).foregroundStyle(Theme.secondary)
+            HStack(spacing: 12) {
+                ThemeButton("Send file", expands: true) { model.pickFile() }
+                ThemeButton("Send clipboard", expands: true) { model.sendClipboard() }
+                ThemeButton("Ring phone", expands: true) { model.ring() }
+                ThemeButton("Stop ring", expands: true) { model.stopRing() }
+            }
+            HStack(spacing: 12) {
+                ThemeField(placeholder: "Type a note or paste a link for your phone", text: $model.draft, onSubmit: { model.sendNoteOrLink() })
+                ThemeButton("Send", kind: .accent, expands: false) { model.sendNoteOrLink() }
+            }
+        }
+    }
+
+    private var recentCard: some View {
+        ThemeCard {
+            Text("Recent activity").font(Theme.caption).foregroundStyle(Theme.secondary)
+            let lines = Array(model.lines.prefix(3))
+            if lines.isEmpty {
+                Text("Nothing yet.").font(Theme.body).foregroundStyle(Theme.secondary)
+            } else {
+                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                    Text(line).font(Theme.body).foregroundStyle(Theme.text).lineLimit(2)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var nowPlayingCard: some View {
+        let playing = model.nowPlaying.hasPrefix("Playing")
+        let title = model.nowPlaying.trimmingCharacters(in: .whitespacesAndNewlines)
+        return ThemeCard {
+            Text("Now playing").font(Theme.caption).foregroundStyle(Theme.secondary)
+            Text(title.isEmpty ? "Nothing is playing" : title)
+                .font(Theme.cardTitle)
+                .foregroundStyle(Theme.text)
+                .lineLimit(2)
+            HStack(spacing: 8) {
+                ThemeButton("Previous", height: 30) { model.sendMedia("previous") }
+                ThemeButton(playing ? "Pause" : "Play", kind: .accent, height: 30) {
+                    model.sendMedia(playing ? "pause" : "play")
+                }
+                ThemeButton("Next", height: 30) { model.sendMedia("next") }
+                Spacer(minLength: 8)
+                Text("Volume \(model.volumeText)")
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var notifications: some View {
+        ThemePage {
+            ThemeTitle(text: "Notifications") {
+                HStack(spacing: 10) {
+                    ThemeButton("Dismiss on the phone") { model.dismissNotification() }
+                    ThemeButton("Allow notifications", kind: .accent) { model.notifications() }
+                }
+            }
+            ThemeCard {
+                VStack(alignment: .leading, spacing: 0) {
+                    FlagToggle(
+                        title: "Mirror notifications",
+                        caption: "Show phone notifications on this Mac",
+                        isOn: Binding(get: { model.mirrorOn }, set: { model.setMirror($0) })
+                    )
+                    .padding(.vertical, 6)
+                    ThemeDivider()
+                    FlagToggle(
+                        title: "Show notification text",
+                        caption: "Only while this Mac is unlocked. Otherwise just the app name shows.",
+                        isOn: Binding(get: { model.showNotificationText }, set: { model.setShowNotificationText($0) })
+                    )
+                    .padding(.vertical, 6)
+                    ThemeDivider()
+                    FlagToggle(
+                        title: "Quiet while the phone is in Do Not Disturb",
+                        isOn: Binding(get: { model.dndSync }, set: { model.setDndSync($0) })
+                    )
+                    .padding(.vertical, 6)
+                }
+            }
+            HStack(spacing: 12) {
+                ThemeChoices(
+                    options: [
+                        ("All", "All"),
+                        ("Notifications", "Notifications"),
+                        ("Messages", "Messages"),
+                        ("Files", "Files"),
+                    ],
+                    value: $inboxFilter,
+                    access: "Inbox filter"
+                )
+                .frame(maxWidth: 460)
+                ThemeField(placeholder: "Search (passwords and codes are never shown)", text: $inboxQuery)
+            }
+            inboxList
+            ThemeSection(text: "More")
+            ThemeCard {
+                if model.canReply {
+                    ThemeField(placeholder: "Reply", text: $model.replyDraft)
+                    ThemeButton("Send reply", kind: .accent, expands: false) { model.replyToNotification() }
+                }
+                Text("Notification text is shown only while this Mac is unlocked and that switch is on. Otherwise only the app name is shown.")
+                    .font(Theme.caption).foregroundStyle(Theme.secondary)
+                Text("When Do Not Disturb sync is on and macOS has allowed Focus, this Mac tells the phone. If Focus is not allowed, nothing is sent.")
+                    .font(Theme.caption).foregroundStyle(Theme.secondary)
+            }
+        }
+    }
+
+    private var inboxList: some View {
+        let rows = inboxLines()
+        return Group {
+            if rows.isEmpty {
+                ThemeEmpty(
+                    title: "Nothing in the inbox yet",
+                    line: "Notifications, texts and received files show up here.",
+                    height: 178
+                )
+            } else {
+                ThemeCard {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(rows.prefix(40).enumerated()), id: \.offset) { index, line in
+                            if index > 0 { ThemeDivider().padding(.vertical, 8) }
+                            Text(line).font(Theme.body).foregroundStyle(Theme.text).lineLimit(3)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func inboxLines() -> [String] {
+        let query = inboxQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        return model.lines.filter { line in
+            if Features.sensitiveText(line) || looksSensitive(line) { return false }
+            if !query.isEmpty && !line.localizedCaseInsensitiveContains(query) { return false }
+            let lower = line.lowercased()
+            switch inboxFilter {
+            case "Notifications":
+                return lower.contains("notification") || lower.contains("notify") || lower.contains("banner")
+            case "Messages":
+                return lower.contains("text") || lower.contains("message") || lower.contains("sms")
+            case "Files":
+                return lower.contains("file")
+            default:
+                return true
+            }
         }
     }
 
     private var files: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Drop files anywhere on this window, on the menu-bar icon, or in the drop zone. A folder is sent as a zip. Files can be up to 4 GB.")
-                .foregroundStyle(.secondary)
-            Button("Send files") { model.pickFile() }
-            Button("Show drop zone") { model.showDropZone() }
-            Button("Cancel send") { model.cancelSend() }
-            recentFiltered("file")
+        ThemePage {
+            ThemeTitle(text: "Files") { EmptyView() }
+            dropZone
+            HStack {
+                Text("Transfers").font(Theme.cardTitle).foregroundStyle(Theme.text)
+                Spacer()
+                ThemeButton(
+                    "Cancel send",
+                    kind: .danger,
+                    expands: false,
+                    dimmed: !model.fileSending
+                ) { model.cancelSend() }
+            }
+            fileList
+        }
+    }
+
+    private var dropZone: some View {
+        VStack(spacing: 10) {
+            Text("Drop files here")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(Theme.text)
+            Text("Anywhere on this window, the menu-bar icon or the drop zone. Folders are sent as a zip. Up to 4 GB per file.")
+                .font(Theme.caption)
+                .foregroundStyle(Theme.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 560)
+            HStack(spacing: 12) {
+                ThemeButton("Choose files", kind: .accent) { model.pickFile() }
+                ThemeButton("Show drop zone") { model.showDropZone() }
+            }
+        }
+        .padding(.horizontal, 18)
+        .frame(maxWidth: .infinity)
+        .frame(height: 160)
+        .background(Theme.card)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Theme.drop, style: StrokeStyle(lineWidth: 1, dash: [6, 4]))
+        )
+        .bridgeDrop(model)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Drop files here")
+    }
+
+    private var fileList: some View {
+        let lines = model.lines.filter { line in
+            let lower = line.lowercased()
+            return lower.contains("file") && !Features.sensitiveText(line) && !looksSensitive(line)
+        }
+        return Group {
+            if lines.isEmpty {
+                ThemeEmpty(title: "No files yet", line: "Files you send and receive will show here.", height: 178)
+            } else {
+                ThemeCard {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(Array(lines.prefix(8).enumerated()), id: \.offset) { _, line in
+                            Text(line).font(Theme.body).foregroundStyle(Theme.text).lineLimit(2)
+                        }
+                    }
+                }
+            }
         }
     }
 
     private var clipboard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Picker("Clipboard from phone", selection: Binding(get: { model.clipboardMode }, set: { model.setClipboardMode($0) })) {
-                Text("Auto").tag("auto")
-                Text("Ask").tag("ask")
-                Text("Off").tag("off")
+        ThemePage {
+            ThemeTitle(text: "Clipboard") {
+                ThemeButton("Send clipboard", kind: .accent) { model.sendClipboard() }
             }
-            .frame(maxWidth: 280)
-            Button("Send clipboard") { model.sendClipboard() }
-            Text("Auto sends text and pictures. Passwords and card numbers are skipped.")
-                .font(.callout).foregroundStyle(.secondary)
-            Toggle("Keep clipboard history", isOn: Binding(
-                get: { model.clipHistoryOn },
-                set: {
-                    model.clipHistoryOn = $0
-                    UserDefaults.standard.set($0, forKey: "clipHistoryOn")
-                    if !$0 { model.clearClipHistory() }
+            ThemeCard {
+                HStack(alignment: .center, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Clipboard from phone").font(Theme.cardTitle).foregroundStyle(Theme.text)
+                        Text("Auto sends text and pictures. Passwords and card numbers are skipped.")
+                            .font(Theme.caption)
+                            .foregroundStyle(Theme.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 12)
+                    ThemeChoices(
+                        options: [("Off", "off"), ("Auto", "auto"), ("Manual", "ask")],
+                        value: Binding(get: { model.clipboardMode }, set: { model.setClipboardMode($0) }),
+                        access: "Clipboard from phone"
+                    )
+                    .frame(width: 280)
                 }
-            ))
-            Button("Clear history") { model.clearClipHistory() }
-            Toggle("Open links from the phone right away", isOn: Binding(get: { model.linksAlways }, set: { model.setLinksAlways($0) }))
-            if !model.pendingClipboard.isEmpty {
-                Button("Use phone clipboard") { model.acceptClipboard() }
+                Toggle(isOn: Binding(get: { model.linksAlways }, set: { model.setLinksAlways($0) })) {
+                    Text("Open links from the phone right away")
+                        .font(Theme.body)
+                        .foregroundStyle(Theme.text)
+                }
+                .toggleStyle(.checkbox)
+                .tint(Theme.accent)
+                .accessibilityLabel("Open links from the phone right away")
+                .accessibilityValue(model.linksAlways ? "On" : "Off")
             }
-            if !model.pendingLink.isEmpty {
-                Button("Open link from phone") { model.openPendingLink() }
-                Text(model.pendingLink).font(.callout).lineLimit(2).textSelection(.enabled)
+            if !model.pendingClipboard.isEmpty || !model.pendingLink.isEmpty {
+                ThemeCard {
+                    if !model.pendingClipboard.isEmpty {
+                        ThemeButton("Use phone clipboard", kind: .accent, expands: false) { model.acceptClipboard() }
+                    }
+                    if !model.pendingLink.isEmpty {
+                        ThemeButton("Open link from phone", kind: .accent, expands: false) { model.openPendingLink() }
+                        Text(model.pendingLink).font(Theme.caption).foregroundStyle(Theme.secondary).lineLimit(2).textSelection(.enabled)
+                    }
+                }
             }
-            ClipHistoryPane()
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("History").font(Theme.cardTitle).foregroundStyle(Theme.text)
+                    Text("Last 100 copies stay on this Mac")
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.secondary)
+                    Text("Passwords, card numbers, and codes are not kept.")
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.secondary)
+                }
+                Spacer(minLength: 12)
+                FlagToggle(
+                    title: "Keep clipboard history",
+                    isOn: Binding(
+                        get: { model.clipHistoryOn },
+                        set: {
+                            model.clipHistoryOn = $0
+                            UserDefaults.standard.set($0, forKey: "clipHistoryOn")
+                            if !$0 { model.clearClipHistory() }
+                        }
+                    )
+                )
+                .frame(maxWidth: 280)
+                ThemeButton("Clear history", height: 32) { model.clearClipHistory() }
+            }
+            ThemeField(placeholder: "Search history", text: Binding(get: { model.clipQuery }, set: { model.clipQuery = $0 }))
+            if model.clipHistoryOn {
+                ClipHistoryPane()
+            } else {
+                ThemeCard {
+                    Text("Clipboard history is off.")
+                        .font(Theme.body)
+                        .foregroundStyle(Theme.secondary)
+                        .frame(maxWidth: .infinity, minHeight: 80)
+                }
+            }
         }
     }
 
     private var devices: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(model.addresses).font(.system(.body, design: .monospaced)).textSelection(.enabled)
-            if model.addressChoices.count > 1 {
-                Picker("Address in the QR", selection: $model.chosenAddress) {
-                    ForEach(model.addressChoices, id: \.self) { Text($0).tag($0) }
-                }
-                .frame(maxWidth: 320)
-            }
-            if !model.pairedSummary.isEmpty {
-                Text("Paired phones: \(model.pairedSummary)")
-            }
-            ForEach(model.phoneList) { phone in
-                HStack {
-                    Text(phone.name)
-                    if phone.id == model.liveDeviceId {
-                        Text("Linked").font(.callout).foregroundStyle(.secondary)
+        ThemePage {
+            ThemeTitle(text: "Devices") { EmptyView() }
+            ThemeCard(minHeight: 297) {
+                HStack(alignment: .top, spacing: 28) {
+                    qrTile
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Pairing PIN").font(Theme.caption).foregroundStyle(Theme.secondary)
+                        Text(groupedCode(model.pin))
+                            .font(Theme.pin)
+                            .foregroundStyle(Theme.text)
+                            .accessibilityLabel("Pairing PIN \(groupedCode(model.pin))")
+                        Text("Expires in \(model.pinLeft) seconds")
+                            .font(Theme.listen)
+                            .foregroundStyle(Theme.warning)
+                        Text("Scan this QR on the phone. That is the safe way to pair. If a phone stops linking, forget it and scan again.")
+                            .font(Theme.listen)
+                            .foregroundStyle(Theme.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if !model.matchCode.isEmpty {
+                            Text("Match code \(groupedCode(model.matchCode))")
+                                .font(Theme.statusTitle)
+                                .foregroundStyle(Theme.text)
+                            ThemeButton("Codes match", kind: .accent, expands: false) { model.confirmMatch() }
+                        }
+                        HStack(spacing: 12) {
+                            ThemeButton("New PIN", kind: .accent, expands: false) { model.newPin() }
+                            ThemeButton("Forget phone", kind: .danger, expands: false) { model.forget() }
+                        }
+                        .padding(.top, 4)
                     }
-                    Spacer()
-                    Button("Forget") { model.forgetSaved(phone.id) }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            TextField("Rename the paired phone", text: $model.renameDraft)
-            Button("Rename phone") { model.renamePhone() }
-            Text("If this Mac key changed, forget the phone and scan the QR again. That is the safe re-pair.")
-                .font(.callout).foregroundStyle(.secondary)
+            ThemeCard {
+                Text("Paired phone").font(Theme.cardTitle).foregroundStyle(Theme.text)
+                Text("This Mac: \(listenHost) · port \(model.listenPort)")
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.secondary)
+                    .textSelection(.enabled)
+                HStack(spacing: 12) {
+                    ThemeField(
+                        placeholder: "Rename the paired phone",
+                        text: $model.renameDraft,
+                        onSubmit: { model.renamePhone() }
+                    )
+                    ThemeButton("Rename phone", height: 32) { model.renamePhone() }
+                }
+            }
+            ThemeSection(text: "Details")
+            ThemeCard {
+                if model.addressChoices.count > 1 {
+                    Picker("Address in the QR", selection: $model.chosenAddress) {
+                        ForEach(model.addressChoices, id: \.self) { Text($0).tag($0) }
+                    }
+                    .frame(maxWidth: 360)
+                    .accessibilityLabel("Address in the QR")
+                }
+                if !model.pairedSummary.isEmpty {
+                    Text("Paired phones: \(model.pairedSummary)")
+                        .font(Theme.body)
+                        .foregroundStyle(Theme.text)
+                }
+                ForEach(model.phoneList) { phone in
+                    HStack {
+                        Text(phone.name).font(Theme.body).foregroundStyle(Theme.text)
+                        if phone.id == model.liveDeviceId {
+                            Text("Linked").font(Theme.caption).foregroundStyle(Theme.secondary)
+                        }
+                        Spacer()
+                        ThemeButton("Forget", height: 32, access: "Forget \(phone.name)") { model.forgetSaved(phone.id) }
+                    }
+                }
+                Text("If this Mac key changed, forget the phone and scan the QR again. That is the safe re-pair.")
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.secondary)
+                Text(pairingText(model))
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.secondary)
+                    .textSelection(.enabled)
+                    .lineLimit(3)
+                Text("Key \(model.fingerprint)")
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.secondary)
+                    .textSelection(.enabled)
+            }
+        }
+    }
+
+    private var qrTile: some View {
+        ZStack {
             if let image = qrCode(pairingText(model)) {
                 Image(nsImage: image)
                     .interpolation(.none)
-                    .frame(width: 180, height: 180)
-                    .accessibilityLabel("Pairing QR code")
-            }
-            Text(pairingText(model)).font(.caption.monospaced()).textSelection(.enabled).lineLimit(3)
-            Text("Key \(model.fingerprint)").font(.caption.monospaced()).textSelection(.enabled)
-            Text("PIN \(model.pin)").font(.title.monospacedDigit().weight(.medium))
-            Text("Expires in \(model.pinLeft) seconds. Scan this QR on the phone. That is the safe way to pair.")
-                .font(.callout).foregroundStyle(.secondary)
-            if !model.matchCode.isEmpty {
-                Text("Match code \(model.matchCode)").font(.title2.monospacedDigit().weight(.semibold))
-                Button("Codes match") { model.confirmMatch() }
-            }
-            HStack {
-                Button("New PIN") { model.newPin() }
-                Button("Forget phone") { model.forget() }
+                    .resizable()
+                    .scaledToFit()
+                    .padding(16)
             }
         }
+        .frame(width: 240, height: 240)
+        .background(Theme.qr)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Pairing QR code")
     }
 
     private var settings: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Toggle("Launch at login", isOn: Binding(get: { model.launchAtLogin }, set: { _ in model.toggleLogin() }))
-            Toggle("Open scans automatically", isOn: Binding(
-                get: { UserDefaults.standard.object(forKey: "openScans") != nil && UserDefaults.standard.bool(forKey: "openScans") },
-                set: { UserDefaults.standard.set($0, forKey: "openScans") }
-            ))
-            Text("Other files stay closed until you press Open on the notification.")
-                .font(.callout).foregroundStyle(.secondary)
-            Button("Send diagnostics") { model.saveDiagnostics() }
-            Button("Check for update") { model.checkForUpdate() }
-            Button("Show setup again") { model.replaySetup() }
-            ResetBridgeButton(model: model)
-            LockPane()
-            Toggle("Show call alerts", isOn: Binding(get: { model.callsOn }, set: { model.setCalls($0) }))
-            Toggle("Show phone photos", isOn: Binding(get: { model.photosOn }, set: { model.setPhotos($0) }))
-            Text("Right-click a file in Finder, then Quick Actions or Services, then Send to phone. Put BridgeLink in Applications. macOS 13, 14, and 15 use the same Services list.")
-                .font(.callout).foregroundStyle(.secondary)
-            Button("Open Keyboard Shortcuts") { model.openFinderServices() }
-            Text("Phone trackpad").font(.headline)
-            Text(StageFive.pointerSteps).font(.callout).foregroundStyle(.secondary)
-            Toggle("Let the phone move the pointer and type", isOn: Binding(get: { model.trackpadOn }, set: { model.setTrackpad($0) }))
-            Button("Show the Accessibility steps") { model.explainPointer() }
-            Text("The first open needs one extra step because this app is not from the Mac App Store. macOS 13 or 14: right-click the app, choose Open, then Open. macOS 15 or newer: System Settings, Privacy and Security, Open Anyway.")
-                .font(.callout).foregroundStyle(.secondary)
-            Text("BridgeLink 1.1.1").font(.headline)
-            Text("Links this Mac to a paired Android phone on the local network. Traffic uses TLS. The phone pins this Mac's key after the first PIN.")
-                .foregroundStyle(.secondary)
-            Button("Quit") { model.quit() }
-        }
-    }
-
-    private func battery(_ title: String, _ value: String) -> some View {
-        CardBox {
-            Text(title).font(.callout).foregroundStyle(.secondary)
-            Text(value).font(.title2.weight(.semibold))
-        }
-    }
-
-    private func recent(_ count: Int) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if model.lines.isEmpty {
-                Text("Nothing yet.").foregroundStyle(.secondary)
-            } else {
-                ForEach(Array(model.lines.prefix(count).enumerated()), id: \.offset) { _, line in
-                    Text(line).font(.callout).foregroundStyle(.secondary).lineLimit(2)
+        ThemePage {
+            ThemeTitle(text: "Settings") { EmptyView() }
+            ThemeCard {
+                VStack(alignment: .leading, spacing: 0) {
+                    FlagToggle(
+                        title: "Launch at login",
+                        isOn: Binding(get: { model.launchAtLogin }, set: { _ in model.toggleLogin() })
+                    )
+                    .padding(.vertical, 6)
+                    ThemeDivider()
+                    FlagToggle(
+                        title: "Open scans automatically",
+                        caption: "Other files stay closed until you press Open on the notification.",
+                        isOn: Binding(
+                            get: { openScans },
+                            set: {
+                                openScans = $0
+                                UserDefaults.standard.set($0, forKey: "openScans")
+                            }
+                        )
+                    )
+                    .padding(.vertical, 6)
                 }
             }
-        }
-    }
-
-    private func recentFiltered(_ word: String) -> some View {
-        let lines = model.lines.filter { $0.lowercased().contains(word) }
-        return VStack(alignment: .leading, spacing: 4) {
-            if lines.isEmpty {
-                EmptyNote(symbol: "folder", title: "No files yet.", line: "Files you send and receive will show here.")
-            } else {
-                ForEach(Array(lines.prefix(8).enumerated()), id: \.offset) { _, line in
-                    Text(line).font(.callout)
+            ThemeSection(text: "Lock the Mac when you leave")
+            LockPane()
+            ThemeSection(text: "Phone trackpad")
+            ThemeCard {
+                FlagToggle(
+                    title: "Let the phone move the pointer and type",
+                    caption: "Needs BridgeLink under System Settings, Privacy and Security, Accessibility.",
+                    isOn: Binding(get: { model.trackpadOn }, set: { model.setTrackpad($0) })
+                )
+                ThemeButton("Show the Accessibility steps", expands: false) { model.explainPointer() }
+            }
+            ThemeCard {
+                HStack(alignment: .center, spacing: 12) {
+                    ThemeButton("Send diagnostics") { model.saveDiagnostics() }
+                    ThemeButton("Check for update") { model.checkForUpdate() }
+                    ThemeButton("Show setup again") { model.replaySetup() }
+                    Spacer(minLength: 8)
+                    ResetBridgeButton(model: model)
                 }
+            }
+            Text(bridgeVersionLine())
+                .font(Theme.caption)
+                .foregroundStyle(Theme.secondary)
+            ThemeSection(text: "More")
+            ThemeCard {
+                FlagToggle(
+                    title: "Show call alerts",
+                    isOn: Binding(get: { model.callsOn }, set: { model.setCalls($0) })
+                )
+                FlagToggle(
+                    title: "Show phone photos",
+                    isOn: Binding(get: { model.photosOn }, set: { model.setPhotos($0) })
+                )
+                Text("Right-click a file in Finder, then Quick Actions or Services, then Send to phone. Put BridgeLink in Applications. macOS 13, 14, and 15 use the same Services list.")
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.secondary)
+                ThemeButton("Open Keyboard Shortcuts", expands: false) { model.openFinderServices() }
+                Text(StageFive.pointerSteps)
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.secondary)
+                Text("The first open needs one extra step because this app is not from the Mac App Store. macOS 13 or 14: right-click the app, choose Open, then Open. macOS 15 or newer: System Settings, Privacy and Security, Open Anyway.")
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.secondary)
+                Text("Links this Mac to a paired Android phone on the local network. Traffic uses TLS. The phone pins this Mac's key after the first PIN.")
+                    .font(Theme.body)
+                    .foregroundStyle(Theme.secondary)
+                ThemeButton("Quit", expands: false) { model.quit() }
             }
         }
     }
@@ -255,7 +633,8 @@ private struct ResetBridgeButton: View {
     @State private var confirm = false
 
     var body: some View {
-        Button("Reset BridgeLink") { confirm = true }
+        ThemeButton("Reset BridgeLink", kind: .danger, expands: false) { confirm = true }
+            .accessibilityLabel("Reset BridgeLink")
             .confirmationDialog("Are you sure?", isPresented: $confirm, titleVisibility: .visible) {
                 Button("Reset BridgeLink", role: .destructive) { model.resetBridgeLink() }
                 Button("Cancel", role: .cancel) {}

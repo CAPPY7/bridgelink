@@ -1,6 +1,6 @@
 # BridgeLink
 
-Installable link between an Android phone and a Mac menu-bar app. Version 1.1.1.
+Installable link between an Android phone and a Mac menu-bar app. Version 1.1.2.
 
 Downloads, after the release workflow runs: https://github.com/CAPPY7/bridgelink/releases/latest
 
@@ -64,9 +64,9 @@ What was tested: CI unit tests and the emulator pairing test. Nothing in this bu
 | 9 | Trackpad, keyboard, slides | Built – NOT TESTED on a device. Drag, click, two-finger scroll, right-click, typing, slides, and a laser dot. The Mac needs Accessibility |
 | 10 | Clipboard sync | Built – NOT TESTED on a device. Off until you turn it on. A mode you already chose is kept. Skips sensitive text and sends small pictures |
 | 11 | SMS | Built – NOT TESTED on a device. Read, send, banners, and a SIM choice. Allow SMS on the phone |
-| 12 | Screen mirror | Built – NOT TESTED on a device. Phone screen in a Mac window. Closing the window stops it. Quality is low, medium, or high |
-| 13 | Control the phone while mirroring | Built – NOT TESTED on a device. Click, drag, scroll, and type through the phone accessibility service. Back, Home, and Recents. The Mac never unlocks the phone |
-| 14 | Phone as webcam | Built – NOT TESTED on a device. Live camera inside BridgeLink, with front or back, zoom, flash, and mic. A Zoom or FaceTime camera needs a paid Apple Developer ID, so that extension stays off |
+| 12 | Screen mirror | Built – NOT TESTED on a device. Off until you turn on "Let the Mac show this phone's screen" in the phone's Settings. You still tap Allow each time. Closing the Mac window stops it |
+| 13 | Control the phone while mirroring | Built – NOT TESTED on a device. Off until you turn on "Let the Mac control this phone". Works only while screen share is running. The Mac never unlocks the phone |
+| 14 | Phone as webcam | Built – NOT TESTED on a device. Off until you turn on "Let the Mac use this phone's camera". You still tap Allow each time. A Zoom or FaceTime camera needs a paid Apple Developer ID, so that extension stays off |
 | 15 | Shared folder | Built – NOT TESTED on a device. Both ways, conflict copies, pause. You can choose the phone folder. Files over 32 MB use the normal file send and land in the shared folder |
 | 16 | Lock the Mac when you leave | Built – NOT TESTED on a device. Off by default |
 | 17 | Remote link | Removed in phase 2. The phone and the Mac stay on the same Wi-Fi |

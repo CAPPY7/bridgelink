@@ -35,6 +35,9 @@ private func store(_ name: String) -> URL {
 
 extension LinkModel {
     func loadEasy() {
+        let markerSet = UserDefaults.standard.bool(forKey: "clipPlainCleaned")
+        let marker = ClipHistory.startupCleanup(fileURL: ClipFile.url(), historyOn: clipHistoryOn, markerSet: markerSet)
+        UserDefaults.standard.set(marker, forKey: "clipPlainCleaned")
         clips = ClipFile.load()
         dropOldListFile()
         refreshBeacon()

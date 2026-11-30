@@ -25,12 +25,12 @@ enum DeskTab: String, CaseIterable, Identifiable {
         switch self {
         case .home: return "house"
         case .notifications: return "bell"
-        case .messages: return "message"
+        case .messages: return "bubble.left"
         case .files: return "folder"
         case .photos: return "photo"
-        case .clipboard: return "doc.on.clipboard"
+        case .clipboard: return "clipboard"
         case .shared: return "externaldrive"
-        case .mirror: return "rectangle.on.rectangle"
+        case .mirror: return "display"
         case .webcam: return "video"
         case .devices: return "iphone"
         case .settings: return "gearshape"
@@ -38,28 +38,120 @@ enum DeskTab: String, CaseIterable, Identifiable {
     }
 }
 
-/// The main window. The menu bar stays a short panel.
+/// The main window. Always dark. The menu bar stays a short panel.
 struct DeskWindow: View {
     @EnvironmentObject private var model: LinkModel
-    @State private var tab: DeskTab?
+    @State private var tab: DeskTab
+    @FocusState private var sidebarFocused: Bool
 
     init(tab: DeskTab = .home) {
         _tab = State(initialValue: tab)
     }
 
     var body: some View {
-        NavigationSplitView {
-            List(DeskTab.allCases, selection: $tab) { item in
-                Label(item.title, systemImage: item.symbol).tag(item)
-            }
-            .navigationSplitViewColumnWidth(min: 196, ideal: 220, max: 260)
-            .listStyle(.sidebar)
-        } detail: {
-            DeskDetail(tab: tab ?? .home)
+        HStack(spacing: 0) {
+            sidebar
+            DeskDetail(tab: $tab)
         }
-        .frame(minWidth: 860, minHeight: 560)
-        .tint(bridgeAccent)
+        .frame(minWidth: 980, minHeight: 640)
+        .background(Theme.window)
+        .preferredColorScheme(.dark)
+        .tint(Theme.accent)
         .bridgeDrop(model)
         .animation(.easeInOut(duration: 0.18), value: tab)
+    }
+
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 10) {
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(Theme.accent)
+                    .frame(width: 26, height: 26)
+                    .overlay(
+                        Image(systemName: "link")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(Theme.onAccent)
+                    )
+                Text("BridgeLink")
+                    .font(Theme.brand)
+                    .foregroundStyle(Theme.text)
+            }
+            .padding(.horizontal, 10)
+            .padding(.top, 8)
+            .padding(.bottom, 14)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("BridgeLink")
+
+            sideGroup("Connect", [.home, .notifications, .messages, .files, .photos, .clipboard])
+            sideGroup("Tools", [.shared, .mirror, .webcam])
+            sideGroup("System", [.devices, .settings])
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 18)
+        .padding(.bottom, 12)
+        .frame(width: 232)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(Theme.sidebar)
+        .overlay(alignment: .trailing) {
+            Rectangle().fill(Theme.sidebarDivider).frame(width: 1)
+        }
+        .focusable()
+        .focused($sidebarFocused)
+        .onMoveCommand { direction in
+            if direction == .up { move(-1) }
+            if direction == .down { move(1) }
+        }
+        .onAppear { sidebarFocused = true }
+        .accessibilityElement(children: .contain)
+    }
+
+    private func sideGroup(_ title: String, _ tabs: [DeskTab]) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(Theme.section)
+                .tracking(0.8)
+                .textCase(.uppercase)
+                .foregroundStyle(Theme.secondary)
+                .padding(.leading, 10)
+                .padding(.top, 14)
+                .padding(.bottom, 4)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(tabs) { item in
+                sideRow(item)
+            }
+        }
+    }
+
+    private func sideRow(_ item: DeskTab) -> some View {
+        let on = tab == item
+        return Button {
+            tab = item
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: item.symbol)
+                    .font(.system(size: 15))
+                    .frame(width: 18)
+                Text(item.title)
+                    .font(Theme.sidebarFont)
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(on ? Theme.text : Theme.sidebarItem)
+            .padding(.horizontal, 10)
+            .frame(height: 38)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(on ? Theme.selected : Color.clear)
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(item.title)
+        .accessibilityAddTraits(on ? AccessibilityTraits.isSelected : [])
+    }
+
+    private func move(_ delta: Int) {
+        let items = DeskTab.allCases
+        guard let index = items.firstIndex(of: tab) else { return }
+        let next = min(items.count - 1, max(0, index + delta))
+        tab = items[next]
     }
 }

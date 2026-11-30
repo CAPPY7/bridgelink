@@ -50,43 +50,61 @@ private struct MirrorBody: View {
     @EnvironmentObject private var model: LinkModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(six.mirrorStatus).foregroundStyle(.secondary)
-            Text(StageSix.mirrorSteps).font(.callout).foregroundStyle(.secondary)
-            HStack {
-                Button("Low") { six.quality = "low" }
-                Button("Medium") { six.quality = "medium" }
-                Button("High") { six.quality = "high" }
-                Text(six.quality)
-            }
-            HStack {
-                Button("Start mirror") { model.startMirror() }
-                Button("Stop") { model.stopMirror() }
+        ThemePage {
+            ThemeTitle(text: "Mirror") { EmptyView() }
+            Text(StageSix.mirrorSteps)
+                .font(Theme.listen)
+                .foregroundStyle(Theme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 12) {
+                Text("Quality").font(Theme.caption).foregroundStyle(Theme.secondary)
+                ThemeChoices(
+                    options: [("Low", "low"), ("Medium", "medium"), ("High", "high")],
+                    value: $six.quality,
+                    access: "Quality"
+                )
+                .frame(maxWidth: 320)
+                Spacer(minLength: 8)
+                ThemeButton("Stop") { model.stopMirror() }
+                ThemeButton("Start mirror", kind: .accent) { model.startMirror() }
             }
             picture
-            HStack {
-                Button("Back") { model.sendControl("back", 0, 0, 0, 0, "") }
-                Button("Home") { model.sendControl("home", 0, 0, 0, 0, "") }
-                Button("Recents") { model.sendControl("recents", 0, 0, 0, 0, "") }
-                Button("Scroll") { model.sendControl("scroll", 5000, 7000, 5000, 3000, "") }
+            HStack(spacing: 8) {
+                ThemeButton("Back", height: 32) { model.sendControl("back", 0, 0, 0, 0, "") }
+                ThemeButton("Home", height: 32) { model.sendControl("home", 0, 0, 0, 0, "") }
+                ThemeButton("Recents", height: 32) { model.sendControl("recents", 0, 0, 0, 0, "") }
+                ThemeButton("Scroll", height: 32) { model.sendControl("scroll", 5000, 7000, 5000, 3000, "") }
+                ThemeField(placeholder: "Type on the phone", text: $six.typeText)
+                ThemeButton("Type", height: 32) { model.sendControl("text", 0, 0, 0, 0, six.typeText) }
             }
-            TextField("Type on the phone", text: $six.typeText)
-            Button("Type") { model.sendControl("text", 0, 0, 0, 0, six.typeText) }
-            Text(StageSix.controlSteps).font(.callout).foregroundStyle(.secondary)
+            ThemeCard {
+                Text(StageSix.controlSteps)
+                    .font(Theme.listen)
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .onDisappear { model.stopMirror() }
     }
 
     private var picture: some View {
-        GeometryReader { geo in
+        let height = max(400, StageSix.paneHeight(six.picW, six.picH, 711))
+        return GeometryReader { geo in
             ZStack {
-                RoundedRectangle(cornerRadius: 12).fill(Color.black.opacity(0.9))
+                Theme.mirrorBlack
                 if let image = six.mirror {
                     Image(nsImage: image).resizable().scaledToFit()
-                } else {
-                    Text("Phone screen").foregroundStyle(.white)
+                }
+                if six.mirror == nil {
+                    Text(six.mirrorStatus)
+                        .font(Theme.body)
+                        .foregroundStyle(Theme.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(24)
                 }
             }
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.cardBorder, lineWidth: 1))
             .gesture(DragGesture(minimumDistance: 0).onEnded { value in
                 let viewW = Int(geo.size.width)
                 let viewH = Int(geo.size.height)
@@ -100,8 +118,10 @@ private struct MirrorBody: View {
                 let moved = abs(start.0 - end.0) + abs(start.1 - end.1) > 80
                 model.sendControl(moved ? "drag" : "tap", start.0, start.1, end.0, end.1, "")
             })
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(six.mirrorStatus)
         }
-        .frame(height: CGFloat(StageSix.paneHeight(six.picW, six.picH, 360)))
+        .frame(height: CGFloat(height))
     }
 }
 
@@ -118,30 +138,34 @@ private struct WebcamBody: View {
     @EnvironmentObject private var model: LinkModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(six.camStatus).foregroundStyle(.secondary)
-            Text(StageSix.camNote).font(.callout)
-            HStack {
-                Button(six.facing == "front" ? "Front camera" : "Back camera") {
+        ThemePage {
+            ThemeTitle(text: "Webcam") { EmptyView() }
+            Text(six.camStatus).font(Theme.body).foregroundStyle(Theme.secondary)
+            Text(StageSix.camNote).font(Theme.caption).foregroundStyle(Theme.secondary)
+            HStack(spacing: 8) {
+                ThemeButton(six.facing == "front" ? "Front camera" : "Back camera", height: 32) {
                     six.facing = six.facing == "front" ? "back" : "front"
                 }
-                Button("Zoom \(six.zoom)") { six.zoom = six.zoom >= 8 ? 1 : six.zoom + 1 }
-                Button(six.flash ? "Flash on" : "Flash off") { six.flash.toggle() }
-                Button(six.mic ? "Mic on" : "Mic off") { six.mic.toggle() }
+                ThemeButton("Zoom \(six.zoom)", height: 32) { six.zoom = six.zoom >= 8 ? 1 : six.zoom + 1 }
+                ThemeButton(six.flash ? "Flash on" : "Flash off", height: 32) { six.flash.toggle() }
+                ThemeButton(six.mic ? "Mic on" : "Mic off", height: 32) { six.mic.toggle() }
             }
-            HStack {
-                Button("Start camera") { model.startCamera() }
-                Button("Stop") { model.stopCamera() }
+            HStack(spacing: 8) {
+                ThemeButton("Start camera", kind: .accent) { model.startCamera() }
+                ThemeButton("Stop") { model.stopCamera() }
             }
             ZStack {
-                RoundedRectangle(cornerRadius: 12).fill(Color.black.opacity(0.9))
+                Theme.mirrorBlack
                 if let image = six.camera {
                     Image(nsImage: image).resizable().scaledToFit()
                 } else {
-                    Text("Camera").foregroundStyle(.white)
+                    Text("Camera").foregroundStyle(Theme.secondary)
                 }
             }
             .frame(height: 360)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.cardBorder, lineWidth: 1))
+            .accessibilityLabel(six.camStatus)
         }
         .onDisappear { model.stopCamera() }
     }
