@@ -7,6 +7,7 @@
 - Photos, Messages, Notifications, Files, and Received show a loading sentence, and a plain error with Try again when that load fails.
 - Photo tiles decode a real image once and reuse it. A slow message publish is timed through the list update, not only the list math.
 - The Mac link tick now runs every 20 seconds, same as the phone heartbeat. The tick itself is what the speed test times.
+- Speed numbers in docs/PERF.md are the single printed PERF lines from CI run 46418512388 (commit 591f43a). The before column is not measured. Screenshot pixels from that run are not byte-identical to docs/screenshots; design-compare does not fail on a pixel difference, and those PNGs were not committed.
 - Not tested on a real device.
 
 ## 1.1.6
