@@ -12,4 +12,11 @@ public final class SleepCopy {
         if (!tokenSaved || kind == null) return false;
         return kind == LinkFailure.Kind.REFUSED || kind == LinkFailure.Kind.TIMEOUT;
     }
+
+    /** mac_sleep sticks until mac_awake, a successful pair, or a hello that was accepted. */
+    public static boolean stillAsleep(String type, boolean wasAsleep) {
+        if ("mac_sleep".equals(type)) return true;
+        if ("mac_awake".equals(type) || "paired".equals(type) || "hello_ok".equals(type)) return false;
+        return wasAsleep;
+    }
 }

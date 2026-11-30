@@ -1,4 +1,5 @@
 import AppKit
+import BridgeLinkCore
 import SwiftUI
 
 struct PhotosPane: View {
@@ -20,50 +21,61 @@ struct PhotosPane: View {
                     ThemeButton("Turn phone photos on", kind: .accent, expands: false) { model.setPhotos(true) }
                 }
             }
-            ThemeButton("Save selected to Downloads/BridgeLink", expands: false) { model.saveSelectedPhotos() }
+            HStack(spacing: 12) {
+                ThemeButton(model.photoGrid.selectLabel(), expands: false) {
+                    model.selectPhotos(model.phonePhotos.map(\.id))
+                }
+                .help(model.photoGrid.selectLabel())
+                ThemeButton(model.photoGrid.saveTitle(), expands: false) { model.saveSelectedPhotos() }
+                    .help("Save the selected photos")
+                Spacer(minLength: 8)
+            }
             if model.phonePhotos.isEmpty {
-                ThemeEmpty(title: "No photos yet", line: "Turn on phone photos, then tap Refresh.", height: 160)
+                ThemeEmpty(title: EmptyCopy.photos, line: "Turn on phone photos, then tap Refresh.", height: 160)
             } else {
-                ThemeCard {
-                    ForEach(model.phonePhotos) { photo in
-                        HStack(spacing: 12) {
-                            Toggle(isOn: Binding(
-                                get: { model.photoPicked.contains(photo.id) },
-                                set: { on in
-                                    if on { model.photoPicked.insert(photo.id) } else { model.photoPicked.remove(photo.id) }
-                                }
-                            )) {
-                                Text("Select")
-                                    .font(Theme.caption)
-                                    .foregroundStyle(Theme.secondary)
-                            }
-                            .toggleStyle(PillToggleStyle())
-                            .accessibilityLabel("Select \(photo.name)")
-                            .accessibilityValue(model.photoPicked.contains(photo.id) ? "On" : "Off")
-                            .frame(maxWidth: 140)
-                            if let data = photo.thumb, let image = image(data) {
-                                Image(nsImage: image)
-                                    .resizable()
-                                    .frame(width: 48, height: 48)
-                                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                                    .accessibilityLabel(photo.name)
-                            }
-                            Text(photo.name)
-                                .font(Theme.body)
-                                .foregroundStyle(Theme.text)
-                                .lineLimit(1)
-                        }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 12)], spacing: 12) {
+                    ForEach(Array(model.phonePhotos.prefix(model.photoGrid.visibleCount(model.phonePhotos.count)))) { photo in
+                        tile(photo)
                     }
                 }
             }
-            if model.photoMore {
-                ThemeButton("Load more", expands: false) { model.askPhotos(model.phonePhotos.count) }
+            if model.photoMore || model.photoGrid.canLoadMore(model.phonePhotos.count) {
+                ThemeButton("Load more", expands: false) {
+                    model.photoGrid.loadMore(total: model.phonePhotos.count + model.photoGrid.pageSize)
+                    model.askPhotos(model.phonePhotos.count)
+                }
             }
         }
         .onAppear { if model.photosOn { model.askPhotos(0) } }
     }
 
-    private func image(_ data: Data) -> NSImage? {
-        NSImage(data: data)
+    private func tile(_ photo: PhonePhoto) -> some View {
+        let on = model.photoPicked.contains(photo.id)
+        return Button {
+            model.togglePhoto(photo.id)
+        } label: {
+            ZStack(alignment: .topTrailing) {
+                Group {
+                    if let data = photo.thumb, let image = NSImage(data: data) {
+                        Image(nsImage: image).resizable().scaledToFill()
+                    } else {
+                        Theme.fieldBg
+                    }
+                }
+                .frame(minHeight: 96)
+                .frame(maxWidth: .infinity)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                if on {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(Theme.accent)
+                        .padding(6)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .aspectRatio(1, contentMode: .fit)
+        .help(photo.name)
+        .accessibilityLabel(photo.name)
+        .accessibilityValue(on ? "Selected" : "Not selected")
     }
 }

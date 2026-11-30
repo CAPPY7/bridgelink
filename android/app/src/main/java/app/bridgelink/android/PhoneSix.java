@@ -10,6 +10,7 @@ import android.os.Build;
 
 import com.google.gson.JsonObject;
 
+import app.bridgelink.android.protocol.AutoClock;
 import app.bridgelink.android.protocol.CamControl;
 import app.bridgelink.android.protocol.ControlGate;
 import app.bridgelink.android.protocol.Envelope;
@@ -27,6 +28,9 @@ public final class PhoneSix {
     private final Context context;
     private final Out out;
     private final Gates gates;
+    private final AutoClock clock = new AutoClock(10);
+    private final AutoClock.Feature camera = new AutoClock.Feature("Camera");
+    private final AutoClock.Feature mirror = new AutoClock.Feature("Mirror");
 
     public interface Gates {
         boolean paired();
@@ -74,6 +78,44 @@ public final class PhoneSix {
                 return false;
             }
         } : gates;
+    }
+
+    public void noteCamera(boolean on, long nowMs) {
+        camera.running = on;
+        if (on) {
+            camera.startedMs = nowMs;
+            camera.lastUsedMs = nowMs;
+        }
+    }
+
+    public void noteMirror(boolean on, long nowMs) {
+        mirror.running = on;
+        if (on) {
+            mirror.startedMs = nowMs;
+            mirror.lastUsedMs = nowMs;
+        }
+    }
+
+    /** Safety net if the Mac goes away. Uses the same stop path as the Stop button. */
+    public java.util.List<String> autoTick(long nowMs) {
+        int idle = 10;
+        try {
+            String saved = Prefs.open(context).getString("autoStopMin", "10");
+            idle = Integer.parseInt(saved == null ? "10" : saved);
+        } catch (Exception ignored) {
+        }
+        clock.setIdleMin(idle);
+        java.util.ArrayList<String> stopped = new java.util.ArrayList<>();
+        for (AutoClock.Hit hit : clock.tick(nowMs, mirror, camera)) {
+            if (hit.decision != app.bridgelink.android.protocol.AutoStop.Decision.STOP_IDLE
+                    && hit.decision != app.bridgelink.android.protocol.AutoStop.Decision.STOP_MAX) {
+                continue;
+            }
+            stopped.add(hit.name);
+            if ("Camera".equals(hit.name)) command("cam_stop", "");
+            if ("Mirror".equals(hit.name)) command("mirror_stop", "");
+        }
+        return stopped;
     }
 
     public boolean known(String kind) {

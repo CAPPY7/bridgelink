@@ -38,7 +38,7 @@ Status words are only: Not started, Building, Built – NOT TESTED on a device, 
 | 32 | Text from a photo | Built – NOT TESTED on a device | TextCapTest.trimsAndCapsAtOneHundredThousand | CoreTests.testPhaseTwoMessagesStayKnown | ProtocolTest.everyFeatureMessageRoundTrips | M32 |
 | 33 | Finder Send to phone | Built – NOT TESTED on a device | ProtocolTest.everyFeatureMessageRoundTrips | CoreTests.testFinderSendListsFilesAndText | CoreTests.testPhaseTwoMessagesStayKnown | M33 |
 
-1.1.4 adds Auto-stop (Settings), Received from the Mac on the phone Home, and a one-click Allow on the Mac before the phone trackpad can move the pointer. The Mac design check, hint text, port number, and history open stay as they were in 1.1.3.
+1.1.5 adds Auto-stop (Settings), Received from the Mac on the phone Home, and a one-click Allow on the Mac before the phone trackpad can move the pointer. 1.1.4 was not released.
 
 Link bugs fixed in 0.7.0, with tests:
 

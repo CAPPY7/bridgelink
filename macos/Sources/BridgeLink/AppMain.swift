@@ -20,5 +20,26 @@ struct BridgeLinkApp: App {
                 .padding()
                 .frame(width: 320)
         }
+        .commands {
+            CommandMenu("Pages") {
+                pageButton("1")
+                pageButton("2")
+                pageButton("3")
+                pageButton("4")
+                pageButton("5")
+                pageButton("6")
+                pageButton("7")
+                pageButton("8")
+                pageButton("9")
+            }
+        }
+    }
+
+    private func pageButton(_ key: String) -> some View {
+        let name = ShortcutMap.page(key) ?? key
+        return Button(name) {
+            NotificationCenter.default.post(name: .bridgePage, object: name)
+        }
+        .keyboardShortcut(KeyEquivalent(Character(key)), modifiers: .command)
     }
 }

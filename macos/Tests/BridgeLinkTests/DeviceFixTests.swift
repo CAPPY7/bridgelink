@@ -90,9 +90,12 @@ final class DeviceFixTests: XCTestCase {
         XCTAssertFalse(DeviceLabels.thisMac(host: "h", port: 18787).contains(","))
     }
 
-    func testTrackpadAutoOffAfterIdle() {
-        let step = AutoStop.decide(nowMs: 1 + 10 * 60_000, startedMs: 1, lastUsedMs: 1, idleMin: 10, maxMin: 0)
-        XCTAssertEqual(step, .stopIdle)
+    func testTrackpadPausesAfterIdleThroughTimer() {
+        let clock = AutoScheduler(idleMin: 10)
+        clock.trackpad = AutoFeature(name: "Trackpad", running: true, startedMs: 1, lastUsedMs: 1)
+        clock.tick(nowMs: 1 + 10 * 60_000)
+        XCTAssertEqual(clock.stopped, ["Trackpad"])
+        XCTAssertFalse(clock.trackpad.running)
     }
 
     func testMirrorStripsSetsFromSample() {

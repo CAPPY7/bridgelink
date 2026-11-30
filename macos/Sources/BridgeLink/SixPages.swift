@@ -20,12 +20,16 @@ final class SixHold: ObservableObject {
     @Published var typeText = ""
     let video = H264Decoder()
     let pump: PicturePump
+    var onDecoded: (() -> Void)?
 
     init() {
         pump = PicturePump(video: video)
         video.onImage = { [weak self] image in
             let picture = NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
-            Task { @MainActor in self?.mirror = picture }
+            Task { @MainActor in
+                self?.mirror = picture
+                self?.onDecoded?()
+            }
         }
         pump.onCamera = { [weak self] image in
             let picture = NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
@@ -38,12 +42,13 @@ struct MirrorPane: View {
     @EnvironmentObject private var model: LinkModel
 
     var body: some View {
-        MirrorBody(six: model.six)
+        MirrorBody(six: model.six, live: model.mirrorLive)
     }
 }
 
 private struct MirrorBody: View {
     @ObservedObject var six: SixHold
+    @ObservedObject var live: MirrorLive
     @EnvironmentObject private var model: LinkModel
 
     var body: some View {
@@ -66,6 +71,10 @@ private struct MirrorBody: View {
                 ThemeButton("Start mirror", kind: .accent) { model.startMirror() }
             }
             picture
+            Text(live.line)
+                .font(Theme.body)
+                .foregroundStyle(Theme.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 8) {
                 ThemeButton("Back", height: 32) { model.sendControl("back", 0, 0, 0, 0, "") }
                 ThemeButton("Home", height: 32) { model.sendControl("home", 0, 0, 0, 0, "") }
@@ -93,7 +102,7 @@ private struct MirrorBody: View {
                     Image(nsImage: image).resizable().scaledToFit()
                 }
                 if six.mirror == nil {
-                    Text(six.mirrorStatus)
+                    Text(live.line)
                         .font(Theme.body)
                         .foregroundStyle(Theme.secondary)
                         .multilineTextAlignment(.center)
@@ -116,7 +125,7 @@ private struct MirrorBody: View {
                 model.sendControl(moved ? "drag" : "tap", start.0, start.1, end.0, end.1, "")
             })
             .accessibilityElement(children: .combine)
-            .accessibilityLabel(six.mirrorStatus)
+            .accessibilityLabel(live.line)
         }
         .frame(height: CGFloat(height))
     }

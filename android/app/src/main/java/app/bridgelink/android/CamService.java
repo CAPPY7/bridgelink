@@ -61,6 +61,9 @@ public final class CamService extends Service {
         running = this;
         cast = new CamCast();
         CamControl.attach(cast);
+        if (LinkCore.running != null && LinkCore.running.six != null) {
+            LinkCore.running.six.noteCamera(true, System.currentTimeMillis());
+        }
         cast.start(
                 this,
                 intent == null ? "back" : intent.getStringExtra("facing"),
@@ -80,6 +83,7 @@ public final class CamService extends Service {
 
     private void stopQuiet() {
         if (running == this) running = null;
+        noteOff();
         CamControl.attach(null);
         if (cast != null) cast.stop();
         cast = null;
@@ -92,6 +96,7 @@ public final class CamService extends Service {
 
     private void halt() {
         if (running == this) running = null;
+        noteOff();
         CamControl.attach(null);
         if (cast != null) cast.stop();
         cast = null;
@@ -109,5 +114,11 @@ public final class CamService extends Service {
                 .setContentTitle("BridgeLink")
                 .setContentText("The Mac is using the camera")
                 .build();
+    }
+
+    private void noteOff() {
+        if (LinkCore.running != null && LinkCore.running.six != null) {
+            LinkCore.running.six.noteCamera(false, System.currentTimeMillis());
+        }
     }
 }

@@ -44,6 +44,28 @@ fun HomePage(model: PhoneModel, actions: PhoneActions) {
                 }
             }
         }
+        SectionCard {
+            Text("Received from the Mac", style = MaterialTheme.typography.titleMedium)
+            if (model.received.isEmpty()) {
+                Text("No files from the Mac yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            model.received.take(5).forEach { row ->
+                Text(row.name, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    app.bridgelink.android.protocol.ReceivedFiles.line(row.name, row.size, row.at),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BigButton("Open", "open-" + row.id, { actions.openHistory(row.id) }, tonal = true)
+                    BigButton("Share", "share-" + row.id, { actions.shareHistory(row.id) }, tonal = true)
+                }
+            }
+            BigButton("Show all", "show-received", {
+                model.page = Page.History
+                model.historyQuery = "file"
+                actions.searchHistory()
+            }, tonal = true)
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             BatteryCard("This phone", model.phoneBattery, Modifier.weight(1f))
             BatteryCard("Mac", model.macBattery, Modifier.weight(1f))
@@ -181,16 +203,23 @@ fun RemotePage(model: PhoneModel, actions: PhoneActions) {
                             if (pressed.size >= 2) {
                                 scrolling = true
                                 val delta = pressed[0].positionChange()
-                                actions.pointer("scroll", 0, -delta.y.toInt(), "")
+                                val sent = model.dragDelta(0.0, -delta.y.toDouble())
+                                if (sent != null) actions.pointer("scroll", 0, sent[1], "")
                             } else if (!scrolling) {
                                 val delta = pressed[0].positionChange()
                                 if (delta.x != 0f || delta.y != 0f) {
                                     moved = true
                                     val kind = if (model.dragMode) "drag" else "move"
-                                    actions.pointer(kind, delta.x.toInt(), delta.y.toInt(), "")
+                                    val sent = model.dragDelta(delta.x.toDouble(), delta.y.toDouble())
+                                    if (sent != null) actions.pointer(kind, sent[0], sent[1], "")
                                 }
                             }
                             pressed.forEach { it.consume() }
+                        }
+                        val rest = model.dragUp()
+                        if (rest != null && (moved || scrolling)) {
+                            val kind = if (scrolling) "scroll" else if (model.dragMode) "drag" else "move"
+                            actions.pointer(kind, rest[0], rest[1], "")
                         }
                         if (scrolling) {
                             // A two-finger scroll is not a click.

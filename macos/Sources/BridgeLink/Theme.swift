@@ -387,6 +387,6 @@ func clipWhen(_ at: Int64, now: Date = Date()) -> String {
 
 func bridgeVersionLine() -> String {
     let bundled = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-    if bundled.isEmpty { return "BridgeLink 1.1.4" }
+    if bundled.isEmpty { return "BridgeLink 1.1.5" }
     return "BridgeLink \(bundled)"
 }

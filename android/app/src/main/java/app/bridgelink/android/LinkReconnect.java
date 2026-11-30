@@ -6,6 +6,7 @@ import android.net.ConnectivityManager;
 import android.net.Network;
 
 import app.bridgelink.android.protocol.BrowseAgain;
+import app.bridgelink.android.protocol.BrowsePort;
 import app.bridgelink.android.protocol.HostMerge;
 import app.bridgelink.android.protocol.LinkLog;
 import app.bridgelink.android.protocol.LinkState;
@@ -34,20 +35,7 @@ final class LinkReconnect {
         browser = new MacBrowser(core, new MacBrowser.Callback() {
             @Override
             public void onHost(String host, int port) {
-                if (host == null || host.isEmpty()) return;
-                int found = port > 0 ? port : portOf(Prefs.open(core));
-                SharedPreferences prefs = Prefs.open(core);
-                String saved = prefs.getString("hosts", "");
-                prefs.edit()
-                        .putString("host", host)
-                        .putString("port", Integer.toString(found))
-                        .putString("hosts", HostMerge.merge(saved, host))
-                        .apply();
-                core.lastHost = host;
-                core.lastPort = found;
-                LinkLog.i("browse host=" + host + " port=" + found);
-                core.publish("Found the Mac at " + host, null);
-                core.main.post(() -> core.connect(host, found, ""));
+                found(host, port);
             }
 
             @Override
@@ -64,6 +52,25 @@ final class LinkReconnect {
     }
 
     private boolean loopArmed;
+
+    /** Bonjour, or a test, reports the Mac's current port. The phone connects there with the saved token. */
+    void found(String host, int port) {
+        if (host == null || host.isEmpty()) return;
+        int found = BrowsePort.use(port, portOf(Prefs.open(core)));
+        SharedPreferences prefs = Prefs.open(core);
+        String saved = prefs.getString("hosts", "");
+        prefs.edit()
+                .putString("host", host)
+                .putString("port", Integer.toString(found))
+                .putString("hosts", HostMerge.merge(saved, host))
+                .apply();
+        core.lastHost = host;
+        core.lastPort = found;
+        core.connectPace.reset();
+        LinkLog.i("browse host=" + host + " port=" + found);
+        core.publish("Found the Mac at " + host, null);
+        core.main.post(() -> core.connect(host, found, ""));
+    }
 
     /** From the second miss, keep looking every 30 seconds until the phone is linked. */
     void keepBrowsing() {
@@ -94,6 +101,7 @@ final class LinkReconnect {
                 int port = portOf(prefs);
                 core.main.post(() -> {
                     if (!LinkState.networkShouldConnect(core.linkState.phase, core.paired)) return;
+                    core.connectPace.reset();
                     core.connect(host, port, "");
                 });
             }

@@ -112,7 +112,21 @@ final class LinkModel: ObservableObject {
     let six = SixHold()
     @Published var trackpadOn = false
     @Published var trackpadAsk = false
+    @Published var trackpadPaused = false
+    @Published var accessTrusted = false
     var pointerExplained = false
+    let mirrorLive = MirrorLive()
+    let photoGrid = PhotoGridModel()
+    let auto = AutoScheduler()
+    let inbox = InboxPace()
+    @Published var autoChoice = UserDefaults.standard.string(forKey: "autoStopMin") ?? "10"
+    @Published var autoBanner = ""
+    @Published var searchFocus = false
+    @Published var transfer = TransferPace()
+    var retryFailures = 0
+    var lastSearchMs: Int64 = 0
+    var autoClock: DispatchSourceTimer?
+    var mirrorClock: DispatchSourceTimer?
     let sharedBox = SharedBox()
     let folderSink: FolderSink
     var beacon: LeaveBeacon?
@@ -387,7 +401,11 @@ final class LinkModel: ObservableObject {
             gate.wait()
             return value
         }, progress: { [weak self] line in
-            Task { @MainActor in self?.note(line) }
+            Task { @MainActor in
+                guard let self else { return }
+                self.note(line)
+                if let pace = TransferPace.from(line: line) { self.transfer = pace }
+            }
         }, cancelled: {
             flag.on
         }, done: { [weak self] line in

@@ -33,7 +33,7 @@ enum MacTrackpad {
             return true
         case "pointer":
             let trusted = MacInput.trusted()
-            let route = TrackpadGate.route(kind: envelope.text("kind"), macOn: model.trackpadOn, trusted: trusted)
+            let route = TrackpadGate.route(kind: envelope.text("kind"), macOn: model.trackpadOn && !model.trackpadPaused, trusted: trusted)
             if route == .replyState {
                 sendState(model)
                 if !model.trackpadOn { model.note("Phone trackpad is off") }
@@ -46,6 +46,7 @@ enum MacTrackpad {
                 y: Int(envelope.text("y")) ?? 0,
                 text: envelope.text("text")
             )
+            model.auto.noteUse("Trackpad", nowMs: model.clockMs())
             return true
         default:
             return false

@@ -1,17 +1,26 @@
 # Changelog
 
+## 1.1.5
+
+- Webcam mic can be turned off and on again. The new session sends sound, and Stop releases the microphone.
+- Locking or sleeping the Mac pauses the trackpad without turning the saved switch off. Wake sends mac_awake and the phone drops the asleep sentence.
+- Listener and phone reconnect waits grow 1, 2, 4, 8, then 15 seconds. The port still moves only when it is already in use.
+- Phone Home shows Received from the Mac (last five files, Open, Share, Show all).
+- Mirror says Starting… until the first frame, then Picture is live. No picture after 5 seconds says so. A decode problem is a plain sentence. The OSStatus stays in the log.
+- Mac Photos is a thumbnail grid with select, clear, save, and load more.
+- Settings has Auto-stop (5, 10, 30 minutes, or Never). The Mac timer stops mirror, camera, phone control, and pauses the trackpad. The phone stops mirror and camera if the Mac is gone.
+- The Mac shows an Allow / Not now banner when the phone asks for the trackpad, plus Open Accessibility settings when that permission is off.
+- Slow trackpad drags keep their fraction and move the pointer.
+- Devices shows Connected now for the live phone.
+- 1.1.4 was not released. The items it claimed and did not ship are in this version.
+- Nothing in 1.1.5 was tried on a real phone or Mac yet.
+
 ## 1.1.4
 
-- The link comes back by itself after the Mac sleeps or is locked. No new pairing.
-- Files from the Mac pop up on the phone with Open, and show on Home under Received from the Mac.
-- The phone Home card shows Connected correctly.
-- Mirror now shows the phone screen, and says in plain words when something is wrong.
-- Webcam buttons (front/back, zoom, flash, mic) work while the camera is on.
-- New Photos grid on the Mac.
-- Mirror, webcam, phone control and trackpad stop by themselves when not used (Settings → Auto-stop).
-- The phone trackpad asks the Mac, and the Mac allows it with one click.
-- Fixed the Mac design check, text-box hints, small-window labels, the port number, a History crash, test-only code, and phone Settings switches.
-- Nothing in 1.1.4 was tried on a real phone or Mac yet. The fake-channel tests cover reconnect and the mirror path.
+- Not released. CI was green on build 19, but the device checks were not done.
+- The link listener keeps its port unless the port is busy, and the phone can show Connected.
+- Webcam controls and the files notification were started. The Received list, Photos grid, Auto-stop, and one-click trackpad Allow were claimed here and were not in the build. They moved to 1.1.5.
+- Nothing in 1.1.4 was tried on a real phone or Mac.
 
 ## 1.1.3
 

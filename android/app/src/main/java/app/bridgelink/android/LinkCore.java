@@ -119,6 +119,7 @@ class LinkCore extends Service {
     final LinkReconnect reconnect = new LinkReconnect(this);
     volatile boolean macAsleep;
     private int connectAttempt;
+    final app.bridgelink.android.protocol.RetryPace connectPace = new app.bridgelink.android.protocol.RetryPace();
     final Runnable heartbeat = new Runnable() {
         @Override
         public void run() {
@@ -129,20 +130,13 @@ class LinkCore extends Service {
             }
             send("ping", "");
             if (leave != null) leave.tick();
+            if (six != null) six.autoTick(System.currentTimeMillis());
             desk.sendNowPlaying();
             main.postDelayed(this, 20_000);
         }
     };
 
-    public class LocalBinder extends Binder {
-        public LinkCore getService() {
-            return LinkCore.this;
-        }
-    }
-
-    @Override
-    public void onCreate() {
-        super.onCreate();
+    void installChannels() {
         NotificationChannel channel = new NotificationChannel(CHANNEL, "BridgeLink", NotificationManager.IMPORTANCE_LOW);
         channel.setDescription("Phone to Mac link");
         manager().createNotificationChannel(channel);
@@ -153,6 +147,18 @@ class LinkCore extends Service {
         NotificationChannel filesChannel = new NotificationChannel(FILES_CHANNEL, "Files from the Mac", NotificationManager.IMPORTANCE_DEFAULT);
         filesChannel.setDescription("A file arrived from the Mac");
         manager().createNotificationChannel(filesChannel);
+    }
+
+    public class LocalBinder extends Binder {
+        public LinkCore getService() {
+            return LinkCore.this;
+        }
+    }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        installChannels();
         files = new FileBridge(this);
         five = new PhoneFive(this, new PhoneFive.Out() {
             public void frame(String type, JsonObject payload) throws Exception {
@@ -475,22 +481,35 @@ class LinkCore extends Service {
                 markUnpaired();
                 String next = mine.hopTo;
                 if (next != null && !next.isEmpty()) {
-                    main.post(() -> openAttempt(next, port, code));
+                    final int stamp = generation.get();
+                    main.post(() -> {
+                        if (generation.get() != stamp) return;
+                        openAttempt(next, port, code);
+                    });
                 } else if (linkState.holding(System.currentTimeMillis()) && !address.isEmpty()) {
                     long delay = Math.max(0, linkState.holdUntil - System.currentTimeMillis());
                     publish("Another phone is connected. This phone will wait 5 minutes.", null);
-                    main.postDelayed(() -> connect(address, port, code), delay);
+                    scheduleConnect(address, port, code, delay);
                 } else if (linkState.afterClose(userStopped, tokenSaved) && !address.isEmpty()) {
-                    long delay = linkState.delayMs();
+                    long delay = connectPace.fail();
                     publish("Reconnecting…", null);
                     if (BrowseAgain.shouldBrowse(linkState.attempt)) reconnect.browseSaved();
                     reconnect.keepBrowsing();
-                    main.postDelayed(() -> connect(address, port, code), delay);
+                    scheduleConnect(address, port, code, delay);
                 } else if (!userStopped && linkState.phase != LinkState.Phase.FATAL) {
                     publish("Disconnected", null);
                 }
             }
         }
+    }
+
+    /** A newer connect (for example a browsed port) cancels this wait. */
+    private void scheduleConnect(String address, int port, String code, long delay) {
+        final int stamp = generation.get();
+        main.postDelayed(() -> {
+            if (generation.get() != stamp) return;
+            connect(address, port, code);
+        }, delay);
     }
 
     private void onLine(String line) {

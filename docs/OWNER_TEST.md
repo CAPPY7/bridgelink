@@ -348,3 +348,18 @@ Pass / Fail / Notes:
 6. Phone Home: turn the trackpad on. The Mac shows "Your phone wants to use the trackpad": click Allow. If the phone says Mac Accessibility: No, follow the line on the phone. Then drag on the phone: the Mac pointer moves; a short tap clicks.
 
 Pass / Fail / Notes:
+
+
+## 12. Version 1.1.5 device checks
+
+Nothing in 1.1.5 was tried on a real phone or Mac yet. After each step write Pass or Fail.
+
+1. Mic. Start the camera with the microphone on. Turn the mic off, then on. Sound comes back. Press Stop. The Android microphone indicator goes off.
+2. Sleep. Turn the Mac trackpad switch ON. Lock the Mac. The phone says: "The Mac is asleep or locked. BridgeLink reconnects by itself when it wakes." Unlock the Mac. That sentence goes away. The Mac Settings trackpad switch is still ON.
+3. Received. Send a file from the Mac. Phone Home shows Received from the Mac with the file name, size, and time. Open and Share work. Show all opens the list.
+4. Mirror. Press Start mirror. The Mac says Starting… until a picture is on screen, then Picture is live. If no picture comes within 5 seconds it says: No picture yet. Waiting for the phone.
+5. Photos. Open Photos on the Mac. With phone photos on, the page is a thumbnail grid. Tap a tile (check badge). Select all / Clear selection. Save N to Downloads. Load more.
+6. Auto-stop. In Mac Settings, set Auto-stop to 5 min. Leave mirror idle. A banner says Mirror stops in 1 minute, with Keep on. If you do not press Keep on, mirror stops.
+7. Trackpad allow. On the phone press Turn trackpad on. The Mac shows "Your phone wants to use the trackpad." with Allow and Not now. Allow turns the saved switch on. If Accessibility is off, Open Accessibility settings is shown. A slow drag moves the Mac pointer.
+8. Devices. The live phone row says Connected now.
+

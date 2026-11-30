@@ -1,6 +1,7 @@
 import SwiftUI
+import BridgeLinkCore
 
-enum DeskTab: String, CaseIterable, Identifiable {
+enum DeskTab: String, CaseIterable, Identifiable, Equatable {
     // Same order as the sidebar, so the arrow keys walk it top to bottom.
     case home, notifications, messages, files, clipboard, shared, mirror, webcam, photos, devices, settings
 
@@ -60,6 +61,15 @@ struct DeskWindow: View {
         .tint(Theme.accent)
         .bridgeDrop(model)
         .animation(.easeInOut(duration: 0.18), value: tab)
+        .onChange(of: tab) { _ in
+            let mark = PerfMark.begin("page")
+            PerfMark.end("page", mark)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .bridgePage)) { note in
+            guard let raw = note.object as? String, let next = DeskTab(rawValue: raw) else { return }
+            tab = next
+        }
+        .background(shortcutKeys)
     }
 
     private var sidebar: some View {
@@ -157,4 +167,29 @@ struct DeskWindow: View {
         let next = min(items.count - 1, max(0, index + delta))
         tab = items[next]
     }
+
+    private var shortcutKeys: some View {
+        HStack {
+            ForEach(Array(ShortcutMap.order.enumerated()), id: \.offset) { index, name in
+                Button(name) {
+                    if let next = DeskTab(rawValue: name) { tab = next }
+                }
+                .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
+                .opacity(0)
+                .frame(width: 0, height: 0)
+            }
+            Button("Search") { model.searchFocus = true }
+                .keyboardShortcut("f", modifiers: .command)
+                .opacity(0)
+                .frame(width: 0, height: 0)
+            Button("Send note") { model.sendNoteOrLink() }
+                .keyboardShortcut(.return, modifiers: .command)
+                .opacity(0)
+                .frame(width: 0, height: 0)
+        }
+    }
+}
+
+extension Notification.Name {
+    static let bridgePage = Notification.Name("app.bridgelink.page")
 }

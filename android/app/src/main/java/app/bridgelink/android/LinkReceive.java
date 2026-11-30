@@ -47,7 +47,8 @@ final class LinkReceive {
                         break;
                     }
                     core.paired = true;
-                    core.macAsleep = false;
+                    core.macAsleep = app.bridgelink.android.protocol.SleepCopy.stillAsleep("paired", core.macAsleep);
+                    core.connectPace.reset();
                     core.linkState.paired();
                     if (decision.token != null && decision.token.length() >= 16) {
                         SharedPreferences prefs = Prefs.open(core);
@@ -108,10 +109,14 @@ final class LinkReceive {
                     }
                 }
                 case "pong" -> core.lastRx = System.currentTimeMillis();
-                case "mac_sleep" -> {
-                    core.macAsleep = true;
-                    core.publish(app.bridgelink.android.protocol.SleepCopy.ASLEEP, null);
-                    if (core.six != null) core.six.onMacSleep();
+                case "mac_sleep", "mac_awake" -> {
+                    core.macAsleep = app.bridgelink.android.protocol.SleepCopy.stillAsleep(message.type, core.macAsleep);
+                    if (core.macAsleep) {
+                        core.publish(app.bridgelink.android.protocol.SleepCopy.ASLEEP, null);
+                        if (core.six != null) core.six.onMacSleep();
+                    } else {
+                        core.publish("The Mac is awake.", null);
+                    }
                 }
                 case "ping" -> {
                     try {

@@ -68,7 +68,7 @@ extension LinkModel {
     }
 
     func saveSelectedPhotos() {
-        let chosen = phonePhotos.filter { photoPicked.contains($0.id) }
+        let chosen = phonePhotos.filter { photoGrid.selected.contains($0.id) }
         if chosen.isEmpty {
             note("Select one or more photos first.")
             return

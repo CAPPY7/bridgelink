@@ -23,8 +23,9 @@ import java.util.List;
 
 import app.bridgelink.android.protocol.CamControl;
 import app.bridgelink.android.protocol.Frame;
+import app.bridgelink.android.protocol.LinkLog;
 import app.bridgelink.android.protocol.MicGuard;
-import app.bridgelink.android.protocol.MicOwner;
+import app.bridgelink.android.protocol.MicSession;
 import app.bridgelink.android.protocol.StageSix;
 import app.bridgelink.android.protocol.TorchPick;
 
@@ -34,8 +35,7 @@ public final class CamCast implements CamControl.Session {
     private CameraCaptureSession session;
     private ImageReader reader;
     private final Object micLock = new Object();
-    private AudioRecord mic;
-    private MicOwner micOwner = new MicOwner();
+    private MicSession micSession;
     private HandlerThread thread;
     private volatile boolean running;
     private long lastFrame;
@@ -51,7 +51,6 @@ public final class CamCast implements CamControl.Session {
 
     public void start(Context context, String facing, int zoom, boolean flash, boolean withMic) {
         stop();
-        micOwner = new MicOwner();
         app = context.getApplicationContext();
         facingNow = StageSix.facing(facing);
         zoomNow = StageSix.zoom(zoom);
@@ -160,16 +159,17 @@ public final class CamCast implements CamControl.Session {
 
     private void stopMic() {
         synchronized (micLock) {
-            if (mic == null) return;
-            micOwner.release(() -> {
-                try {
-                    mic.stop();
-                } catch (Exception ignored) {
-                }
-                mic.release();
-                mic = null;
-            });
+            releaseMicLocked();
         }
+    }
+
+    private void releaseMicLocked() {
+        MicSession session = micSession;
+        micSession = null;
+        if (session == null) return;
+        int id = session.id();
+        session.release();
+        LinkLog.i("mic stop session=" + id);
     }
 
     public void stop() {
@@ -187,18 +187,7 @@ public final class CamCast implements CamControl.Session {
                 reader.close();
                 reader = null;
             }
-            if (mic != null) {
-                micOwner.release(() -> {
-                    try {
-                        mic.stop();
-                    } catch (Exception ignored) {
-                    }
-                    mic.release();
-                    mic = null;
-                });
-            } else {
-                micOwner.release(null);
-            }
+            releaseMicLocked();
         }
         if (thread != null) {
             thread.quitSafely();
@@ -274,35 +263,45 @@ public final class CamCast implements CamControl.Session {
     private void startMic() {
         synchronized (micLock) {
             if (!running) return;
+            releaseMicLocked();
             int min = AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
             if (min <= 0) return;
+            AudioRecord record = null;
             try {
-                mic = new AudioRecord(MediaRecorder.AudioSource.MIC, 16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, min * 2);
-                if (mic.getState() != AudioRecord.STATE_INITIALIZED) {
-                    mic.release();
-                    mic = null;
+                record = new AudioRecord(MediaRecorder.AudioSource.MIC, 16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, min * 2);
+                if (record.getState() != AudioRecord.STATE_INITIALIZED) {
+                    record.release();
                     return;
                 }
-                mic.startRecording();
-                Thread worker = new Thread(() -> {
-                    byte[] buf = new byte[640];
-                    while (true) {
-                        int n = micOwner.read(() -> {
-                            if (!MicGuard.read(running, mic != null)) return Integer.MIN_VALUE;
-                            AudioRecord current = mic;
-                            if (current == null) return Integer.MIN_VALUE;
-                            return current.read(buf, 0, buf.length);
-                        });
-                        if (n == Integer.MIN_VALUE) return;
-                        if (n <= 0) continue;
-                        byte[] packed = StageSix.pack(3, 0, 0, 1, n == buf.length ? buf : java.util.Arrays.copyOf(buf, n));
-                        if (packed != null) LinkService.sendRaw(Frame.encode(Frame.BINARY, packed));
-                    }
-                }, "bridgelink-mic");
+                record.startRecording();
+                MicSession session = MicSession.open(new MicSession.RecordEar(record));
+                record = null;
+                micSession = session;
+                LinkLog.i("mic start session=" + session.id());
+                Thread worker = new Thread(() -> pumpMic(session), "bridgelink-mic");
                 worker.start();
             } catch (SecurityException error) {
+                if (record != null) record.release();
                 LinkService.postStatus("The microphone was not allowed. The picture still works.");
+            } catch (Exception error) {
+                if (record != null) {
+                    try {
+                        record.release();
+                    } catch (Exception ignored) {
+                    }
+                }
             }
+        }
+    }
+
+    private void pumpMic(MicSession session) {
+        byte[] buf = new byte[640];
+        while (true) {
+            int n = session.read(buf);
+            if (!MicGuard.read(running, n != Integer.MIN_VALUE)) return;
+            if (n <= 0) continue;
+            byte[] packed = StageSix.pack(3, 0, 0, 1, n == buf.length ? buf : java.util.Arrays.copyOf(buf, n));
+            if (packed != null) LinkService.sendRaw(Frame.encode(Frame.BINARY, packed));
         }
     }
 

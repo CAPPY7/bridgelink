@@ -17,6 +17,7 @@ NAMES = [
     "Clipboard",
     "Devices",
     "Mirror",
+    "Photos",
     "Settings",
 ]
 

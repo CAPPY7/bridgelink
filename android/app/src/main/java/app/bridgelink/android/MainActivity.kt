@@ -250,6 +250,7 @@ class MainActivity : AppCompatActivity(), PhoneActions {
     override fun searchHistory() = work.searchHistory()
     override fun resendHistory(id: Long) = work.resendHistory(id)
     override fun openHistory(id: Long) = work.openHistory(id)
+    override fun shareHistory(id: Long) = work.shareHistory(id)
     override fun deleteHistory(id: Long) = work.deleteHistory(id)
     override fun clearHistory() = work.clearHistory()
     override fun toggleCalls() = work.toggleCalls(featurePermission)

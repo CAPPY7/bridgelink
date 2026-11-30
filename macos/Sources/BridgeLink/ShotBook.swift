@@ -36,6 +36,11 @@ enum ShotBook {
         model.folderOn = true
         model.folderPath = "BridgeLink Shared"
         model.trackpadOn = true
+        var book = DeviceBook()
+        let phone = book.remember(name: "Pixel", token: "sample", now: 5)
+        model.book = book
+        model.phoneList = book.devices
+        model.liveDeviceId = phone.id
         model.six.mirrorStatus = "Waiting for the phone to allow the screen"
         model.six.camStatus = "The phone camera shows here."
         model.six.quality = "medium"
@@ -157,6 +162,9 @@ enum ShotBook {
         model.lockDelay = 30
         model.messages = []
         model.trackpadOn = false
+        model.trackpadAsk = false
+        model.photosOn = true
+        model.phonePhotos = (1...8).map { PhonePhoto(id: "\($0)", name: "Photo \($0)", thumb: ShotBook.tile()) }
         model.clipboardMode = "off"
         model.clipHistoryOn = true
         model.linksAlways = false
@@ -191,11 +199,28 @@ enum ShotBook {
             (.clipboard, "mac-design-Clipboard.png", 860),
             (.devices, "mac-design-Devices.png", 860),
             (.mirror, "mac-design-Mirror.png", 860),
+            (.photos, "mac-design-Photos.png", 860),
             (.settings, "mac-design-Settings.png", 1400),
         ]
         for page in pages {
             try saveWindow(model, page.0, page.1, folder, .dark, width: 1280, height: page.2, scale: 2)
         }
+        model.trackpadAsk = true
+        model.accessTrusted = false
+        try saveWindow(model, .home, "mac-trackpad-ask.png", folder, .dark, width: 1280, height: 860, scale: 2)
+        model.trackpadAsk = false
+    }
+
+    private static func tile() -> Data {
+        let image = NSImage(size: NSSize(width: 32, height: 32))
+        image.lockFocus()
+        NSColor(calibratedRed: 0.25, green: 0.55, blue: 0.45, alpha: 1).setFill()
+        NSRect(x: 0, y: 0, width: 32, height: 32).fill()
+        image.unlockFocus()
+        guard let tiff = image.tiffRepresentation,
+              let rep = NSBitmapImageRep(data: tiff),
+              let png = rep.representation(using: .png, properties: [:]) else { return Data() }
+        return png
     }
 
     @MainActor

@@ -44,7 +44,7 @@ enum MacWake {
         }
         model.stopMirror()
         model.stopCamera()
-        if model.trackpadOn { model.setTrackpad(false) }
+        model.pauseTrackpad()
     }
 
     @MainActor
@@ -53,6 +53,9 @@ enum MacWake {
         log.info("\(line, privacy: .public)")
         DiagRing.add(line)
         model.lastRx = Date()
+        model.retryFailures = 0
+        model.resumeTrackpad()
+        model.tellAwake()
         model.refreshAddresses()
         if !model.listenerReady { model.openListener() }
     }

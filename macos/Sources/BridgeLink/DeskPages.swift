@@ -46,6 +46,26 @@ struct DeskDetail: View {
                 }
             }
             statusCard
+            if TrackpadAsk.shows(model.trackpadAsk) {
+                TrackpadAskBanner()
+            }
+            if !model.autoBanner.isEmpty {
+                ThemeCard {
+                    Text(model.autoBanner).font(Theme.body).foregroundStyle(Theme.text)
+                    ThemeButton("Keep on", expands: false) { model.keepAutoOn() }
+                }
+            }
+            if model.fileSending {
+                ThemeCard {
+                    Text(model.transfer.label.isEmpty ? "Sending…" : model.transfer.label)
+                        .font(Theme.body)
+                        .foregroundStyle(Theme.text)
+                    Text(model.transfer.done ? "Sent. Show in Finder from Files." : "\(model.transfer.percent)%")
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.secondary)
+                    ThemeButton("Cancel", expands: false) { model.cancelSend() }
+                }
+            }
             statRow
             quickActions
             HStack(alignment: .top, spacing: 16) {
@@ -548,6 +568,9 @@ struct DeskDetail: View {
                 ForEach(model.phoneList) { phone in
                     HStack {
                         Text(phone.name).font(Theme.body).foregroundStyle(Theme.text)
+                        Text(model.deviceLine(phone))
+                            .font(Theme.caption)
+                            .foregroundStyle(model.deviceLine(phone) == DeviceLine.connected ? Theme.connected : Theme.secondary)
                         if phone.id == model.liveDeviceId {
                             Text("Linked").font(Theme.caption).foregroundStyle(Theme.secondary)
                         }
@@ -613,9 +636,21 @@ struct DeskDetail: View {
                     .padding(.vertical, 6)
                 }
             }
+            ThemeSection(text: "Auto-stop")
+            ThemeCard {
+                Text("Stop mirror, camera, phone control, and the trackpad when they are not used.")
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.secondary)
+                ThemeChoices(
+                    options: [("5 min", "5"), ("10 min", "10"), ("30 min", "30"), ("Never", "0")],
+                    value: Binding(get: { model.autoChoice }, set: { model.setAutoChoice($0) }),
+                    access: "Auto-stop"
+                )
+            }
             ThemeSection(text: "Lock the Mac when you leave")
             LockPane()
             ThemeSection(text: "Phone trackpad")
+            TrackpadAskBanner()
             ThemeCard {
                 FlagToggle(
                     title: "Let the phone move the pointer and type",

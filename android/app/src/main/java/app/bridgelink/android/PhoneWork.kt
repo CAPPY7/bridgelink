@@ -57,13 +57,22 @@ class PhoneWork(private val activity: MainActivity) {
             }
         }
         model.restricted = restrictedBlocked()
+        searchHistory()
     }
 
     fun openLink(intent: Intent?) {
+        openPage(intent)
         val data = intent?.data ?: return
         if (data.scheme != "bridgelink") return
         model.pair = data.toString()
         stagePair()
+    }
+
+    fun openPage(intent: Intent?) {
+        if (intent?.getStringExtra("page") != "received") return
+        model.page = app.bridgelink.android.ui.Page.History
+        model.historyQuery = "file"
+        searchHistory()
     }
 
     fun connect() {
@@ -390,13 +399,14 @@ class PhoneWork(private val activity: MainActivity) {
             number = model.port.trim().toInt()
         } catch (_: NumberFormatException) {
         }
-        val text = Features.diagnostics(
+        val text = app.bridgelink.android.protocol.DiagFile.compose(
             model.version,
             "Android " + Build.VERSION.RELEASE,
             model.status.startsWith("Paired"),
             model.host.trim().isNotEmpty(),
             number,
             model.status,
+            app.bridgelink.android.protocol.LinkLog.text(),
         )
         try {
             val dir = File(activity.getExternalFilesDir(null), "diagnostics")
@@ -606,7 +616,20 @@ class PhoneWork(private val activity: MainActivity) {
 
     fun searchHistory() {
         HistoryDatabase.search(activity, model.historyQuery, 0) { rows ->
-            activity.runOnUiThread { model.history = rows.map { toRow(it) } }
+            val received = rows.filter { app.bridgelink.android.protocol.ReceivedFiles.fromMac(it.kind, it.direction) }
+                .take(5)
+                .map {
+                    app.bridgelink.android.ui.ReceivedRow(
+                        it.id,
+                        if (it.title.isNullOrEmpty()) "File" else it.title,
+                        it.size,
+                        it.at,
+                    )
+                }
+            activity.runOnUiThread {
+                model.history = rows.map { toRow(it) }
+                if (model.historyQuery.isEmpty() || model.historyQuery == "file") model.received = received
+            }
         }
     }
 
@@ -641,6 +664,21 @@ class PhoneWork(private val activity: MainActivity) {
                 }
                 ContextCompat.startForegroundService(activity, intent)
                 model.status = "Sending that again."
+            }
+        }
+    }
+
+    fun shareHistory(id: Long) {
+        HistoryLookup.load(activity, id) { row, usable ->
+            activity.runOnUiThread {
+                if (row == null || !usable) {
+                    model.status = "Could not share that file. It may have been deleted."
+                    return@runOnUiThread
+                }
+                val body = row.body ?: ""
+                if (!app.bridgelink.android.protocol.HistoryOpen.open(activity, body)) {
+                    model.status = "Could not share that file. It may have been deleted."
+                }
             }
         }
     }

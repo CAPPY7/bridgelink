@@ -7,10 +7,12 @@ import Security
 extension LinkModel {
     func startMirror() {
         let picture = StageSix.quality(six.quality)
+        six.mirrorOn = true
         six.picW = picture.width
         six.picH = picture.height
-        six.mirrorOn = true
-        six.mirrorStatus = "Asking the phone to share its screen."
+        mirrorLive.mirrorOn(nowMs: clockMs())
+        six.mirrorStatus = mirrorLive.line
+        armMirrorWatch()
         send(type: "mirror_start", payload: ["quality": StageSix.qualityName(six.quality)], on: live)
         six.pump.onNeedKey = { [weak self] in
             Task { @MainActor in
@@ -22,7 +24,8 @@ extension LinkModel {
     func stopMirror() {
         guard StageSix.stopWhenClosed(false) else { return }
         six.mirrorOn = false
-        six.mirrorStatus = "Mirror is off."
+        mirrorLive.stoppedSharing()
+        six.mirrorStatus = mirrorLive.line
         send(type: "mirror_stop", payload: [:], on: live)
     }
 
@@ -78,20 +81,22 @@ extension LinkModel {
         switch envelope.type {
         case "mirror_stop":
             six.mirrorOn = false
-            six.mirrorStatus = "The phone stopped sharing."
+            mirrorLive.stoppedSharing()
+            six.mirrorStatus = mirrorLive.line
             return true
         case "mirror_on":
             let w = Int(envelope.text("w")) ?? six.picW
             let h = Int(envelope.text("h")) ?? six.picH
             if w > 0 { six.picW = w }
             if h > 0 { six.picH = h }
-            let fps = envelope.text("fps")
             six.mirrorOn = true
-            six.mirrorStatus = fps.isEmpty ? "Picture is live" : "Picture is live (\(fps) fps)"
+            if !mirrorLive.sawFrame { mirrorLive.mirrorOn(nowMs: clockMs()) }
+            six.mirrorStatus = mirrorLive.line
+            armMirrorWatch()
             return true
         case "mirror_error":
-            let body = envelope.text("body")
-            six.mirrorStatus = body.isEmpty ? "The phone could not share its screen." : body
+            mirrorLive.failedDecode()
+            six.mirrorStatus = mirrorLive.line
             return true
         case "cam_stop":
             six.camOn = false

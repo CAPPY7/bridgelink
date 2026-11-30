@@ -19,13 +19,21 @@ private final class FrameHold: @unchecked Sendable {
 extension LinkModel {
     func start() {
         listenAttempt = 0
+        retryFailures = 0
         lastListenError = nil
+        six.onDecoded = { [weak self] in
+            guard let self else { return }
+            self.mirrorLive.frame(nowMs: self.clockMs())
+            self.six.mirrorStatus = self.mirrorLive.line
+            self.auto.noteUse("Mirror", nowMs: self.clockMs())
+        }
         if UserDefaults.standard.object(forKey: "listenPort") != nil {
             let saved = UserDefaults.standard.integer(forKey: "listenPort")
             listenPort = ListenPlan.port(saved: saved, attempt: 0, lastError: nil)
         }
         openListener()
         MacWake.install(self)
+        armAutoClock()
     }
 
     func openListener() {
@@ -57,8 +65,10 @@ extension LinkModel {
                     guard let self, self.listenerGen == gen else { return }
                     switch state {
                     case .ready:
+                        let step = ListenRetry.ready()
                         self.listenPort = listener.port?.rawValue ?? portNumber
-                        self.listenAttempt = 0
+                        self.listenAttempt = step.portAttempt
+                        self.retryFailures = step.failures
                         self.lastListenError = nil
                         self.listenerReady = true
                         UserDefaults.standard.set(Int(self.listenPort), forKey: "listenPort")
@@ -66,11 +76,13 @@ extension LinkModel {
                         if case .paired = self.phase {} else { self.phase = .listening }
                     case .failed(let error):
                         let code = Self.errnoCode(error)
-                        self.lastListenError = code
+                        let step = ListenRetry.failed(portAttempt: self.listenAttempt, failures: self.retryFailures, errno: code)
+                        self.listenAttempt = step.portAttempt
+                        self.retryFailures = step.failures
+                        self.lastListenError = step.lastError
                         self.listenerReady = false
-                        if code == ListenPlan.addressInUse { self.listenAttempt += 1 }
                         DiagRing.add("listener failed port=\(portNumber) errno=\(code)")
-                        let delay = ListenPlan.retryDelay(attempt: max(1, self.listenAttempt))
+                        let delay = step.delay
                         self.queue.asyncAfter(deadline: .now() + delay) {
                             Task { @MainActor in
                                 guard self.listenerGen == gen else { return }
@@ -80,8 +92,12 @@ extension LinkModel {
                     case .waiting(let error):
                         self.listenerReady = false
                         let code = Self.errnoCode(error)
+                        let step = ListenRetry.failed(portAttempt: self.listenAttempt, failures: self.retryFailures, errno: code)
+                        self.listenAttempt = step.portAttempt
+                        self.retryFailures = step.failures
+                        self.lastListenError = step.lastError
                         DiagRing.add("listener waiting port=\(portNumber) errno=\(code)")
-                        let delay = ListenPlan.retryDelay(attempt: max(1, self.listenAttempt))
+                        let delay = step.delay
                         self.queue.asyncAfter(deadline: .now() + delay) {
                             Task { @MainActor in
                                 guard self.listenerGen == gen else { return }
@@ -108,6 +124,7 @@ extension LinkModel {
                 guard let self else { return }
                 self.refreshAddresses()
                 if path.status == .satisfied && !self.listenerReady {
+                    self.retryFailures = 0
                     self.openListener()
                 }
             }
