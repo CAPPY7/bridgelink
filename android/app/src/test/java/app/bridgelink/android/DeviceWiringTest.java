@@ -103,7 +103,7 @@ public class DeviceWiringTest {
     public void toggleTrackpadSendsAskNotOn() {
         MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
         activity.getModel().setTrackpadOn(false);
-        activity.five.toggleTrackpad();
+        activity.getFive().toggleTrackpad();
         Intent started = Shadows.shadowOf(activity).getNextStartedService();
         if (started == null) {
             started = Shadows.shadowOf((Application) activity.getApplicationContext()).getNextStartedService();

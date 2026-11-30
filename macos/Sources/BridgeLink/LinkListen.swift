@@ -70,7 +70,7 @@ extension LinkModel {
                         self.listenerReady = false
                         if code == ListenPlan.addressInUse { self.listenAttempt += 1 }
                         DiagRing.add("listener failed port=\(portNumber) errno=\(code)")
-                        let delay = ListenPlan.retryDelay(max(1, self.listenAttempt))
+                        let delay = ListenPlan.retryDelay(attempt: max(1, self.listenAttempt))
                         self.queue.asyncAfter(deadline: .now() + delay) {
                             Task { @MainActor in
                                 guard self.listenerGen == gen else { return }
@@ -81,7 +81,7 @@ extension LinkModel {
                         self.listenerReady = false
                         let code = Self.errnoCode(error)
                         DiagRing.add("listener waiting port=\(portNumber) errno=\(code)")
-                        let delay = ListenPlan.retryDelay(max(1, self.listenAttempt))
+                        let delay = ListenPlan.retryDelay(attempt: max(1, self.listenAttempt))
                         self.queue.asyncAfter(deadline: .now() + delay) {
                             Task { @MainActor in
                                 guard self.listenerGen == gen else { return }
