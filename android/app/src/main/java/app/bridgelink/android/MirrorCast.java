@@ -18,6 +18,7 @@ import android.view.WindowManager;
 import java.nio.ByteBuffer;
 import java.util.List;
 
+import app.bridgelink.android.protocol.Envelope;
 import app.bridgelink.android.protocol.Frame;
 import app.bridgelink.android.protocol.StageSix;
 
@@ -405,7 +406,7 @@ public final class MirrorCast {
             if (w > 0) payload.addProperty("w", Integer.toString(w));
             if (h > 0) payload.addProperty("h", Integer.toString(h));
             if (fps > 0) payload.addProperty("fps", Integer.toString(fps));
-            live.writeEnvelope(app.bridgelink.android.protocol.Envelope.make(type, "android", payload));
+            live.writeEnvelope(Envelope.make(type, "android", payload));
         } catch (Exception ignored) {
         }
     }

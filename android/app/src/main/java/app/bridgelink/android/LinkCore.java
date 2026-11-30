@@ -71,6 +71,7 @@ class LinkCore extends Service {
     public static final String EXTRA_KIND = "kind";
     public static final String EXTRA_BODY = "body";
     public static final String EXTRA_STATUS = "status";
+    public static final String EXTRA_LINE = "line";
     public static final String EXTRA_LINKED = "linked";
     public static final String EXTRA_PHASE = "phase";
 
