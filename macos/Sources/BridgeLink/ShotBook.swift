@@ -174,9 +174,11 @@ enum ShotBook {
         let renderer = ImageRenderer(content: view)
         renderer.scale = 2
         renderer.proposedSize = ProposedViewSize(width: width, height: height)
-        guard let cg = renderer.cgImage,
-              let rep = NSBitmapImageRep(cgImage: cg),
-              let png = rep.representation(using: .png, properties: [:]),
+        guard let cg = renderer.cgImage else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        let rep = NSBitmapImageRep(cgImage: cg)
+        guard let png = rep.representation(using: .png, properties: [:]),
               !png.isEmpty else {
             throw CocoaError(.fileWriteUnknown)
         }

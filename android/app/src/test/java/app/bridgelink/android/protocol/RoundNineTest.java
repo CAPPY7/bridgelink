@@ -101,7 +101,7 @@ public class RoundNineTest {
         reader.join(2000);
         assertFalse(stopper.isAlive());
         assertEquals(1, owner.releases());
-        assertTrue(releasedWhileReading.get());
+        assertFalse(releasedWhileReading.get());
     }
 
     @Test

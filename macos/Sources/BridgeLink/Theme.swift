@@ -180,6 +180,24 @@ struct ThemeButton: View {
     var access: String? = nil
     let action: () -> Void
 
+    init(
+        _ title: String,
+        kind: Kind = .secondary,
+        height: CGFloat = 40,
+        expands: Bool = false,
+        dimmed: Bool = false,
+        access: String? = nil,
+        action: @escaping () -> Void
+    ) {
+        self.title = title
+        self.kind = kind
+        self.height = height
+        self.expands = expands
+        self.dimmed = dimmed
+        self.access = access
+        self.action = action
+    }
+
     var body: some View {
         Button(action: action) {
             Text(title)
