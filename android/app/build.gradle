@@ -64,6 +64,13 @@ android {
     testOptions {
         unitTests.returnDefaultValues = true
         unitTests.includeAndroidResources = true
+        unitTests.all {
+            it.testLogging {
+                exceptionFormat = "full"
+                showCauses = true
+                showStackTraces = true
+            }
+        }
     }
 
     sourceSets {
