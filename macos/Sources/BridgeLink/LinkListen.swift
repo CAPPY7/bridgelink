@@ -160,25 +160,29 @@ extension LinkModel {
 
     func armSilenceClock() {
         let clock = DispatchSource.makeTimerSource(queue: queue)
-        clock.schedule(deadline: .now() + 15, repeating: 15)
+        clock.schedule(deadline: .now() + 20, repeating: 20)
         clock.setEventHandler { [weak self] in
             Task { @MainActor in
-                guard let self else { return }
-                guard case .paired = self.phase else { return }
-                if Date().timeIntervalSince(self.lastRx) > 45 {
-                    self.live?.cancel()
-                    self.live = nil
-                    self.liveDeviceId = ""
-                    MacInput.releaseHeld()
-                    self.phase = .listening
-                    self.note("The phone went quiet. Still listening.")
-                } else {
-                    self.sendMacBattery()
-                }
+                self?.heartbeatTick()
             }
         }
         silenceClock = clock
         clock.resume()
+    }
+
+    /// One pass of the periodic link tick. The timer calls this. Android's matching timer is 20 seconds.
+    func heartbeatTick() {
+        guard case .paired = phase else { return }
+        if Date().timeIntervalSince(lastRx) > 45 {
+            live?.cancel()
+            live = nil
+            liveDeviceId = ""
+            MacInput.releaseHeld()
+            phase = .listening
+            note("The phone went quiet. Still listening.")
+        } else {
+            sendMacBattery()
+        }
     }
 
     func accept(_ connection: NWConnection) {

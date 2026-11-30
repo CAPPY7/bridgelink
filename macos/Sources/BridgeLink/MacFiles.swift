@@ -49,7 +49,7 @@ final class MacFiles {
         queue.async { self.cancelNow(id) }
     }
 
-    func send(url: URL, emit: @escaping (String, [String: String], @escaping () -> Void) -> Void, wait: @escaping (String, Int) -> Int, progress: @escaping (String) -> Void, cancelled: @escaping () -> Bool, done: @escaping (String) -> Void) {
+    func send(url: URL, emit: @escaping (String, [String: String], @escaping () -> Void) -> Void, wait: @escaping (String, Int) -> Int, progress: @escaping (TransferPace) -> Void, cancelled: @escaping () -> Bool, done: @escaping (String) -> Void) {
         sendQueue.async {
             var cleanup: URL?
             let source: URL
@@ -74,6 +74,7 @@ final class MacFiles {
                 let start = remote >= 0 && remote <= size ? remote : 0
                 let handle = try FileHandle(forReadingFrom: source)
                 defer { try? handle.close() }
+                let started = Int64(Date().timeIntervalSince1970 * 1000)
                 var hasher = SHA256()
                 var offset = 0
                 var lastPercent = -1
@@ -103,8 +104,14 @@ final class MacFiles {
                     let percent = StageRules.progressPercent(written: Int64(offset), size: Int64(size))
                     if percent == 100 || percent >= lastPercent + 10 {
                         lastPercent = percent
-                        let line = "Sending \(name) — \(percent)%"
-                        DispatchQueue.main.async { progress(line) }
+                        let pace = TransferPace.advance(
+                            name: name,
+                            sent: Int64(offset),
+                            total: Int64(size),
+                            startedMs: started,
+                            nowMs: Int64(Date().timeIntervalSince1970 * 1000)
+                        )
+                        DispatchQueue.main.async { progress(pace) }
                     }
                 }
                 if offset != size {

@@ -24,6 +24,7 @@ public class LinkService extends LinkCore {
     public static final String EXTRA_LINE = LinkCore.EXTRA_LINE;
     public static final String EXTRA_LINKED = LinkCore.EXTRA_LINKED;
     public static final String EXTRA_PHASE = LinkCore.EXTRA_PHASE;
+    public static final String EXTRA_TRANSFER = LinkCore.EXTRA_TRANSFER;
 
     public static boolean linked() {
         return LinkCore.linked();

@@ -615,6 +615,7 @@ class PhoneWork(private val activity: MainActivity) {
     }
 
     fun searchHistory() {
+        model.beginLoad("received")
         HistoryDatabase.search(activity, model.historyQuery, 0) { rows ->
             val received = rows.filter { app.bridgelink.android.protocol.ReceivedFiles.fromMac(it.kind, it.direction) }
                 .take(5)
@@ -629,6 +630,7 @@ class PhoneWork(private val activity: MainActivity) {
             activity.runOnUiThread {
                 model.history = rows.map { toRow(it) }
                 if (model.historyQuery.isEmpty() || model.historyQuery == "file") model.received = received
+                model.ready("received")
             }
         }
     }

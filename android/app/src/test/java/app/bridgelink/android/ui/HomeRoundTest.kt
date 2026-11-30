@@ -42,6 +42,31 @@ class HomeRoundTest {
         compose.setContent { HomePage(model, QuietActions) }
         compose.onNodeWithText("Reconnecting…").assertIsDisplayed()
     }
+
+    @Test
+    fun receivedMessagesAndFilesShowLoadingAndError() {
+        val loading = PhoneModel()
+        loading.loading = "received"
+        compose.setContent { HomePage(loading, QuietActions) }
+        compose.onNodeWithText(app.bridgelink.android.protocol.PageCopy.LOADING).assertIsDisplayed()
+
+        val failed = PhoneModel()
+        failed.failed = "messages"
+        compose.setContent { MessagesPage(failed, QuietActions) }
+        compose.onNodeWithText(app.bridgelink.android.protocol.PageCopy.FAILED).assertIsDisplayed()
+        compose.onNodeWithText("Try again").assertIsDisplayed()
+
+        val files = PhoneModel()
+        files.failed = "files"
+        files.transferDetail = app.bridgelink.android.protocol.TransferMath.detail(
+            23,
+            app.bridgelink.android.protocol.TransferMath.speed(2_300_000L, 1000L),
+            app.bridgelink.android.protocol.TransferMath.left(2_300_000L, 10_000_000L, 1000L),
+        )
+        compose.setContent { FilesPage(files, QuietActions) }
+        compose.onNodeWithText("23% · 2.3 MB/s · 3 s left").assertIsDisplayed()
+        compose.onNodeWithText(app.bridgelink.android.protocol.PageCopy.FAILED).assertIsDisplayed()
+    }
 }
 
 private object QuietActions : PhoneActions {

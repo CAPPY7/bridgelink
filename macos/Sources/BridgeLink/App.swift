@@ -25,104 +25,39 @@ enum Phase: Equatable {
 
 @MainActor
 final class LinkModel: ObservableObject {
-    @Published var pin: String
-    @Published var pinLeft = 120
-    @Published var matchCode = ""
-    @Published var phase: Phase = .idle {
-        didSet { refreshFolderWatchFromPhase() }
-    }
-    @Published var addresses = ""
-    @Published var addressChoices: [String] = []
-    @Published var chosenAddress = ""
-    @Published var listenPort: UInt16 = 8787
-    @Published var pairedSummary = ""
-    @Published var fingerprint = ""
-    @Published var draft = ""
-    @Published var lines: [String] = ["Waiting for the phone."]
-    @Published var launchAtLogin = SMAppService.mainApp.status == .enabled
-    @Published var clipboardMode = UserDefaults.standard.string(forKey: "clipboardMode") ?? "off"
-    @Published var clipHistoryOn = UserDefaults.standard.object(forKey: "clipHistoryOn") == nil
-        ? false
-        : UserDefaults.standard.bool(forKey: "clipHistoryOn")
-    @Published var pendingClipboard = ""
-    @Published var pendingLink = ""
-    @Published var linkDraft = ""
-    @Published var phoneBattery = ""
-    @Published var phoneSignal = "Signal —"
-    @Published var latestNote = ""
-    @Published var phonePause = false
-    @Published var callsOn = Features.enabled(UserDefaults.standard.string(forKey: "flags") ?? "", "calls", fallback: false)
-    @Published var photosOn = Features.enabled(UserDefaults.standard.string(forKey: "flags") ?? "", "photos", fallback: false)
-    @Published var menuBattery = UserDefaults.standard.bool(forKey: "menuBattery")
-    @Published var phonePhotos: [PhonePhoto] = []
-    @Published var photoMore = false
-    @Published var photoPicked: Set<String> = []
+    let session = LinkSessionStore()
+    let notes = NoteStore()
+    let notify = NotifyStore()
+    let media = MediaStore()
+    let clipsArea = ClipStore()
+    let photos = PhotoArea()
+    let track = TrackStore()
+    let fileArea = FileArea()
+    let settings = SettingsArea()
+    let sms = SmsArea()
+    let loads = LoadBoard()
     var onStatus: (() -> Void)?
-    @Published var macBattery = "—"
     var openWindow: (() -> Void)?
     var openSetup: (() -> Void)?
     var closeSetup: (() -> Void)?
     var macLevel = -1
     var macCharging = false
     var sawMacBattery = false
-    @Published var mirrorOn = Features.enabled(UserDefaults.standard.string(forKey: "flags") ?? "", "notify", fallback: false)
-    @Published var showNotificationText = UserDefaults.standard.bool(forKey: "showNotificationText")
-    @Published var linksAlways = UserDefaults.standard.bool(forKey: "linksAlways")
-    @Published var dndSync = UserDefaults.standard.bool(forKey: "dndSync")
-    @Published var phoneQuiet = false
-    @Published var lastNotifyKey = ""
-    @Published var canReply = false
-    @Published var replyDraft = ""
-    @Published var renameDraft = ""
-    @Published var nowPlaying = "Nothing is playing"
-    @Published var nowArt = ""
     var mediaWatch = false
     var mediaBusy = false
-    @Published var clips: [StageFour.Clip] = []
-    @Published var clipQuery = ""
-    @Published var lockOn = UserDefaults.standard.bool(forKey: "lockOn")
-    @Published var atDesk = UserDefaults.standard.bool(forKey: "atDesk")
-    @Published var lockFar = savedLockInt("lockFar", 70)
-    @Published var lockDelay = savedLockInt("lockDelay", 30)
-    @Published var volumeText = "40"
     let texts = InboxBoard()
-    @Published var smsTo = ""
-    @Published var smsBody = ""
-    @Published var smsSim = 0
-    @Published var simCount = 1
-    @Published var folderOn = false {
-        didSet {
-            folderFlags.update(on: folderOn, paused: folderPaused)
-            refreshFolderWatch()
-        }
-    }
-    @Published var folderPaused = false {
-        didSet {
-            folderFlags.update(on: folderOn, paused: folderPaused)
-            refreshFolderWatch()
-        }
-    }
     let folderFlags = FolderFlags()
     var folderStream: FSEventStreamRef?
     var folderWatchBox: FolderWatchBox?
     let folderSendQueue = DispatchQueue(label: "app.bridgelink.mac.folder-send", qos: .utility)
     let largeWindow = SendWindow()
     var folderDebounce: DispatchWorkItem?
-    @Published var folderPath = ""
     let six = SixHold()
-    @Published var trackpadOn = false
-    @Published var trackpadAsk = false
-    @Published var trackpadPaused = false
-    @Published var accessTrusted = false
     var pointerExplained = false
     let mirrorLive = MirrorLive()
     let photoGrid = PhotoGridModel()
     let auto = AutoScheduler()
     let thumbs = PhotoThumbCache()
-    @Published var autoChoice = UserDefaults.standard.string(forKey: "autoStopMin") ?? "10"
-    @Published var autoBanner = ""
-    @Published var searchFocus = false
-    @Published var transfer = TransferPace()
     var retryFailures = 0
     var lastSearchMs: Int64 = 0
     var autoClock: DispatchSourceTimer?
@@ -134,7 +69,6 @@ final class LinkModel: ObservableObject {
     var leaveTimer: Timer?
     var lastMacNow = ""
     let fileCancel = CancelFlag()
-    @Published var fileSending = false
     private var fileSends = 0
     var phoneLowAlerted = false
     var phoneFullAlerted = false
@@ -167,7 +101,6 @@ final class LinkModel: ObservableObject {
     var liveID = UUID()
     let queue = DispatchQueue(label: "app.bridgelink.mac")
     var book = DeviceBook()
-    @Published var phoneList: [PairedDevice] = []
     var pendingGate = PendingGate()
     var pendingCount = 0
     var liveDeviceId = ""
@@ -186,8 +119,14 @@ final class LinkModel: ObservableObject {
     init() {
         folderSink = FolderSink(flags: folderFlags)
         let token = PairingGate.newToken()
-        pin = token
         gate = PairingGate(token: token, now: Int64(Date().timeIntervalSince1970 * 1000))
+        session.onPhase = { [weak self] in self?.refreshFolderWatchFromPhase() }
+        fileArea.onFolder = { [weak self] in
+            guard let self else { return }
+            self.folderFlags.update(on: self.fileArea.folderOn, paused: self.fileArea.folderPaused)
+            self.refreshFolderWatch()
+        }
+        pin = token
         loadBook()
         let saved = HistoryFile.load(from: historyURL())
         if !saved.isEmpty { lines = saved }
@@ -380,6 +319,7 @@ final class LinkModel: ObservableObject {
         fileCancel.on = false
         fileSends += 1
         fileSending = true
+        loads.begin("files")
         let flag = fileCancel
         files.send(url: url, emit: { [weak self] type, payload, finished in
             Task { @MainActor in
@@ -400,11 +340,11 @@ final class LinkModel: ObservableObject {
             }
             gate.wait()
             return value
-        }, progress: { [weak self] line in
+        }, progress: { [weak self] pace in
             Task { @MainActor in
                 guard let self else { return }
-                self.note(line)
-                if let pace = TransferPace.from(line: line) { self.transfer = pace }
+                self.note(pace.label)
+                self.transfer = pace
             }
         }, cancelled: {
             flag.on
@@ -413,6 +353,11 @@ final class LinkModel: ObservableObject {
                 guard let self else { return }
                 self.fileSends = max(0, self.fileSends - 1)
                 self.fileSending = self.fileSends > 0
+                if line.localizedCaseInsensitiveContains("could not") || line.localizedCaseInsensitiveContains("fail") {
+                    self.loads.fail("files")
+                } else {
+                    self.loads.ready("files")
+                }
                 self.note(line)
             }
         })

@@ -60,6 +60,15 @@ jobs:
           "$RUNNER_TEMP/pillow/bin/pip" install pillow
           "$RUNNER_TEMP/pillow/bin/python" scripts/test-design-compare.py
           "$RUNNER_TEMP/pillow/bin/python" scripts/design-compare.py
+      - name: Upload perf results
+        if: always()
+        run: cp /tmp/bridgelink-perf.txt "$GITHUB_WORKSPACE/perf-mac.txt" || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: perf-results
+          path: perf-mac.txt
+          if-no-files-found: warn
       - name: Upload Mac screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -124,10 +133,16 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-save -camera-back none
           script: bash android/emulator-ci.sh
+      - name: Show Android perf lines
+        if: always()
+        run: |
+          if [ -f perf-android.txt ]; then cat perf-android.txt; else echo "no perf-android.txt"; fi
       - name: Upload Android screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: android-screenshots
-          path: docs/screenshots/android-*.png
+          path: |
+            docs/screenshots/android-*.png
+            perf-android.txt
           if-no-files-found: ignore

@@ -22,15 +22,18 @@ private struct MessagesList: View {
                 .font(Theme.listen)
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            LoadStatus(sentence: model.loads.sentence("messages"), failed: model.loads.failed("messages")) {
+                model.askSms()
+            }
             ThemeCard {
                 Text("New text").font(Theme.cardTitle).foregroundStyle(Theme.text)
-                ThemeField(placeholder: "Phone number", text: $model.smsTo)
-                ThemeField(placeholder: "Message", text: $model.smsBody, axis: .vertical)
+                ThemeField(placeholder: "Phone number", text: Binding(get: { model.smsTo }, set: { model.smsTo = $0 }))
+                ThemeField(placeholder: "Message", text: Binding(get: { model.smsBody }, set: { model.smsBody = $0 }), axis: .vertical)
                 HStack(spacing: 12) {
                     ThemeButton("Send text", kind: .accent, expands: false) { model.sendSms() }
                     Spacer(minLength: 8)
                     if model.simCount > 1 {
-                        Picker("SIM", selection: $model.smsSim) {
+                        Picker("SIM", selection: Binding(get: { model.smsSim }, set: { model.smsSim = $0 })) {
                             Text("SIM 1").tag(0)
                             Text("SIM 2").tag(1)
                         }

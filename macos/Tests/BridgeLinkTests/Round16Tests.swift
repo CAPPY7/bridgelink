@@ -77,11 +77,18 @@ final class Round16Tests: XCTestCase {
         XCTAssertTrue(TrackpadAsk.shows(model.trackpadAsk))
     }
 
-    func testPhotoThumbIsNotDecodedTwice() {
+    func testPhotoThumbIsNotDecodedTwice() throws {
         let cache = PhotoThumbCache()
-        let data = Data([0x89, 0x50, 0x4E, 0x47])
-        _ = cache.image(id: "a", data: data)
-        _ = cache.image(id: "a", data: data)
+        let url = Bundle.module.url(forResource: "tile", withExtension: "png", subdirectory: "Fixtures")
+            ?? Bundle.module.url(forResource: "tile", withExtension: "png")
+        let data = try Data(contentsOf: try XCTUnwrap(url))
+        XCTAssertGreaterThan(data.count, 8)
+        let first = cache.image(id: "a", data: data)
+        let second = cache.image(id: "a", data: data)
+        let image = try XCTUnwrap(first)
+        XCTAssertTrue(image === second)
+        XCTAssertGreaterThan(image.size.width, 0)
+        XCTAssertEqual(cache.decodeCount, 1)
         XCTAssertEqual(cache.stats.decodes, 1)
     }
 

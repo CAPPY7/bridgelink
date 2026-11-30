@@ -42,6 +42,10 @@ public final class FileBridge {
         default void progress(String name, int percent) {
         }
 
+        default void progress(String name, int percent, long sent, long total, long startedMs) {
+            progress(name, percent);
+        }
+
         /** The one path or URI this file is being read from. */
         default void sending(String source) {
         }
@@ -234,6 +238,7 @@ public final class FileBridge {
                 offset += count;
             }
             int lastPercent = -1;
+            long startedMs = System.currentTimeMillis();
             int count;
             while ((count = in.read(buffer)) >= 0) {
                 if (out.cancelled()) {
@@ -254,7 +259,7 @@ public final class FileBridge {
                 int percent = StageRules.progressPercent(offset, opened.size);
                 if (percent == 100 || percent >= lastPercent + 10) {
                     lastPercent = percent;
-                    out.progress(opened.name, percent);
+                    out.progress(opened.name, percent, offset, opened.size, startedMs);
                 }
             }
             if (offset != opened.size) throw new PlainFailure("The file changed while it was sending.");

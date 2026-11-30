@@ -13,6 +13,9 @@ struct PhotosPane: View {
             Text("Recent photos from the phone, newest first. Thirty at a time. Nothing is listed while phone photos are off.")
                 .font(Theme.caption)
                 .foregroundStyle(Theme.secondary)
+            LoadStatus(sentence: model.loads.sentence("photos"), failed: model.loads.failed("photos")) {
+                model.askPhotos(0)
+            }
             if !model.photosOn {
                 ThemeCard {
                     Text("Turn on phone photos in Settings.")

@@ -1,17 +1,39 @@
 import Foundation
 
-/// File send progress. The send loop turns its status line into this.
+/// File send progress. MacFiles.send and the phone's send loop build this.
 public struct TransferPace: Equatable {
     public var percent: Int
     public var label: String
     public var failed: Bool
     public var done: Bool
+    public var speed: String
+    public var left: String
+    public var sizeLine: String
 
-    public init(percent: Int = 0, label: String = "", failed: Bool = false, done: Bool = false) {
+    public init(
+        percent: Int = 0,
+        label: String = "",
+        failed: Bool = false,
+        done: Bool = false,
+        speed: String = "",
+        left: String = "",
+        sizeLine: String = ""
+    ) {
         self.percent = percent
         self.label = label
         self.failed = failed
         self.done = done
+        self.speed = speed
+        self.left = left
+        self.sizeLine = sizeLine
+    }
+
+    /// Percent, speed, and time left on one line. The send card shows this next to Cancel.
+    public var detail: String {
+        var parts = ["\(percent)%"]
+        if !speed.isEmpty { parts.append(speed) }
+        if !left.isEmpty { parts.append(left) }
+        return parts.joined(separator: " · ")
     }
 
     public static func from(line: String) -> TransferPace? {
@@ -20,5 +42,63 @@ public struct TransferPace: Equatable {
         let percent = min(100, Int(digits) ?? 0)
         let failed = line.localizedCaseInsensitiveContains("fail") || line.localizedCaseInsensitiveContains("could not")
         return TransferPace(percent: percent, label: line, failed: failed, done: percent >= 100 && !failed)
+    }
+
+    /// Byte counts from the real send loop. `startedMs` and `nowMs` are the caller's clock.
+    public static func advance(name: String, sent: Int64, total: Int64, startedMs: Int64, nowMs: Int64, failed: Bool = false) -> TransferPace {
+        let percent: Int
+        if total <= 0 {
+            percent = 0
+        } else {
+            percent = Int(min(100, (sent * 100) / total))
+        }
+        let elapsed = max(0, nowMs - startedMs)
+        let speed = speedText(sent: sent, elapsedMs: elapsed)
+        let left = leftText(sent: sent, total: total, elapsedMs: elapsed)
+        let done = percent >= 100 && !failed
+        return TransferPace(
+            percent: percent,
+            label: "Sending \(name) — \(percent)%",
+            failed: failed,
+            done: done,
+            speed: speed,
+            left: left,
+            sizeLine: sizeText(sent: sent, total: total)
+        )
+    }
+
+    public static func speedText(sent: Int64, elapsedMs: Int64) -> String {
+        if elapsedMs <= 0 || sent < 0 { return "" }
+        let perSec = Double(sent) / (Double(elapsedMs) / 1000.0)
+        if perSec >= 1_000_000 {
+            return String(format: "%.1f MB/s", perSec / 1_000_000.0)
+        }
+        if perSec >= 1_000 {
+            return String(format: "%.0f KB/s", perSec / 1_000.0)
+        }
+        return String(format: "%.0f B/s", perSec)
+    }
+
+    public static func leftText(sent: Int64, total: Int64, elapsedMs: Int64) -> String {
+        if total <= 0 || elapsedMs <= 0 { return "" }
+        if sent >= total { return "0 s left" }
+        if sent <= 0 { return "" }
+        let rate = Double(sent) / (Double(elapsedMs) / 1000.0)
+        if rate <= 0 { return "" }
+        let seconds = Int((Double(total - sent) / rate).rounded())
+        if seconds >= 90 { return "\(max(1, seconds / 60)) min left" }
+        return "\(max(1, seconds)) s left"
+    }
+
+    public static func sizeText(sent: Int64, total: Int64) -> String {
+        if total <= 0 { return "" }
+        return "\(bytes(sent)) of \(bytes(total))"
+    }
+
+    private static func bytes(_ value: Int64) -> String {
+        let n = Double(max(0, value))
+        if n >= 1_000_000 { return String(format: "%.1f MB", n / 1_000_000.0) }
+        if n >= 1_000 { return String(format: "%.0f KB", n / 1_000.0) }
+        return "\(Int(n)) B"
     }
 }

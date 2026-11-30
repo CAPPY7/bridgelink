@@ -56,13 +56,16 @@ extension LinkModel {
 
     func askPhotos(_ offset: Int) {
         guard photosOn else {
+            loads.fail("photos")
             note("Turn on phone photos in Settings, then open this page again.")
             return
         }
         guard case .paired = phase else {
+            loads.fail("photos")
             note("Pair the phone, then try the photos again.")
             return
         }
+        loads.begin("photos")
         if offset == 0 { phonePhotos = [] }
         send(type: "photo_list", payload: ["offset": String(max(0, offset))], on: live)
     }
@@ -80,6 +83,7 @@ extension LinkModel {
     }
 
     func applyPhotoPage(_ offset: String, _ ids: String, _ more: Bool) {
+        loads.ready("photos")
         photoMore = more
         if offset == "0" { phonePhotos = [] }
         for id in ids.split(separator: ",") {

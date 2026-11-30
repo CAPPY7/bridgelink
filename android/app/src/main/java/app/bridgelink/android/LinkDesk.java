@@ -140,7 +140,7 @@ final class LinkDesk {
             }
 
             @Override
-            public void progress(String name, int percent) {
+            public void progress(String name, int percent, long sent, long total, long startedMs) {
                 if (percent == 100) {
                     String kept = currentSource == null || currentSource.isEmpty() ? name : currentSource;
                     HistoryDatabase.record(core, "file", "out", name, kept, 0, "done");
@@ -148,7 +148,11 @@ final class LinkDesk {
                 long now = System.currentTimeMillis();
                 if (!app.bridgelink.android.protocol.ProgressPace.show(lastProgressAt, now, percent)) return;
                 lastProgressAt = now;
-                core.publish("Sending " + name + " — " + percent + "%", null);
+                long elapsed = startedMs > 0 ? Math.max(1, now - startedMs) : 1;
+                String speed = app.bridgelink.android.protocol.TransferMath.speed(sent, elapsed);
+                String left = app.bridgelink.android.protocol.TransferMath.left(sent, total, elapsed);
+                String detail = app.bridgelink.android.protocol.TransferMath.detail(percent, speed, left);
+                core.publish("Sending " + name + " — " + percent + "%", null, detail + "\n" + app.bridgelink.android.protocol.TransferMath.size(sent, total));
             }
 
             @Override

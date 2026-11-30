@@ -74,6 +74,7 @@ class LinkCore extends Service {
     public static final String EXTRA_LINE = "line";
     public static final String EXTRA_LINKED = "linked";
     public static final String EXTRA_PHASE = "phase";
+    public static final String EXTRA_TRANSFER = "transfer";
 
     static final String CHANNEL = "link";
     static final String FILES_CHANNEL = "files";
@@ -733,6 +734,10 @@ class LinkCore extends Service {
 
 
     void publish(String status, String line) {
+        publish(status, line, null);
+    }
+
+    void publish(String status, String line, String transfer) {
         String title = paired ? "Connected to the Mac" : "BridgeLink";
         if (status != null) {
             manager().notify(NOTE_ID, note(title, status));
@@ -743,6 +748,7 @@ class LinkCore extends Service {
         event.putExtra(EXTRA_PHASE, linkState.phase.name());
         if (status != null) event.putExtra(EXTRA_STATUS, status);
         if (line != null) event.putExtra(EXTRA_LINE, line);
+        if (transfer != null) event.putExtra(EXTRA_TRANSFER, transfer);
         sendBroadcast(event);
     }
 

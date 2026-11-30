@@ -119,8 +119,13 @@ class MainActivity : AppCompatActivity(), PhoneActions {
                 if (next.startsWith("Playing ") || next.startsWith("Paused ") || next == "Nothing is playing") {
                     model.nowPlaying = next
                 }
+                if (next.startsWith("Could not send") || next.startsWith("Could not store") || next.startsWith("That file")) {
+                    model.fail("files")
+                }
             }
             if (!line.isNullOrEmpty()) work.remember(line)
+            val transfer = intent?.getStringExtra(LinkService.EXTRA_TRANSFER)
+            if (transfer != null) model.transferDetail = transfer
             easy.refreshClips()
             five.refresh()
         }

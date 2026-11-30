@@ -25,6 +25,7 @@ class FiveWork(private val activity: MainActivity) {
         model.trackpadOn = Features.enabled(flags, "input", false)
         model.simCount = PhoneFive.simCount(activity)
         model.messages = readSms()
+        model.ready("messages")
     }
 
     fun enableSms() {
@@ -51,6 +52,12 @@ class FiveWork(private val activity: MainActivity) {
     }
 
     fun refreshSms() {
+        if (!model.linked) {
+            model.fail("messages")
+            model.status = "Connect a Mac before reading texts"
+            return
+        }
+        model.beginLoad("messages")
         send("sms_push", "")
     }
 

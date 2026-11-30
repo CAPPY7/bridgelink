@@ -250,6 +250,8 @@ struct ThemeField: View {
     @Binding var text: String
     var axis: Axis = .horizontal
     var onSubmit: (() -> Void)? = nil
+    var focus: Bool = false
+    @FocusState private var local: Bool
 
     var body: some View {
         // macOS draws a TextField prompt in its own dim system colour and ignores foregroundColor,
@@ -276,6 +278,10 @@ struct ThemeField: View {
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Theme.fieldBorder, lineWidth: 1))
             .accessibilityLabel(placeholder)
+            .focused($local)
+            .onChange(of: focus) { value in
+                if value { local = true }
+            }
             .onSubmit { onSubmit?() }
     }
 }
@@ -388,6 +394,6 @@ func clipWhen(_ at: Int64, now: Date = Date()) -> String {
 
 func bridgeVersionLine() -> String {
     let bundled = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-    if bundled.isEmpty { return "BridgeLink 1.1.6" }
+    if bundled.isEmpty { return "BridgeLink 1.1.7" }
     return "BridgeLink \(bundled)"
 }

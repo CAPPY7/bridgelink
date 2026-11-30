@@ -35,6 +35,23 @@ extension LinkModel {
         return base.appendingPathComponent("BridgeLink/history.json")
     }
 
+    /// Re-read the activity file. The notifications page calls this from Try again.
+    func reloadNotes() {
+        loads.begin("notifications")
+        let url = historyURL()
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            loads.fail("notifications")
+            return
+        }
+        let saved = HistoryFile.load(from: url)
+        if saved.isEmpty {
+            loads.fail("notifications")
+            return
+        }
+        lines = saved
+        loads.ready("notifications")
+    }
+
     func sendMacBattery() {
         refreshMacBatteryLabel()
         guard case .paired = phase, let sample = MacPower.sample() else { return }

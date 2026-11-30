@@ -374,3 +374,13 @@ Not tested on a real device. After each step write Pass or Fail.
 5. Turning the trackpad on from the phone shows Allow / Not now.
 6. Photos is a thumbnail grid.
 
+## 14. Version 1.1.7 device checks
+
+Not tested on a real device. After each step write Pass or Fail.
+
+1. Send a large file from the Mac. While it sends, the card shows a percent, a speed such as MB/s, a size, and time left, next to Cancel. The phone Files or Send page shows the same kind of line.
+2. Open Photos with the phone unpaired, or with phone photos off. The page says something went wrong and shows Try again.
+3. Open Messages with no phone paired. The page says something went wrong and shows Try again.
+4. Switch Home, Messages, Photos, and Settings. A page you are not looking at should not redraw the one you are on.
+5. On the phone, open Home and look at Received from the Mac. If the list is still loading it says Loading…. If it fails it says to try again.
+

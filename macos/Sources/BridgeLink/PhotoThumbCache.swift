@@ -5,6 +5,8 @@ import BridgeLinkCore
 final class PhotoThumbCache {
     private let images = NSCache<NSString, NSImage>()
     let stats = ThumbStore()
+    /// Times NSImage(data:) ran. A cache hit does not increment this.
+    private(set) var decodeCount = 0
 
     init() {
         images.countLimit = 300
@@ -12,10 +14,13 @@ final class PhotoThumbCache {
 
     func image(id: String, data: Data) -> NSImage? {
         let key = id as NSString
-        if stats.remember(id: id, data: data), let hit = images.object(forKey: key) {
+        if let hit = images.object(forKey: key) {
+            stats.remember(id: id, data: data)
             return hit
         }
+        decodeCount += 1
         guard let image = NSImage(data: data) else { return nil }
+        stats.remember(id: id, data: data)
         images.setObject(image, forKey: key)
         return image
     }

@@ -5,6 +5,15 @@ struct PopoverView: View {
     @EnvironmentObject private var model: LinkModel
 
     var body: some View {
+        popoverBody.modifier(PopoverWatch(
+            session: model.session,
+            notes: model.notes,
+            settings: model.settings,
+            media: model.media
+        ))
+    }
+
+    private var popoverBody: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 10) {
                 LinkDot(phase: model.phase)

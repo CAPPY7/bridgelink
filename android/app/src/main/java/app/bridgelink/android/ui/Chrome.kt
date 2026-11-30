@@ -80,7 +80,7 @@ fun EmptyState(icon: ImageVector, title: String, line: String) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
+        Icon(icon, contentDescription = title, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
         Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         Text(
             line,
@@ -89,6 +89,23 @@ fun EmptyState(icon: ImageVector, title: String, line: String) {
             textAlign = TextAlign.Center,
         )
     }
+}
+
+@Composable
+fun LoadLine(model: PhoneModel, page: String, retry: () -> Unit) {
+    val sentence = app.bridgelink.android.protocol.PageCopy.sentence(model.loading == page, model.failed == page)
+    if (sentence.isNotEmpty()) {
+        Text(sentence, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("state-$page"))
+        if (model.failed == page) {
+            BigButton("Try again", "retry-$page", retry, tonal = true)
+        }
+    }
+}
+
+@Composable
+fun TransferLine(detail: String) {
+    if (detail.isEmpty()) return
+    Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("transfer-detail"))
 }
 
 @Composable

@@ -38,7 +38,11 @@ struct EmptyNote: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Image(systemName: symbol).font(.system(size: 28)).foregroundStyle(Theme.secondary)
+            Image(systemName: symbol)
+                .font(.system(size: 28))
+                .foregroundStyle(Theme.secondary)
+                .accessibilityLabel(title)
+                .help(title)
             Text(title).font(Theme.cardTitle).foregroundStyle(Theme.text)
             Text(line).font(Theme.caption).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
         }

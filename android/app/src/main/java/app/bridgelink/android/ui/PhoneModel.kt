@@ -86,6 +86,9 @@ class PhoneModel {
     var ocrText by mutableStateOf("")
     var ocrWarn by mutableStateOf(false)
     var partialPhotos by mutableStateOf(false)
+    var transferDetail by mutableStateOf("")
+    var loading by mutableStateOf("")
+    var failed by mutableStateOf("")
     private val pace = app.bridgelink.android.protocol.PointerPace()
     private var paceNow = 0L
 
@@ -96,6 +99,21 @@ class PhoneModel {
     }
 
     fun dragUp(): IntArray? = pace.flush()
+
+    fun beginLoad(page: String) {
+        loading = page
+        if (failed == page) failed = ""
+    }
+
+    fun ready(page: String) {
+        if (loading == page) loading = ""
+        if (failed == page) failed = ""
+    }
+
+    fun fail(page: String) {
+        loading = ""
+        failed = page
+    }
 }
 
 data class ClipRow(val id: String, val text: String, val pinned: Boolean)

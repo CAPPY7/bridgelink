@@ -24,17 +24,20 @@ public final class InboxBoard: ObservableObject {
     }
 
     /// One incoming text. Returns true only when the UI array was assigned.
+    /// The clock includes that assignment, which is what the window actually draws.
     @discardableResult
     public func accept(_ item: StageFive.Sms, nowMs: Int64) -> Bool {
         let started = DispatchTime.now().uptimeNanoseconds
         let next = StageFive.addSms(pace.staged ?? messages, item)
-        let elapsed = Int64((DispatchTime.now().uptimeNanoseconds &- started) / 1_000_000)
-        pace.note(elapsed)
         pace.staged = next
-        guard pace.due(nowMs) else { return false }
+        guard pace.due(nowMs) else {
+            pace.note(Int64((DispatchTime.now().uptimeNanoseconds &- started) / 1_000_000))
+            return false
+        }
         messages = next
         pace.staged = nil
         publishes += 1
+        pace.note(Int64((DispatchTime.now().uptimeNanoseconds &- started) / 1_000_000))
         return true
     }
 }

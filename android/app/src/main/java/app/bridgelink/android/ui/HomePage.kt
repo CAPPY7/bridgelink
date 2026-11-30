@@ -46,7 +46,8 @@ fun HomePage(model: PhoneModel, actions: PhoneActions) {
         }
         SectionCard {
             Text("Received from the Mac", style = MaterialTheme.typography.titleMedium)
-            if (model.received.isEmpty()) {
+            LoadLine(model, "received") { actions.searchHistory() }
+            if (model.received.isEmpty() && model.failed != "received" && model.loading != "received") {
                 Text("No files from the Mac yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             model.received.take(5).forEach { row ->
@@ -106,6 +107,7 @@ fun MessagesPage(model: PhoneModel, actions: PhoneActions) {
         BigButton(if (model.smsOn) "Texts are on" else "Turn texts on", "sms-on", actions::enableSms)
         BigButton("Refresh texts", "sms-refresh", actions::refreshSms, tonal = true)
         BigButton("Show SMS steps", "sms-steps", actions::smsSteps, tonal = true)
+        LoadLine(model, "messages") { actions.refreshSms() }
         if (model.simCount > 1) {
             OutlinedTextField(
                 value = model.sim,

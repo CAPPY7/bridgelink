@@ -56,6 +56,7 @@ fun SendPage(model: PhoneModel, actions: PhoneActions) {
         BigButton("Open link on Mac", "send-link", actions::sendLink, tonal = true)
         BigButton("Send files", "send-file", actions::pickFile, tonal = true)
         BigButton("Send clipboard", "clipboard", actions::sendClipboard, tonal = true)
+        TransferLine(model.transferDetail)
         BigButton("Cancel send", "cancel-file", actions::cancelFile, tonal = true)
         Text("Clipboard history", style = MaterialTheme.typography.titleMedium)
         Text(
@@ -133,6 +134,8 @@ fun FilesPage(model: PhoneModel, actions: PhoneActions) {
         )
         BigButton("Send files", "files-send", actions::pickFile)
         BigButton("Scan to Mac", "scan-doc", actions::scanDoc)
+        TransferLine(model.transferDetail)
+        LoadLine(model, "files") { actions.pickFile() }
         BigButton("Cancel send", "files-cancel", actions::cancelFile, tonal = true)
         Text("Shared folder", style = MaterialTheme.typography.titleMedium)
         Text(

@@ -17,22 +17,36 @@ struct DeskDetail: View {
 
     @ViewBuilder private var content: some View {
         switch tab {
-        case .home: home
-        case .notifications: notifications
+        case .home:
+            home.modifier(HomeWatch(
+                session: model.session,
+                notes: model.notes,
+                fileArea: model.fileArea,
+                media: model.media,
+                settings: model.settings,
+                track: model.track,
+                loads: model.loads
+            ))
+        case .notifications:
+            notifications.modifier(NotifyWatch(notify: model.notify, notes: model.notes, loads: model.loads))
         case .messages:
-            MessagesPane()
-        case .files: files
+            MessagesPane().modifier(MessageWatch(sms: model.sms, loads: model.loads, board: model.texts))
+        case .files:
+            files.modifier(FileWatch(fileArea: model.fileArea, notes: model.notes, loads: model.loads))
         case .photos:
-            PhotosPane()
-        case .clipboard: clipboard
+            PhotosPane().modifier(PhotoWatch(photos: model.photos, grid: model.photoGrid, loads: model.loads))
+        case .clipboard:
+            clipboard.modifier(ClipWatch(clips: model.clipsArea, notify: model.notify))
         case .shared:
-            SharedPane()
+            SharedPane().modifier(SharedWatch(fileArea: model.fileArea))
         case .mirror:
             MirrorPane()
         case .webcam:
             WebcamPane()
-        case .devices: devices
-        case .settings: settings
+        case .devices:
+            devices.modifier(DeviceWatch(session: model.session, settings: model.settings))
+        case .settings:
+            settings.modifier(SettingsWatch(settings: model.settings, track: model.track, photos: model.photos, media: model.media))
         }
     }
 
@@ -60,9 +74,25 @@ struct DeskDetail: View {
                     Text(model.transfer.label.isEmpty ? "Sending…" : model.transfer.label)
                         .font(Theme.body)
                         .foregroundStyle(Theme.text)
-                    Text(model.transfer.done ? "Sent. Show in Finder from Files." : "\(model.transfer.percent)%")
+                    Text(model.transfer.detail)
                         .font(Theme.caption)
                         .foregroundStyle(Theme.secondary)
+                    if !model.transfer.sizeLine.isEmpty {
+                        Text(model.transfer.sizeLine)
+                            .font(Theme.caption)
+                            .foregroundStyle(Theme.secondary)
+                    }
+                    ProgressView(value: Double(model.transfer.percent), total: 100)
+                        .tint(Theme.accent)
+                    if model.transfer.failed {
+                        Text("Could not send that file.")
+                            .font(Theme.body)
+                            .foregroundStyle(Theme.text)
+                    } else if model.transfer.done {
+                        Text("Sent. Show in Finder from Files.")
+                            .font(Theme.body)
+                            .foregroundStyle(Theme.text)
+                    }
                     ThemeButton("Cancel", expands: false) { model.cancelSend() }
                 }
             }
@@ -170,7 +200,7 @@ struct DeskDetail: View {
                 ThemeButton("Stop ring", expands: true) { model.stopRing() }
             }
             HStack(spacing: 12) {
-                ThemeField(placeholder: "Type a note or paste a link for your phone", text: $model.draft, onSubmit: { model.sendNoteOrLink() })
+                ThemeField(placeholder: "Type a note or paste a link for your phone", text: Binding(get: { model.draft }, set: { model.draft = $0 }), onSubmit: { model.sendNoteOrLink() }, focus: model.searchFocus)
                 ThemeButton("Send", kind: .accent, expands: false) { model.sendNoteOrLink() }
             }
         }
@@ -249,7 +279,7 @@ struct DeskDetail: View {
     }
 
     private var inboxSearch: some View {
-        ThemeField(placeholder: "Search (passwords and codes are never shown)", text: $inboxQuery)
+        ThemeField(placeholder: "Search (passwords and codes are never shown)", text: $inboxQuery, focus: model.searchFocus)
     }
 
     private var notifications: some View {
@@ -294,11 +324,14 @@ struct DeskDetail: View {
                     inboxSearch
                 }
             }
+            LoadStatus(sentence: model.loads.sentence("notifications"), failed: model.loads.failed("notifications")) {
+                model.reloadNotes()
+            }
             inboxList
             ThemeSection(text: "More")
             ThemeCard {
                 if model.canReply {
-                    ThemeField(placeholder: "Reply", text: $model.replyDraft)
+                    ThemeField(placeholder: "Reply", text: Binding(get: { model.replyDraft }, set: { model.replyDraft = $0 }))
                     ThemeButton("Send reply", kind: .accent, expands: false) { model.replyToNotification() }
                 }
                 Text("Notification text is shown only while this Mac is unlocked and that switch is on. Otherwise only the app name is shown.")
@@ -354,6 +387,27 @@ struct DeskDetail: View {
         ThemePage {
             ThemeTitle(text: "Files") { EmptyView() }
             dropZone
+            LoadStatus(sentence: model.loads.sentence("files"), failed: model.loads.failed("files")) {
+                model.pickFile()
+            }
+            if model.fileSending {
+                ThemeCard {
+                    Text(model.transfer.label.isEmpty ? "Sending…" : model.transfer.label)
+                        .font(Theme.body)
+                        .foregroundStyle(Theme.text)
+                    Text(model.transfer.detail)
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.secondary)
+                    if !model.transfer.sizeLine.isEmpty {
+                        Text(model.transfer.sizeLine)
+                            .font(Theme.caption)
+                            .foregroundStyle(Theme.secondary)
+                    }
+                    ProgressView(value: Double(model.transfer.percent), total: 100)
+                        .tint(Theme.accent)
+                    ThemeButton("Cancel", kind: .danger, expands: false) { model.cancelSend() }
+                }
+            }
             HStack {
                 Text("Transfers").font(Theme.cardTitle).foregroundStyle(Theme.text)
                 Spacer()
@@ -485,7 +539,7 @@ struct DeskDetail: View {
                 .frame(maxWidth: 280)
                 ThemeButton("Clear history", height: 32) { model.clearClipHistory() }
             }
-            ThemeField(placeholder: "Search history", text: Binding(get: { model.clipQuery }, set: { model.clipQuery = $0 }))
+            ThemeField(placeholder: "Search history", text: Binding(get: { model.clipQuery }, set: { model.clipQuery = $0 }), focus: model.searchFocus)
             if model.clipHistoryOn {
                 ClipHistoryPane()
             } else {
@@ -547,7 +601,7 @@ struct DeskDetail: View {
                 HStack(spacing: 12) {
                     ThemeField(
                         placeholder: "Rename the paired phone",
-                        text: $model.renameDraft,
+                        text: Binding(get: { model.renameDraft }, set: { model.renameDraft = $0 }),
                         onSubmit: { model.renamePhone() }
                     )
                     ThemeButton("Rename phone", height: 32) { model.renamePhone() }
@@ -556,7 +610,7 @@ struct DeskDetail: View {
             ThemeSection(text: "Details")
             ThemeCard {
                 if model.addressChoices.count > 1 {
-                    Picker("Address in the QR", selection: $model.chosenAddress) {
+                    Picker("Address in the QR", selection: Binding(get: { model.chosenAddress }, set: { model.chosenAddress = $0 })) {
                         ForEach(model.addressChoices, id: \.self) { Text($0).tag($0) }
                     }
                     .pickerStyle(.menu)

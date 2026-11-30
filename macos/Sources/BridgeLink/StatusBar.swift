@@ -38,7 +38,7 @@ final class MenuHost: NSObject, NSWindowDelegate {
             }
             button.addSubview(cover)
         }
-        model.$phase.receive(on: DispatchQueue.main).sink { [weak self] phase in
+        model.session.$phase.receive(on: DispatchQueue.main).sink { [weak self] phase in
             let paired: Bool
             if case .paired = phase { paired = true } else { paired = false }
             self?.item.button?.appearsDisabled = !paired

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.7
+
+- The Mac window state is split into small stores (connection, notes, notifications, media, clipboard, photos, trackpad, files, settings, texts). A mirror update does not publish the photo or message store.
+- A file send shows percent, speed, size, and time left, with Cancel, on the Mac and the phone.
+- Photos, Messages, Notifications, Files, and Received show a loading sentence, and a plain error with Try again when that load fails.
+- Photo tiles decode a real image once and reuse it. A slow message publish is timed through the list update, not only the list math.
+- The Mac link tick now runs every 20 seconds, same as the phone heartbeat. The tick itself is what the speed test times.
+- Not tested on a real device.
+
 ## 1.1.6
 
 - The phone clears the asleep line when the Mac accepts the hello (`hello_ok`), not only on `paired` and `mac_awake`.

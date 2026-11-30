@@ -65,9 +65,11 @@ extension LinkModel {
 
     func askSms() {
         guard case .paired = phase else {
+            loads.fail("messages")
             note("Connect and pair before reading texts")
             return
         }
+        loads.begin("messages")
         send(type: "sms_ask", payload: [:], on: live)
     }
 
@@ -134,6 +136,7 @@ extension LinkModel {
         case "sms_list":
             texts.replace(StageFive.decodeSms(envelope.text("body")))
             simCount = max(1, Int(envelope.text("sims")) ?? 1)
+            loads.ready("messages")
             try? envelope.text("body").write(to: messagesURL(), atomically: true, encoding: .utf8)
             note("Texts updated")
             return true

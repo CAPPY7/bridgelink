@@ -1,31 +1,31 @@
-# Mac performance
+# Speed
 
-This commit was made on a machine with no Xcode, no Instruments, and no Android emulator. Wall-clock times below are **not measured**. The reason is that those tools are not on this machine. Do not treat any cell as a benchmark result.
+Numbers in the median column are copied from CI lines that start with `PERF`. None are guessed. A blank run link means that docs commit has not copied the log yet.
 
-| Screen or action | File | Before 13dd97b | After this commit | How |
+Before this commit (`174cbb3`): not measured. The timing tests call `PerfReport`, `PhotoThumbCache.decodeCount`, `LinkModel.photos`, and `TransferPace.advance`, which do not exist on that commit, so the tests do not compile there.
+
+Runner: the Mac rows come from the GitHub `macos-15` job (`bash macos/build.sh`, which runs `swift test`). The Android rows come from the emulator job (`connectedDebugAndroidTest`). Neither is a MacBook Air M5 or a physical phone.
+
+| action | file:line | median ms | runner | CI run |
 |---|---|---|---|---|
-| Click to visible response | not measured | not measured | not measured | No Instruments |
-| Page switch | not measured | not measured | not measured | No Instruments |
-| Scroll 500 rows | not measured | not measured | not measured | No Instruments |
-| 5,000 text accepts | `InboxBoard.accept` in `macos/Sources/BridgeLinkCore/InboxBoard.swift` | not measured | not measured | CI test `testInboxPublishesAtMostTenPerSecond` drives `accept` (the same call `MacModelFive.handleFive` uses for `sms_new`). It checks publishes ≤ 100 for 10 simulated seconds and `hangsOver250ms == 0`. It does not print milliseconds. |
-| Cold launch | not measured | not measured | not measured | No Instruments |
-| Mirror 60 s | not measured | not measured | not measured | No Instruments |
-| 200 MB file | not measured | not measured | not measured | No Instruments |
-
-What the code does now, without a timing number:
-
-- `sms_new` calls `texts.accept` (`MacModelFive.swift`). The published array changes at most once per 100 ms of the caller's clock.
-- Photo tiles go through `PhotoThumbCache.image` (`PhotosPane.swift`), which keeps an `NSCache` of images and `ThumbStore` of bytes.
-- Texts are an `InboxBoard`, not a `@Published` field on `LinkModel`, so a text does not republish the rest of the window.
+| Open the main window | `DeskWindow` via `Round17Tests.testPerfOpenMainWindow` | not measured | GitHub macOS runner, not M5 | |
+| Switch each sidebar page | `DeskWindow` via `Round17Tests.testPerfPageSwitches` | not measured | GitHub macOS runner, not M5 | |
+| Add 1,000 messages | `InboxBoard.accept` in `macos/Sources/BridgeLinkCore/InboxBoard.swift` | not measured | GitHub macOS runner, not M5 | |
+| Load 200 photo thumbnails | `PhotoThumbCache.image` in `macos/Sources/BridgeLink/PhotoThumbCache.swift` | not measured | GitHub macOS runner, not M5 | |
+| Heartbeat tick | `LinkModel.heartbeatTick` in `macos/Sources/BridgeLink/LinkListen.swift` | not measured | GitHub macOS runner, not M5 | |
+| Open Home | `MainActivity` via `PerfDeviceTest.homeOpen` | not measured | GitHub Android emulator | |
+| Pairing frame round trip | `Frame.encode` in `android/app/src/main/java/app/bridgelink/android/protocol/Frame.java` | not measured | GitHub Android emulator | |
+| Receive 1 MB | `FileBridge.begin/chunk/finish` in `android/app/src/main/java/app/bridgelink/android/FileBridge.java` | not measured | GitHub Android emulator | |
 
 ## PF4
 
 | Rule | Where |
 |---|---|
-| Empty states | Photos `PhotosPane.swift` uses `EmptyCopy.photos`. Messages `FivePages.swift` shows "No texts yet". Files, notifications, and clipboard have their own empty cards in `DeskPages.swift`. |
-| Tooltips | `ThemeButton` sets `.help` to the button title. Sidebar rows use `.help(item.title)`. The menu-bar icon sets `toolTip` to BridgeLink. The photo check uses `.help("Selected")`. |
-| Shortcuts | `DeskWindow.swift` maps ⌘1–⌘9, ⌘F, and ⌘Return. `AppMain.swift` repeats ⌘1–⌘9 in the menu. |
-| Esc | The menu-bar panel closes on Esc (`StatusBar.swift`, key code 53). Reset confirmation uses the system Cancel button. |
-| Spacing | Existing `Theme` tokens. No new spacing numbers were added for this round. |
-| Transfer progress | Home shows the send card with the status line, percent, and Cancel while `fileSending` is true (`DeskPages.swift`). Speed is not a separate field. |
-| Busy state | `ThemeButton` dims when `dimmed` is set. The send control uses that while a file is not sending (`DeskPages.swift`). |
+| Empty states | Photos `PhotosPane.swift` uses `EmptyCopy.photos`. Messages `FivePages.swift` shows "No texts yet". Files, notifications, and clipboard have empty cards in `DeskPages.swift`. |
+| Loading and error | `LoadStatus` in `LoadStatus.swift`. Photos `PhotosPane.swift` (`askPhotos` in `MacPhotos.swift`). Messages `FivePages.swift` (`askSms` in `MacModelFive.swift`). Files and notifications `DeskPages.swift` (`sendFile` in `App.swift`, `reloadNotes` in `LinkExtras.swift`). Phone: `LoadLine` in `Chrome.kt`, Home received `HomePage.kt` (`searchHistory` in `PhoneWork.kt`), Messages `HomePage.kt` (`refreshSms` in `FiveWork.kt`), Files `SendPage.kt`. |
+| Tooltips | `ThemeButton` sets `.help` in `Theme.swift`. Sidebar rows use `.help` in `DeskWindow.swift`. Empty-state icons use `.help` / content description in `Chrome.swift` and `Chrome.kt`. Photo check uses `.help("Selected")` in `PhotosPane.swift`. Notification small icons are status-bar glyphs, not buttons. |
+| Shortcuts | `DeskWindow.swift` maps ⌘1–⌘9, ⌘F (sets `searchFocus`, and the note, inbox, and clipboard fields focus), and ⌘Return. |
+| Esc | Menu-bar panel closes on Esc (`StatusBar.swift`). Reset confirmation uses the system Cancel button. |
+| Spacing | Existing `Theme` tokens. The transfer bar uses `ProgressView` tinted with `Theme.accent`. |
+| Transfer progress | Mac Home and Files (`DeskPages.swift`) show percent, speed, size, time left, and Cancel from `TransferPace.advance` (`MacFiles.swift`). Phone Send and Files (`SendPage.kt`) show `transferDetail` from `TransferMath` (`LinkDesk.java`). |
+| Busy state | `ThemeButton` dims when `dimmed` is set. |

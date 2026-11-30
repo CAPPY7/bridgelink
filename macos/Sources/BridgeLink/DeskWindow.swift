@@ -179,7 +179,10 @@ struct DeskWindow: View {
                 .opacity(0)
                 .frame(width: 0, height: 0)
             }
-            Button("Search") { model.searchFocus = true }
+            Button("Search") {
+                model.searchFocus = false
+                model.searchFocus = true
+            }
                 .keyboardShortcut("f", modifiers: .command)
                 .opacity(0)
                 .frame(width: 0, height: 0)
