@@ -56,7 +56,7 @@ jobs:
         run: bash macos/build.sh
       - name: Compare Mac design screenshots
         run: |
-          pip install pillow
+          python3 -m pip install --user pillow
           python3 scripts/design-compare.py
       - name: Upload Mac screenshots
         if: always()

@@ -116,8 +116,9 @@ public class WiringTest {
         core.skipHaveWait = true;
         Uri first = Uri.parse("content://app.bridgelink.test/one");
         Uri second = Uri.parse("content://app.bridgelink.test/two");
-        ShadowContentResolver.registerInputStream(first, new ByteArrayInputStream("hello".getBytes(StandardCharsets.UTF_8)));
-        ShadowContentResolver.registerInputStream(second, new ByteArrayInputStream("world".getBytes(StandardCharsets.UTF_8)));
+        ShadowContentResolver resolver = Shadows.shadowOf(core.getContentResolver());
+        resolver.registerInputStream(first, new ByteArrayInputStream("hello".getBytes(StandardCharsets.UTF_8)));
+        resolver.registerInputStream(second, new ByteArrayInputStream("world".getBytes(StandardCharsets.UTF_8)));
         core.desk.deliver(first + "\n" + second);
         List<HistoryEntry> rows = List.of();
         for (int i = 0; i < 40; i++) {
