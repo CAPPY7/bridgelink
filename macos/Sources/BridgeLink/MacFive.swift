@@ -521,8 +521,8 @@ final class FolderWatchBox {
     init(_ fire: @escaping () -> Void) { self.fire = fire }
 }
 
-private let folderPartKey = DispatchSpecificKey<UInt8>()
-private let folderPartQueue: DispatchQueue = {
+let folderPartKey = DispatchSpecificKey<UInt8>()
+let folderPartQueue: DispatchQueue = {
     let queue = DispatchQueue(label: "app.bridgelink.mac.folder-part", qos: .utility)
     queue.setSpecific(key: folderPartKey, value: 1)
     return queue

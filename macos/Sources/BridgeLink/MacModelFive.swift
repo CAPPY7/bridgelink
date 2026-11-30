@@ -1,5 +1,6 @@
 import AppKit
 import BridgeLinkCore
+import CryptoKit
 import Foundation
 import Network
 
