@@ -539,6 +539,11 @@ struct DeskDetail: View {
                     .font(Theme.caption)
                     .foregroundStyle(Theme.secondary)
                     .textSelection(.enabled)
+                if let live = model.phoneList.first(where: { $0.id == model.liveDeviceId }) {
+                    Text(model.deviceLine(live))
+                        .font(Theme.body)
+                        .foregroundStyle(model.deviceLine(live) == DeviceLine.connected ? Theme.connected : Theme.secondary)
+                }
                 HStack(spacing: 12) {
                     ThemeField(
                         placeholder: "Rename the paired phone",

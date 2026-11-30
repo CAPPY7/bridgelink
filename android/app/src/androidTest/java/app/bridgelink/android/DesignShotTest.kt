@@ -43,6 +43,8 @@ class DesignShotTest {
                 app.bridgelink.android.ui.ReceivedRow(1, "notes.pdf", 1200, 1_700_000_000_000),
                 app.bridgelink.android.ui.ReceivedRow(2, "photo.jpg", 54000, 1_700_000_100_000),
             )
+            model.setupDone = true
+            model.page = app.bridgelink.android.ui.Page.Home
         }
         for (page in Page.entries) {
             compose.runOnIdle { compose.activity.model.page = page }
