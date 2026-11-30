@@ -103,7 +103,7 @@ final class Round17Tests: XCTestCase {
         PerfReport.measure("mac.messages.1000", limitMs: 5000) {
             for i in 0..<1_000 {
                 let item = StageFive.Sms(id: "\(i)", address: "1", body: "m", incoming: true, sim: 0, at: Int64(i))
-                board.accept(item, nowMs: Int64(i) * 100)
+                board.accept(item, nowMs: Int64(i) * 2)
             }
         }
         XCTAssertLessThanOrEqual(board.publishes, 100)

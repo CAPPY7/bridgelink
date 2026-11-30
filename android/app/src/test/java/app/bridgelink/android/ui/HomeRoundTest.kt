@@ -49,13 +49,19 @@ class HomeRoundTest {
         loading.loading = "received"
         compose.setContent { HomePage(loading, QuietActions) }
         compose.onNodeWithText(app.bridgelink.android.protocol.PageCopy.LOADING).assertIsDisplayed()
+    }
 
+    @Test
+    fun messagesShowLoadError() {
         val failed = PhoneModel()
         failed.failed = "messages"
         compose.setContent { MessagesPage(failed, QuietActions) }
         compose.onNodeWithText(app.bridgelink.android.protocol.PageCopy.FAILED).assertIsDisplayed()
         compose.onNodeWithText("Try again").assertIsDisplayed()
+    }
 
+    @Test
+    fun filesShowSpeedAndLoadError() {
         val files = PhoneModel()
         files.failed = "files"
         files.transferDetail = app.bridgelink.android.protocol.TransferMath.detail(
