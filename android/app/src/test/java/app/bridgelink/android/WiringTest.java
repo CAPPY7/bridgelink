@@ -121,11 +121,16 @@ public class WiringTest {
         resolver.registerInputStream(first, new ByteArrayInputStream("hello".getBytes(StandardCharsets.UTF_8)));
         resolver.registerInputStream(second, new ByteArrayInputStream("world".getBytes(StandardCharsets.UTF_8)));
         core.desk.deliver(first + "\n" + second);
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newSingleThreadExecutor();
         List<HistoryEntry> rows = List.of();
-        for (int i = 0; i < 40; i++) {
-            rows = HistoryDatabase.get(core).history().search("%", 20, 0);
-            if (rows.size() >= 2) break;
-            Thread.sleep(50);
+        try {
+            for (int i = 0; i < 40; i++) {
+                rows = pool.submit(() -> HistoryDatabase.get(core).history().search("%", 20, 0)).get();
+                if (rows.size() >= 2) break;
+                Thread.sleep(50);
+            }
+        } finally {
+            pool.shutdown();
         }
         assertEquals(2, rows.size());
         for (HistoryEntry row : rows) {
