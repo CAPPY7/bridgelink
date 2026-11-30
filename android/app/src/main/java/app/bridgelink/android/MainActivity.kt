@@ -110,7 +110,7 @@ class MainActivity : AppCompatActivity(), PhoneActions {
             }
             val phase = intent?.getStringExtra(LinkService.EXTRA_PHASE)
             if (!phase.isNullOrEmpty()) model.linkPhase = phase
-            val prefs = Prefs.open(this)
+            val prefs = Prefs.open(this@MainActivity)
             model.macAllows = prefs.getBoolean("trackpadMac", false)
             model.macAccess = prefs.getBoolean("trackpadAccess", false)
             if (next != null) {

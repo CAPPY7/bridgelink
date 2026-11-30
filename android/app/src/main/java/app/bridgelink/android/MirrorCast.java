@@ -36,6 +36,7 @@ public final class MirrorCast {
     private final Handler main = new Handler(Looper.getMainLooper());
     private volatile boolean running;
     private volatile boolean stopping;
+    private byte[] lastConfig;
 
     public void start(Context context, MediaProjection mediaProjection, String quality) {
         stop();
@@ -54,6 +55,7 @@ public final class MirrorCast {
             beginPicture();
         } catch (Exception error) {
             LinkService.postStatus("This phone could not start the screen encoder.");
+            tellMac("mirror_error", "This phone could not start the screen encoder.", 0, 0, 0);
             stop();
         }
     }
@@ -64,6 +66,7 @@ public final class MirrorCast {
         seenW = screen[0];
         seenH = screen[1];
         StageSix.Picture shaped = openEncoder(screen[0], screen[1]);
+        tellMac("mirror_on", "", shaped.width, shaped.height, shaped.fps);
         DisplayMetrics metrics = app.getResources().getDisplayMetrics();
         display = projection.createVirtualDisplay(
                 "BridgeLink",
@@ -81,7 +84,21 @@ public final class MirrorCast {
     }
 
     private StageSix.Picture openEncoder(int width, int height) throws Exception {
-        StageSix.Picture shaped = StageSix.fit(StageSix.quality(qualityName), width, height);
+        StageSix.Picture shaped = StageSix.fit16(StageSix.quality(qualityName), width, height);
+        try {
+            return configure(shaped, true);
+        } catch (Exception first) {
+            releaseCodec();
+            try {
+                return configure(new StageSix.Picture(1280, 720, StageSix.bitrateFor(1280, 720, 15), 15), false);
+            } catch (Exception second) {
+                releaseCodec();
+                return configure(new StageSix.Picture(640, 360, StageSix.bitrateFor(640, 360, 15), 15), false);
+            }
+        }
+    }
+
+    private StageSix.Picture configure(StageSix.Picture shaped, boolean allowHigh) throws Exception {
         MediaFormat format = MediaFormat.createVideoFormat("video/avc", shaped.width, shaped.height);
         format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
         format.setInteger(MediaFormat.KEY_BIT_RATE, StageSix.bitrateFor(shaped.width, shaped.height, shaped.fps));
@@ -95,23 +112,34 @@ public final class MirrorCast {
             format.setInteger(MediaFormat.KEY_MAX_FPS_TO_ENCODER, shaped.fps);
         }
         codec = MediaCodec.createEncoderByType("video/avc");
-        MediaCodecInfo.CodecProfileLevel high = highProfile(codec.getCodecInfo());
-        if (high != null) {
-            format.setInteger(MediaFormat.KEY_PROFILE, high.profile);
-            if (high.level > 0) format.setInteger(MediaFormat.KEY_LEVEL, high.level);
-        }
-        try {
-            codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
-        } catch (Exception error) {
-            codec.release();
-            codec = MediaCodec.createEncoderByType("video/avc");
+        if (allowHigh) {
+            MediaCodecInfo.CodecProfileLevel high = highProfile(codec.getCodecInfo());
+            if (high != null) {
+                format.setInteger(MediaFormat.KEY_PROFILE, high.profile);
+                if (high.level > 0) format.setInteger(MediaFormat.KEY_LEVEL, high.level);
+            }
+        } else {
             format.setInteger(MediaFormat.KEY_PROFILE, MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline);
             format.setInteger(MediaFormat.KEY_LEVEL, MediaCodecInfo.CodecProfileLevel.AVCLevel31);
-            codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
         }
+        codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
         surface = codec.createInputSurface();
         codec.start();
         return shaped;
+    }
+
+    private void releaseCodec() {
+        if (codec != null) {
+            try {
+                codec.release();
+            } catch (Exception ignored) {
+            }
+            codec = null;
+        }
+        if (surface != null) {
+            surface.release();
+            surface = null;
+        }
     }
 
     private static MediaCodecInfo.CodecProfileLevel highProfile(MediaCodecInfo info) {
@@ -319,6 +347,7 @@ public final class MirrorCast {
                         sentSets = sendSets(data) || sentSets;
                     } else {
                         int flags = (info.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0 ? 1 : 0;
+                        if (flags == 1 && lastConfig != null) sendSets(lastConfig);
                         sendPieces(1, flags, data);
                     }
                 }
@@ -330,14 +359,27 @@ public final class MirrorCast {
     }
 
     private boolean sendSets(MediaFormat format) {
-        ByteBuffer csd = format.getByteBuffer("csd-0");
-        if (csd == null) return false;
-        byte[] data = new byte[csd.remaining()];
-        csd.get(data);
+        ByteBuffer csd0 = format.getByteBuffer("csd-0");
+        ByteBuffer csd1 = format.getByteBuffer("csd-1");
+        if (csd0 == null && csd1 == null) return false;
+        byte[] first = copy(csd0);
+        byte[] second = copy(csd1);
+        byte[] data = new byte[first.length + second.length];
+        System.arraycopy(first, 0, data, 0, first.length);
+        System.arraycopy(second, 0, data, first.length, second.length);
         return sendSets(data);
     }
 
+    private static byte[] copy(ByteBuffer buffer) {
+        if (buffer == null) return new byte[0];
+        ByteBuffer view = buffer.duplicate();
+        byte[] data = new byte[view.remaining()];
+        view.get(data);
+        return data;
+    }
+
     private boolean sendSets(byte[] data) {
+        if (data != null && data.length > 0) lastConfig = data;
         byte[][] sets = StageSix.parameterSets(data);
         if (sets == null) return false;
         sendPieces(1, 2, StageSix.toAvcc(sets[0]));
@@ -351,6 +393,20 @@ public final class MirrorCast {
         for (int i = 0; i < parts.size(); i++) {
             byte[] packed = StageSix.pack(stream, flags, i, parts.size(), parts.get(i));
             if (packed != null) LinkService.sendRaw(Frame.encode(Frame.BINARY, packed));
+        }
+    }
+
+    private static void tellMac(String type, String body, int w, int h, int fps) {
+        LinkCore live = LinkCore.running;
+        if (live == null || !live.paired) return;
+        try {
+            com.google.gson.JsonObject payload = new com.google.gson.JsonObject();
+            if (body != null && !body.isEmpty()) payload.addProperty("body", body);
+            if (w > 0) payload.addProperty("w", Integer.toString(w));
+            if (h > 0) payload.addProperty("h", Integer.toString(h));
+            if (fps > 0) payload.addProperty("fps", Integer.toString(fps));
+            live.writeEnvelope(app.bridgelink.android.protocol.Envelope.make(type, "android", payload));
+        } catch (Exception ignored) {
         }
     }
 }

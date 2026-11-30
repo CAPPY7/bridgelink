@@ -64,10 +64,10 @@ final class DeviceFixTests: XCTestCase {
 
     func testAutoStopIdleMaxNeverAndWarn() {
         XCTAssertEqual(AutoStop.decide(nowMs: 11 * 60_000, startedMs: 0, lastUsedMs: 0, idleMin: 10, maxMin: 60), .keep)
-        XCTAssertEqual(AutoStop.decide(nowMs: 10 * 60_000, startedMs: 1, lastUsedMs: 1, idleMin: 10, maxMin: 0), .stopIdle)
-        XCTAssertEqual(AutoStop.decide(nowMs: 60 * 60_000, startedMs: 1, lastUsedMs: 60 * 60_000, idleMin: 0, maxMin: 60), .stopMax)
+        XCTAssertEqual(AutoStop.decide(nowMs: 1 + 10 * 60_000, startedMs: 1, lastUsedMs: 1, idleMin: 10, maxMin: 0), .stopIdle)
+        XCTAssertEqual(AutoStop.decide(nowMs: 1 + 60 * 60_000, startedMs: 1, lastUsedMs: 60 * 60_000, idleMin: 0, maxMin: 60), .stopMax)
         XCTAssertEqual(AutoStop.decide(nowMs: 50 * 60_000, startedMs: 1, lastUsedMs: 50 * 60_000, idleMin: 0, maxMin: 0), .keep)
-        let warnAt = 9 * 60_000
+        let warnAt: Int64 = 1 + 9 * 60_000
         XCTAssertEqual(AutoStop.decide(nowMs: warnAt, startedMs: 1, lastUsedMs: 1, idleMin: 10, maxMin: 0), .warn)
     }
 
@@ -91,7 +91,7 @@ final class DeviceFixTests: XCTestCase {
     }
 
     func testTrackpadAutoOffAfterIdle() {
-        let step = AutoStop.decide(nowMs: 10 * 60_000, startedMs: 1, lastUsedMs: 1, idleMin: 10, maxMin: 0)
+        let step = AutoStop.decide(nowMs: 1 + 10 * 60_000, startedMs: 1, lastUsedMs: 1, idleMin: 10, maxMin: 0)
         XCTAssertEqual(step, .stopIdle)
     }
 

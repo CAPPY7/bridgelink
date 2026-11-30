@@ -60,6 +60,7 @@ public final class CamService extends Service {
         if (cast != null) cast.stop();
         running = this;
         cast = new CamCast();
+        CamControl.attach(cast);
         cast.start(
                 this,
                 intent == null ? "back" : intent.getStringExtra("facing"),
@@ -79,6 +80,7 @@ public final class CamService extends Service {
 
     private void stopQuiet() {
         if (running == this) running = null;
+        CamControl.attach(null);
         if (cast != null) cast.stop();
         cast = null;
         try {

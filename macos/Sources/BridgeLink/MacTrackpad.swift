@@ -61,11 +61,13 @@ enum MacTrackpad {
         ], on: model.live)
     }
 
+    @MainActor
     static func allow(_ model: LinkModel) {
         model.trackpadAsk = false
         model.setTrackpad(true)
     }
 
+    @MainActor
     static func notNow(_ model: LinkModel) {
         model.trackpadAsk = false
         sendState(model)

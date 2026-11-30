@@ -741,25 +741,51 @@ final class LinkDesk {
     void askFile(String name, android.net.Uri uri) {
         String title = StageRules.fileTitle(name);
         int id = StageRules.fileNoteId(fileNoteIds.incrementAndGet());
-        Notification.Builder builder = new Notification.Builder(core, LinkCore.CHANNEL)
+        String mime = uri == null ? "" : fileMime(uri);
+        if (mime.isEmpty()) mime = mimeForName(name);
+        Notification.Builder builder = new Notification.Builder(core, LinkCore.FILES_CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle(title)
-                .setContentText("Saved in Downloads. It was not opened.")
+                .setContentText("Saved in Downloads/BridgeLink. Tap to open.")
                 .setAutoCancel(true);
-        Intent show = new Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS);
-        show.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        builder.addAction(new Notification.Action.Builder(null, "Show in Downloads",
-                PendingIntent.getActivity(core, id, show, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
-        if (uri != null && StageRules.canOfferOpen(name, fileMime(uri))) {
-            Intent open = new Intent(Intent.ACTION_VIEW, uri);
+        Intent show = new Intent(core, MainActivity.class);
+        show.putExtra("page", "received");
+        show.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        int flags = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
+        builder.addAction(new Notification.Action.Builder(null, "Show all received",
+                PendingIntent.getActivity(core, id + 70_000, show, flags)).build());
+        if (uri != null && StageRules.canOfferOpen(name, mime)) {
+            Intent open = new Intent(Intent.ACTION_VIEW);
+            if (!mime.isEmpty()) open.setDataAndType(uri, mime);
+            else open.setData(uri);
             open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            int flags = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
-            PendingIntent pending = PendingIntent.getActivity(core, id + 50_000, open, flags);
+            Intent chooser = Intent.createChooser(open, title);
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            PendingIntent pending = PendingIntent.getActivity(core, id + 50_000, chooser, flags);
             builder.setContentIntent(pending);
             builder.addAction(new Notification.Action.Builder(null, "Open", pending).build());
+            Intent share = new Intent(Intent.ACTION_SEND);
+            share.setType(mime.isEmpty() ? "*/*" : mime);
+            share.putExtra(Intent.EXTRA_STREAM, uri);
+            share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent shareChooser = Intent.createChooser(share, title);
+            shareChooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            builder.addAction(new Notification.Action.Builder(null, "Share",
+                    PendingIntent.getActivity(core, id + 60_000, shareChooser, flags)).build());
         }
         core.manager().notify(id, builder.build());
         core.publish(title, null);
+    }
+
+    private static String mimeForName(String name) {
+        if (name == null) return "";
+        String lower = name.toLowerCase(java.util.Locale.US);
+        if (lower.endsWith(".pdf")) return "application/pdf";
+        if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
+        if (lower.endsWith(".png")) return "image/png";
+        if (lower.endsWith(".txt")) return "text/plain";
+        if (lower.endsWith(".mp4")) return "video/mp4";
+        return "";
     }
 
     /** The file type stored with the download, when MediaStore has one. */

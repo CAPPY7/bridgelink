@@ -59,8 +59,14 @@ public final class HistoryOpen {
         } else {
             uri = FileProvider.getUriForFile(context, "app.bridgelink.android.files", new File(body == null ? "" : body));
         }
-        return new Intent(Intent.ACTION_VIEW)
-                .setData(uri)
+        String mime = null;
+        try {
+            mime = context.getContentResolver().getType(uri);
+        } catch (RuntimeException ignored) {
+        }
+        Intent view = new Intent(Intent.ACTION_VIEW)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (mime != null && !mime.isEmpty()) return view.setDataAndType(uri, mime);
+        return view.setData(uri);
     }
 }

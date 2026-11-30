@@ -149,9 +149,9 @@ class LinkCore extends Service {
         ring.setDescription("Rings even when the phone is on silent");
         ring.setBypassDnd(true);
         manager().createNotificationChannel(ring);
-        NotificationChannel files = new NotificationChannel(FILES_CHANNEL, "Files from the Mac", NotificationManager.IMPORTANCE_DEFAULT);
-        files.setDescription("A file arrived from the Mac");
-        manager().createNotificationChannel(files);
+        NotificationChannel filesChannel = new NotificationChannel(FILES_CHANNEL, "Files from the Mac", NotificationManager.IMPORTANCE_DEFAULT);
+        filesChannel.setDescription("A file arrived from the Mac");
+        manager().createNotificationChannel(filesChannel);
         files = new FileBridge(this);
         five = new PhoneFive(this, new PhoneFive.Out() {
             public void frame(String type, JsonObject payload) throws Exception {
@@ -606,7 +606,8 @@ class LinkCore extends Service {
                     return;
                 }
                 if (five != null && ("pointer".equals(kind) || "sms_push".equals(kind) || "folder_sync".equals(kind)
-                        || "folder_pause".equals(kind) || "wifi".equals(kind) || "input_on".equals(kind))) {
+                        || "folder_pause".equals(kind) || "wifi".equals(kind) || "input_on".equals(kind)
+                        || "input_ask".equals(kind))) {
                     five.command(kind, text);
                     return;
                 }
@@ -684,6 +685,12 @@ class LinkCore extends Service {
                     } catch (Exception error) {
                         media.clear();
                         publish("The picture could not be sent.", null);
+                        try {
+                            com.google.gson.JsonObject payload = new com.google.gson.JsonObject();
+                            payload.addProperty("body", "The picture could not be sent.");
+                            writeEnvelope(Envelope.make("mirror_error", "android", payload));
+                        } catch (Exception ignored) {
+                        }
                         break;
                     }
                 }

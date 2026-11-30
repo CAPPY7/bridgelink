@@ -6,7 +6,8 @@ package app.bridgelink.android.protocol;
  */
 public final class CamControl {
     public interface Session {
-        void update(String facing, String zoom, String flash, String mic);
+        /** Returns facing, zoom, flash, mic, and a plain sentence. */
+        String[] update(String facing, String zoom, String flash, String mic);
     }
 
     private static volatile Session live;

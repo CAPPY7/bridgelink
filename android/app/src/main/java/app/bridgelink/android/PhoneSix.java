@@ -144,7 +144,19 @@ public final class PhoneSix {
                     reply("cam_state", "The camera is not on. Press Start camera.");
                     return true;
                 }
-                control.update(message.text("facing"), message.text("zoom"), message.text("flash"), message.text("mic"));
+                String[] applied = control.update(
+                        message.text("facing"), message.text("zoom"), message.text("flash"), message.text("mic"));
+                JsonObject state = new JsonObject();
+                state.addProperty("facing", applied != null && applied.length > 0 ? applied[0] : "");
+                state.addProperty("zoom", applied != null && applied.length > 1 ? applied[1] : "");
+                state.addProperty("flash", applied != null && applied.length > 2 ? applied[2] : "");
+                state.addProperty("mic", applied != null && applied.length > 3 ? applied[3] : "");
+                state.addProperty("body", applied != null && applied.length > 4 ? applied[4] : "");
+                try {
+                    out.frame("cam_state", state);
+                } catch (Exception ignored) {
+                    out.status("Could not answer the Mac.");
+                }
                 return true;
             }
             case "control" -> {

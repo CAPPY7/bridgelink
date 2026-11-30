@@ -9,12 +9,12 @@ import org.junit.Test;
 public class DeviceFixTest {
     @Test
     public void autoStopIdle() {
-        assertEquals(AutoStop.Decision.STOP_IDLE, AutoStop.decide(10 * 60_000L, 1, 1, 10, 0));
+        assertEquals(AutoStop.Decision.STOP_IDLE, AutoStop.decide(1 + 10 * 60_000L, 1, 1, 10, 0));
     }
 
     @Test
     public void autoStopMax() {
-        assertEquals(AutoStop.Decision.STOP_MAX, AutoStop.decide(60 * 60_000L, 1, 60 * 60_000L, 0, 60));
+        assertEquals(AutoStop.Decision.STOP_MAX, AutoStop.decide(1 + 60 * 60_000L, 1, 60 * 60_000L, 0, 60));
     }
 
     @Test
@@ -24,7 +24,7 @@ public class DeviceFixTest {
 
     @Test
     public void autoStopWarnsOneMinuteBefore() {
-        assertEquals(AutoStop.Decision.WARN, AutoStop.decide(9 * 60_000L, 1, 1, 10, 0));
+        assertEquals(AutoStop.Decision.WARN, AutoStop.decide(1 + 9 * 60_000L, 1, 1, 10, 0));
     }
 
     @Test

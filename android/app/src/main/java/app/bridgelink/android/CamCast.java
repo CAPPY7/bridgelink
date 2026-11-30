@@ -21,6 +21,7 @@ import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 import java.util.List;
 
+import app.bridgelink.android.protocol.CamControl;
 import app.bridgelink.android.protocol.Frame;
 import app.bridgelink.android.protocol.MicGuard;
 import app.bridgelink.android.protocol.MicOwner;
@@ -28,7 +29,7 @@ import app.bridgelink.android.protocol.StageSix;
 import app.bridgelink.android.protocol.TorchPick;
 
 /** Phone camera as JPEGs, plus optional mic audio. The Mac shows them in a window. */
-public final class CamCast {
+public final class CamCast implements CamControl.Session {
     private CameraDevice camera;
     private CameraCaptureSession session;
     private ImageReader reader;
@@ -41,11 +42,21 @@ public final class CamCast {
     private int sensorDegrees;
     private boolean frontCamera;
     private Context app;
+    private String facingNow = "back";
+    private int zoomNow = 1;
+    private boolean flashNow;
+    private boolean micNow;
+    private CameraCharacteristics infoNow;
+    private Handler handlerNow;
 
     public void start(Context context, String facing, int zoom, boolean flash, boolean withMic) {
         stop();
         micOwner = new MicOwner();
         app = context.getApplicationContext();
+        facingNow = StageSix.facing(facing);
+        zoomNow = StageSix.zoom(zoom);
+        flashNow = flash;
+        micNow = withMic;
         CameraManager manager = (CameraManager) context.getSystemService(Context.CAMERA_SERVICE);
         if (manager == null) {
             LinkService.postStatus("This phone has no camera.");
@@ -59,7 +70,7 @@ public final class CamCast {
             }
             if (choice.status != null) LinkService.postStatus(choice.status);
             String id = choice.id;
-            boolean useFlash = choice.flashOn;
+            flashNow = choice.flashOn;
             CameraCharacteristics info = manager.getCameraCharacteristics(id);
             Integer sensor = info.get(CameraCharacteristics.SENSOR_ORIENTATION);
             Integer lens = info.get(CameraCharacteristics.LENS_FACING);
@@ -75,7 +86,9 @@ public final class CamCast {
                 @Override
                 public void onOpened(CameraDevice device) {
                     camera = device;
-                    begin(device, info, StageSix.zoom(zoom), useFlash, handler);
+                    infoNow = info;
+                    handlerNow = handler;
+                    begin(device, info, zoomNow, flashNow, handler);
                 }
 
                 @Override
@@ -96,6 +109,66 @@ public final class CamCast {
         } catch (Exception error) {
             LinkService.postStatus("The camera could not start.");
             stop();
+        }
+    }
+
+    @Override
+    public String[] update(String facing, String zoom, String flash, String mic) {
+        String[] clamped = CamControl.clamp(facing, zoom, flash, mic);
+        String body = "front".equals(clamped[0]) && "1".equals(flash) && "0".equals(clamped[2])
+                ? "The front camera has no flash."
+                : "Camera updated.";
+        int level = 1;
+        try {
+            level = Integer.parseInt(clamped[1]);
+        } catch (NumberFormatException ignored) {
+        }
+        boolean torch = "1".equals(clamped[2]);
+        boolean wantMic = "1".equals(clamped[3]);
+        if (!clamped[0].equals(facingNow) && app != null) {
+            Context ctx = app;
+            start(ctx, clamped[0], level, torch, wantMic);
+        } else {
+            facingNow = clamped[0];
+            zoomNow = level;
+            flashNow = torch;
+            if (wantMic && !micNow) startMic();
+            if (!wantMic && micNow) stopMic();
+            micNow = wantMic;
+            reconfigure();
+        }
+        return new String[] {clamped[0], clamped[1], clamped[2], wantMic ? "1" : "0", body};
+    }
+
+    private void reconfigure() {
+        CameraCaptureSession live = session;
+        CameraDevice device = camera;
+        CameraCharacteristics info = infoNow;
+        Handler handler = handlerNow;
+        if (live == null || device == null || info == null || handler == null || reader == null) return;
+        try {
+            Rect crop = crop(info, zoomNow);
+            CaptureRequest.Builder request = device.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW);
+            request.addTarget(reader.getSurface());
+            if (crop != null) request.set(CaptureRequest.SCALER_CROP_REGION, crop);
+            request.set(CaptureRequest.FLASH_MODE, flashNow ? CaptureRequest.FLASH_MODE_TORCH : CaptureRequest.FLASH_MODE_OFF);
+            live.setRepeatingRequest(request.build(), null, handler);
+        } catch (Exception error) {
+            LinkService.postStatus("The camera preview stopped.");
+        }
+    }
+
+    private void stopMic() {
+        synchronized (micLock) {
+            if (mic == null) return;
+            micOwner.release(() -> {
+                try {
+                    mic.stop();
+                } catch (Exception ignored) {
+                }
+                mic.release();
+                mic = null;
+            });
         }
     }
 

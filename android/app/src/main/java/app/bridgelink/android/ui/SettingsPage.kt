@@ -1,10 +1,14 @@
 package app.bridgelink.android.ui
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 
@@ -111,15 +115,27 @@ fun SettingsPage(model: PhoneModel, actions: PhoneActions) {
         )
         Text(if (model.lockOn) "On. The Mac locks when your phone walks away." else "Off. Turn on to lock the Mac when your phone walks away.")
         BigButton(if (model.lockOn) "Turn leave-lock off" else "Turn leave-lock on", "lock-toggle", actions::toggleLock)
-        Text("Let the Mac show this phone's screen")
-        Text(if (model.screenShareOn) "On. The Mac can ask. You still tap Allow each time." else "Off. The Mac cannot ask to see your screen.")
-        BigButton(if (model.screenShareOn) "Turn screen sharing off" else "Turn screen sharing on", "mirror-flag", actions::toggleScreenShare)
-        Text("Let the Mac use this phone's camera")
-        Text(if (model.cameraAskOn) "On. The Mac can ask. You still tap Allow each time." else "Off. The Mac cannot ask for the camera.")
-        BigButton(if (model.cameraAskOn) "Turn camera sharing off" else "Turn camera sharing on", "camera-flag", actions::toggleCameraAsk)
-        Text("Let the Mac control this phone")
-        Text(if (model.phoneControlOn) "On. Works only while screen share is running." else "Off. The Mac cannot tap or type on this phone.")
-        BigButton(if (model.phoneControlOn) "Turn phone control off" else "Turn phone control on", "control-flag", actions::togglePhoneControl)
+        FlagSwitch(
+            "Let the Mac show this phone's screen",
+            if (model.screenShareOn) "On. The Mac can ask. You still tap Allow each time." else "Off. The Mac cannot ask to see your screen.",
+            model.screenShareOn,
+            "mirror-flag",
+            actions::toggleScreenShare,
+        )
+        FlagSwitch(
+            "Let the Mac use this phone's camera",
+            if (model.cameraAskOn) "On. The Mac can ask. You still tap Allow each time." else "Off. The Mac cannot ask for the camera.",
+            model.cameraAskOn,
+            "camera-flag",
+            actions::toggleCameraAsk,
+        )
+        FlagSwitch(
+            "Let the Mac control this phone",
+            if (model.phoneControlOn) "On. Works only while screen share is running." else "Off. The Mac cannot tap or type on this phone.",
+            model.phoneControlOn,
+            "control-flag",
+            actions::togglePhoneControl,
+        )
         BigButton(if (model.atDesk) "I left the desk" else "I am at my desk", "at-desk", actions::toggleDesk, tonal = true)
         BigButton("Save lock settings", "lock-save", actions::saveLock, tonal = true)
         if (model.version.isNotEmpty()) {
@@ -127,5 +143,16 @@ fun SettingsPage(model: PhoneModel, actions: PhoneActions) {
         }
         Text("Recent", style = MaterialTheme.typography.titleMedium)
         RecentList(model.lines)
+    }
+}
+
+@Composable
+private fun FlagSwitch(title: String, status: String, on: Boolean, tag: String, toggle: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title)
+            Text(status)
+        }
+        Switch(checked = on, onCheckedChange = { toggle() }, modifier = Modifier.testTag(tag))
     }
 }
