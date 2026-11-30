@@ -652,10 +652,8 @@ class PhoneWork(private val activity: MainActivity) {
                             model.status = app.bridgelink.android.protocol.HistoryReplay.GONE
                             return@runOnUiThread
                         }
-                        val view = app.bridgelink.android.protocol.HistoryOpen.viewIntent(activity, body)
-                        try {
-                            activity.startActivity(view)
-                        } catch (_: Exception) {
+                        // The intent is built inside HistoryOpen.open's try: FileProvider throws for paths it does not map.
+                        if (!app.bridgelink.android.protocol.HistoryOpen.open(activity, body)) {
                             model.status = "Could not open that file. It may have been deleted."
                         }
                     }

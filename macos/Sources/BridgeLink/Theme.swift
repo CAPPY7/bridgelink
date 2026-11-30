@@ -25,7 +25,7 @@ enum Theme {
     static let secondaryBorder = paint(ThemeTokens.hex.secondaryBorder)
     static let fieldBg = paint(ThemeTokens.hex.field)
     static let fieldBorder = paint(ThemeTokens.hex.fieldBorder)
-    static let placeholder = paint(ThemeTokens.hex.placeholder, opacity: 0.7)
+    static let placeholder = paint(ThemeTokens.hex.placeholder)
     static let accent = paint(ThemeTokens.hex.accent)
     static let onAccent = paint(ThemeTokens.hex.onAccent)
     static let text = paint(ThemeTokens.hex.text)
@@ -204,6 +204,7 @@ struct ThemeButton: View {
                 .font(Theme.button)
                 .foregroundStyle(foreground)
                 .lineLimit(1)
+                .fixedSize(horizontal: !expands, vertical: false)
                 .padding(.horizontal, 14)
                 .frame(maxWidth: expands ? .infinity : nil)
                 .frame(height: height)
@@ -249,24 +250,31 @@ struct ThemeField: View {
     var onSubmit: (() -> Void)? = nil
 
     var body: some View {
-        TextField(
-            "",
-            text: $text,
-            prompt: Text(placeholder).foregroundColor(Theme.placeholder),
-            axis: axis
-        )
-        .textFieldStyle(.plain)
-        .font(Theme.body)
-        .foregroundStyle(Theme.text)
-        .padding(.horizontal, 12)
-        .padding(.vertical, axis == .vertical ? 10 : 0)
-        .frame(minHeight: 40)
-        .frame(height: axis == .horizontal ? CGFloat(40) : nil)
-        .background(Theme.fieldBg)
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Theme.fieldBorder, lineWidth: 1))
-        .accessibilityLabel(placeholder)
-        .onSubmit { onSubmit?() }
+        // macOS draws a TextField prompt in its own dim system colour and ignores foregroundColor,
+        // so the hint is drawn here as a light grey label behind the empty field (design: #9AA0AC).
+        TextField("", text: $text, axis: axis)
+            .textFieldStyle(.plain)
+            .font(Theme.body)
+            .foregroundStyle(Theme.text)
+            .background(alignment: axis == .vertical ? .topLeading : .leading) {
+                if text.isEmpty {
+                    Text(placeholder)
+                        .font(Theme.body)
+                        .foregroundStyle(Theme.placeholder)
+                        .lineLimit(1)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, axis == .vertical ? 10 : 0)
+            .frame(minHeight: 40)
+            .frame(height: axis == .horizontal ? CGFloat(40) : nil)
+            .background(Theme.fieldBg)
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Theme.fieldBorder, lineWidth: 1))
+            .accessibilityLabel(placeholder)
+            .onSubmit { onSubmit?() }
     }
 }
 

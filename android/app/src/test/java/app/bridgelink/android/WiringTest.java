@@ -109,22 +109,60 @@ public class WiringTest {
     }
 
     @Test
+    public void openHistoryOutsideProviderPathsDoesNotCrash() throws Exception {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        java.io.File odd = new java.io.File(activity.getCacheDir(), "elsewhere/note.txt");
+        odd.getParentFile().mkdirs();
+        java.nio.file.Files.write(odd.toPath(), "hi".getBytes(StandardCharsets.UTF_8));
+        // FileProvider does not map cache/elsewhere/: building the intent throws. open() must catch it.
+        boolean threw = false;
+        try {
+            HistoryOpen.viewIntent(activity, odd.getPath());
+        } catch (IllegalArgumentException e) {
+            threw = true;
+        }
+        assertTrue(threw);
+        assertFalse(HistoryOpen.open(activity, odd.getPath()));
+        assertNull(Shadows.shadowOf(activity).getNextStartedActivity());
+        assertTrue(HistoryOpen.open(activity, "content://app.bridgelink.android/photo"));
+        Intent started = Shadows.shadowOf(activity).getNextStartedActivity();
+        assertNotNull(started);
+        assertEquals("content", started.getData().getScheme());
+    }
+
+    @Test
     public void multiSendStoresOneSourcePerRow() throws Exception {
         LinkService core = attachedService();
         core.files = new FileBridge(core);
         core.paired = true;
-        core.sinkWrites = true;
-        core.skipHaveWait = true;
+        // Real wiring: writes go through LinkCore.writeRaw into a real FrameChannel over a fake Mac socket.
+        java.io.ByteArrayOutputStream wire = connectFakeMac(core);
+        try {
+            sendTwoAndCheckRows(core, wire);
+        } finally {
+            // Close through the real path so the channel's deadline thread ends before other tests count threads.
+            core.closeSocket();
+            for (int i = 0; i < 40 && app.bridgelink.android.protocol.FrameChannel.deadlineThreads() > 0; i++) {
+                Thread.sleep(50);
+            }
+        }
+    }
+
+    private static void sendTwoAndCheckRows(LinkService core, java.io.ByteArrayOutputStream wire) throws Exception {
         Uri first = Uri.parse("content://app.bridgelink.test/one");
         Uri second = Uri.parse("content://app.bridgelink.test/two");
         ShadowContentResolver resolver = Shadows.shadowOf(core.getContentResolver());
         resolver.registerInputStream(first, new ByteArrayInputStream("hello".getBytes(StandardCharsets.UTF_8)));
         resolver.registerInputStream(second, new ByteArrayInputStream("world".getBytes(StandardCharsets.UTF_8)));
-        core.desk.deliver(first + "\n" + second);
+        // Sends run off the main thread in the app (FrameChannel refuses main-thread writes), so do the same here.
+        Thread sender = new Thread(() -> core.desk.deliver(first + "\n" + second), "test-send");
+        sender.start();
+        sender.join(20_000);
         java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newSingleThreadExecutor();
         List<HistoryEntry> rows = List.of();
         try {
-            for (int i = 0; i < 40; i++) {
+            // Each file waits up to 800 ms for the Mac's resume offset (the fake Mac never sends one).
+            for (int i = 0; i < 160; i++) {
                 rows = pool.submit(() -> HistoryDatabase.get(core).history().search("%", 20, 0)).get();
                 if (rows.size() >= 2) break;
                 Thread.sleep(50);
@@ -139,6 +177,48 @@ public class WiringTest {
         }
         assertTrue(rows.get(0).body.equals(first.toString()) || rows.get(1).body.equals(first.toString()));
         assertTrue(rows.get(0).body.equals(second.toString()) || rows.get(1).body.equals(second.toString()));
+        String sent;
+        synchronized (wire) {
+            sent = new String(wire.toByteArray(), StandardCharsets.ISO_8859_1);
+        }
+        assertTrue("file frames must reach the socket", sent.contains("android"));
+    }
+
+    /** Puts a real FrameChannel over an in-memory socket into the service's live attempt, as runConnect does. */
+    private static java.io.ByteArrayOutputStream connectFakeMac(LinkCore core) throws Exception {
+        java.io.ByteArrayOutputStream wire = new java.io.ByteArrayOutputStream();
+        java.io.OutputStream out = new java.io.OutputStream() {
+            @Override
+            public void write(int b) {
+                synchronized (wire) {
+                    wire.write(b);
+                }
+            }
+
+            @Override
+            public void write(byte[] b, int off, int len) {
+                synchronized (wire) {
+                    wire.write(b, off, len);
+                }
+            }
+        };
+        java.net.Socket socket = new java.net.Socket() {
+            @Override
+            public java.io.OutputStream getOutputStream() {
+                return out;
+            }
+        };
+        Class<?> attemptClass = Class.forName("app.bridgelink.android.LinkCore$Attempt");
+        java.lang.reflect.Constructor<?> make = attemptClass.getDeclaredConstructor(int.class);
+        make.setAccessible(true);
+        Object attempt = make.newInstance(1);
+        java.lang.reflect.Field channel = attemptClass.getDeclaredField("channel");
+        channel.setAccessible(true);
+        channel.set(attempt, new app.bridgelink.android.protocol.FrameChannel(socket));
+        java.lang.reflect.Field live = LinkCore.class.getDeclaredField("attempt");
+        live.setAccessible(true);
+        live.set(core, attempt);
+        return wire;
     }
 
     private static LinkService attachedService() throws Exception {

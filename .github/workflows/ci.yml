@@ -58,6 +58,7 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/pillow"
           "$RUNNER_TEMP/pillow/bin/pip" install pillow
+          "$RUNNER_TEMP/pillow/bin/python" scripts/test-design-compare.py
           "$RUNNER_TEMP/pillow/bin/python" scripts/design-compare.py
       - name: Upload Mac screenshots
         if: always()

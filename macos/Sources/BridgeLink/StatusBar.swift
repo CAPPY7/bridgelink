@@ -108,6 +108,9 @@ final class MenuHost: NSObject, NSWindowDelegate {
             let host = NSHostingController(rootView: DeskWindow().environmentObject(model))
             let window = NSWindow(contentViewController: host)
             window.title = "BridgeLink"
+            // The desk window is always dark. Without this, system controls (the address menu,
+            // scroll bars, text carets) follow a light Mac and draw white on the dark page.
+            window.appearance = NSAppearance(named: .darkAqua)
             window.setContentSize(NSSize(width: 980, height: 680))
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             window.isReleasedWhenClosed = false

@@ -180,19 +180,56 @@ struct DeskDetail: View {
                 .font(Theme.cardTitle)
                 .foregroundStyle(Theme.text)
                 .lineLimit(2)
-            HStack(spacing: 8) {
-                ThemeButton("Previous", height: 30) { model.sendMedia("previous") }
-                ThemeButton(playing ? "Pause" : "Play", kind: .accent, height: 30) {
-                    model.sendMedia(playing ? "pause" : "play")
+            // At the smallest window the card is narrow: the volume moves under the buttons
+            // instead of squeezing "Previous" and "Pause" into "Pre…" and "Pa…".
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    mediaButtons(playing)
+                    Spacer(minLength: 8)
+                    volumeLabel
                 }
-                ThemeButton("Next", height: 30) { model.sendMedia("next") }
-                Spacer(minLength: 8)
-                Text("Volume \(model.volumeText)")
-                    .font(Theme.caption)
-                    .foregroundStyle(Theme.secondary)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) { mediaButtons(playing) }
+                    volumeLabel
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private func mediaButtons(_ playing: Bool) -> some View {
+        ThemeButton("Previous", height: 30) { model.sendMedia("previous") }
+        ThemeButton(playing ? "Pause" : "Play", kind: .accent, height: 30) {
+            model.sendMedia(playing ? "pause" : "play")
+        }
+        ThemeButton("Next", height: 30) { model.sendMedia("next") }
+    }
+
+    private var volumeLabel: some View {
+        Text("Volume \(model.volumeText)")
+            .font(Theme.caption)
+            .foregroundStyle(Theme.secondary)
+            .lineLimit(1)
+            .fixedSize()
+    }
+
+    private var inboxFilterChoices: some View {
+        ThemeChoices(
+            options: [
+                ("All", "All"),
+                ("Notifications", "Notifications"),
+                ("Messages", "Messages"),
+                ("Files", "Files"),
+            ],
+            value: $inboxFilter,
+            access: "Inbox filter"
+        )
+        .frame(minWidth: 440, maxWidth: 460)
+    }
+
+    private var inboxSearch: some View {
+        ThemeField(placeholder: "Search (passwords and codes are never shown)", text: $inboxQuery)
     }
 
     private var notifications: some View {
@@ -226,19 +263,16 @@ struct DeskDetail: View {
                     .padding(.vertical, 6)
                 }
             }
-            HStack(spacing: 12) {
-                ThemeChoices(
-                    options: [
-                        ("All", "All"),
-                        ("Notifications", "Notifications"),
-                        ("Messages", "Messages"),
-                        ("Files", "Files"),
-                    ],
-                    value: $inboxFilter,
-                    access: "Inbox filter"
-                )
-                .frame(maxWidth: 460)
-                ThemeField(placeholder: "Search (passwords and codes are never shown)", text: $inboxQuery)
+            // At the smallest window the search box moves under the filter, so "Notifications" is never cut to "Notificati…".
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    inboxFilterChoices
+                    inboxSearch.frame(minWidth: 280)
+                }
+                VStack(alignment: .leading, spacing: 12) {
+                    inboxFilterChoices
+                    inboxSearch
+                }
             }
             inboxList
             ThemeSection(text: "More")
@@ -481,7 +515,7 @@ struct DeskDetail: View {
             }
             ThemeCard {
                 Text("Paired phone").font(Theme.cardTitle).foregroundStyle(Theme.text)
-                Text("This Mac: \(listenHost) · port \(model.listenPort)")
+                Text(verbatim: DeviceLabels.thisMac(host: listenHost, port: model.listenPort))
                     .font(Theme.caption)
                     .foregroundStyle(Theme.secondary)
                     .textSelection(.enabled)
@@ -500,6 +534,9 @@ struct DeskDetail: View {
                     Picker("Address in the QR", selection: $model.chosenAddress) {
                         ForEach(model.addressChoices, id: \.self) { Text($0).tag($0) }
                     }
+                    .pickerStyle(.menu)
+                    .foregroundStyle(Theme.text)
+                    .environment(\.colorScheme, .dark)
                     .frame(maxWidth: 360)
                     .accessibilityLabel("Address in the QR")
                 }

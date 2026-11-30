@@ -224,7 +224,6 @@ final class LinkDesk {
     }
 
     private long waitHave(String id) {
-        if (core.skipHaveWait) return 0;
         core.dropFolderAck(id);
         long end = System.currentTimeMillis() + 800;
         while (System.currentTimeMillis() < end) {

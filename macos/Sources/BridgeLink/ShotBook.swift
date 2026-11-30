@@ -56,45 +56,78 @@ enum ShotBook {
         try writePNG(image, folder.appendingPathComponent(name))
     }
 
-    /// NavigationSplitView does not draw in ImageRenderer, so the window is shown off to the side.
+    /// NavigationSplitView and ScrollView pages do not draw in ImageRenderer, so the window is shown off to the side
+    /// and drawn with cacheDisplay. The design shots use the same path at 2x so they match the 2560 px design files.
     @MainActor
-    private static func saveWindow(_ model: LinkModel, _ tab: DeskTab, _ name: String, _ folder: URL, _ scheme: ColorScheme) throws {
+    private static func saveWindow(
+        _ model: LinkModel,
+        _ tab: DeskTab,
+        _ name: String,
+        _ folder: URL,
+        _ scheme: ColorScheme,
+        width: CGFloat = 980,
+        height: CGFloat = 640,
+        scale: CGFloat = 1
+    ) throws {
         let view = DeskWindow(tab: tab)
             .environmentObject(model)
             .environment(\.colorScheme, scheme)
-            .frame(width: 980, height: 640)
+            .frame(width: width, height: height)
         let host = NSHostingView(rootView: view)
-        host.frame = NSRect(x: 0, y: 0, width: 980, height: 640)
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 980, height: 640),
+        host.frame = NSRect(x: 0, y: 0, width: width, height: height)
+        let window = ShotWindow(
+            contentRect: NSRect(x: 0, y: 0, width: width, height: height),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
             defer: false
         )
         window.title = "BridgeLink"
-        window.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
+        // Same as MenuHost.openDesk: the desk window is always dark, whatever the Mac uses.
+        window.appearance = NSAppearance(named: .darkAqua)
         window.contentView = host
-        window.setFrameOrigin(NSPoint(x: -4000, y: -4000))
+        window.setContentSize(NSSize(width: width, height: height))
+        window.setFrameOrigin(NSPoint(x: -6000, y: -6000))
         window.orderFrontRegardless()
         host.layoutSubtreeIfNeeded()
         for _ in 0..<8 {
             RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.05))
         }
         host.layoutSubtreeIfNeeded()
-        guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else {
-            window.close()
+        defer { window.close() }
+        guard let rep = NSBitmapImageRep(
+            bitmapDataPlanes: nil,
+            pixelsWide: Int(width * scale),
+            pixelsHigh: Int(height * scale),
+            bitsPerSample: 8,
+            samplesPerPixel: 4,
+            hasAlpha: true,
+            isPlanar: false,
+            colorSpaceName: .deviceRGB,
+            bytesPerRow: 0,
+            bitsPerPixel: 32
+        ) else {
             throw CocoaError(.fileWriteUnknown)
         }
+        rep.size = NSSize(width: width, height: height)
         host.cacheDisplay(in: host.bounds, to: rep)
+        if blank(rep) {
+            fputs("blank page in \(name): only the sidebar drew\n", stderr)
+            throw CocoaError(.fileWriteUnknown)
+        }
         guard let png = rep.representation(using: .png, properties: [:]), !png.isEmpty else {
-            window.close()
             throw CocoaError(.fileWriteUnknown)
         }
         try png.write(to: folder.appendingPathComponent(name))
-        window.close()
     }
 
-    /// Design shots use ImageRenderer. The sidebar is a plain HStack, so it draws without a window.
+    @MainActor
+    private static func blank(_ rep: NSBitmapImageRep) -> Bool {
+        guard let data = rep.bitmapData, rep.samplesPerPixel == 4, rep.bitsPerSample == 8 else { return true }
+        let bytes = [UInt8](UnsafeBufferPointer(start: data, count: rep.bytesPerRow * rep.pixelsHigh))
+        return ShotCheck.pageIsBlank(rgba: bytes, width: rep.pixelsWide, height: rep.pixelsHigh, bytesPerRow: rep.bytesPerRow)
+    }
+
+    /// Design shots use the same off-screen window as saveWindow, at 1280 pt wide and 2x, in dark mode.
     @MainActor
     private static func saveDesignShots(_ model: LinkModel, _ folder: URL) throws {
         model.phase = .listening
@@ -161,28 +194,8 @@ enum ShotBook {
             (.settings, "mac-design-Settings.png", 1400),
         ]
         for page in pages {
-            try saveRendered(model, page.0, page.1, folder, 1280, page.2)
+            try saveWindow(model, page.0, page.1, folder, .dark, width: 1280, height: page.2, scale: 2)
         }
-    }
-
-    @MainActor
-    private static func saveRendered(_ model: LinkModel, _ tab: DeskTab, _ name: String, _ folder: URL, _ width: CGFloat, _ height: CGFloat) throws {
-        let view = DeskWindow(tab: tab)
-            .environmentObject(model)
-            .environment(\.colorScheme, .dark)
-            .frame(width: width, height: height)
-        let renderer = ImageRenderer(content: view)
-        renderer.scale = 2
-        renderer.proposedSize = ProposedViewSize(width: width, height: height)
-        guard let cg = renderer.cgImage else {
-            throw CocoaError(.fileWriteUnknown)
-        }
-        let rep = NSBitmapImageRep(cgImage: cg)
-        guard let png = rep.representation(using: .png, properties: [:]),
-              !png.isEmpty else {
-            throw CocoaError(.fileWriteUnknown)
-        }
-        try png.write(to: folder.appendingPathComponent(name))
     }
 
     @MainActor
@@ -194,5 +207,12 @@ enum ShotBook {
             throw CocoaError(.fileWriteUnknown)
         }
         try png.write(to: url)
+    }
+}
+
+/// Titled windows are normally pulled back onto the screen. The shots need the exact off-screen size (Settings is 1400 pt tall).
+private final class ShotWindow: NSWindow {
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
+        frameRect
     }
 }

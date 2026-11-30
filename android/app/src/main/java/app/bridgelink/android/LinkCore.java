@@ -36,7 +36,6 @@ import app.bridgelink.android.protocol.HelloPlan;
 import app.bridgelink.android.protocol.HostMerge;
 import app.bridgelink.android.protocol.LinkFailure;
 import app.bridgelink.android.protocol.LinkState;
-import app.bridgelink.android.protocol.MacBook;
 import app.bridgelink.android.protocol.MacList;
 import app.bridgelink.android.protocol.Outbox;
 import app.bridgelink.android.protocol.PairGate;
@@ -45,9 +44,7 @@ import app.bridgelink.android.protocol.ServiceDoor;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.security.SecureRandom;
-import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -60,7 +57,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509TrustManager;
 
 class LinkCore extends Service {
     public static final String ACTION_CONNECT = "app.bridgelink.android.CONNECT";
@@ -389,7 +385,7 @@ class LinkCore extends Service {
                 next.close();
                 return;
             }
-            String seen = fingerprint((X509Certificate) next.getSession().getPeerCertificates()[0]);
+            String seen = PinningTrust.fingerprint((X509Certificate) next.getSession().getPeerCertificates()[0]);
             sessionFp = seen;
             matchCode = "";
             macCommit = "";
@@ -682,11 +678,7 @@ class LinkCore extends Service {
         writeRaw(Frame.encode(Frame.JSON, envelope.toJsonString().getBytes(StandardCharsets.UTF_8)));
     }
 
-    volatile boolean sinkWrites;
-    volatile boolean skipHaveWait;
-
     void writeRaw(byte[] framed) throws Exception {
-        if (sinkWrites) return;
         Attempt current = attempt;
         if (current != null && current.channel != null && !current.closed) {
             current.channel.write(framed);
@@ -813,54 +805,6 @@ class LinkCore extends Service {
             }
         };
         manager.registerDefaultNetworkCallback(networkCallback);
-    }
-
-    private static String fingerprint(X509Certificate certificate) throws CertificateException {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(certificate.getEncoded());
-            StringBuilder builder = new StringBuilder();
-            for (byte value : digest) builder.append(String.format("%02x", value));
-            return builder.toString();
-        } catch (Exception error) {
-            throw new CertificateException(error);
-        }
-    }
-
-    private static final class PinningTrust implements X509TrustManager {
-        private final android.content.Context context;
-
-        PinningTrust(android.content.Context context) {
-            this.context = context.getApplicationContext();
-        }
-
-        @Override
-        public void checkClientTrusted(X509Certificate[] chain, String auth) throws CertificateException {
-            throw new CertificateException("This phone does not accept a client certificate.");
-        }
-
-        @Override
-        public void checkServerTrusted(X509Certificate[] chain, String auth) throws CertificateException {
-            if (chain == null || chain.length == 0) throw new CertificateException("No certificate");
-            String fp = fingerprint(chain[0]);
-            android.content.SharedPreferences prefs = Prefs.open(context);
-            String pinned = prefs.getString("fp", "");
-            if (MacBook.known(prefs.getString("macTokens", ""), fp)) {
-                return;
-            }
-            if (pinned == null || pinned.isEmpty()) {
-                // The handshake may finish so a match code can be shown. The fingerprint is not saved
-                // until the QR proof or the confirmed match code says this is the Mac.
-                return;
-            }
-            if (!MessageDigest.isEqual(pinned.getBytes(StandardCharsets.UTF_8), fp.getBytes(StandardCharsets.UTF_8))) {
-                throw new CertificateException(new LinkFailure(LinkFailure.Kind.KEY_CHANGED, LinkFailure.message(LinkFailure.Kind.KEY_CHANGED)));
-            }
-        }
-
-        @Override
-        public X509Certificate[] getAcceptedIssuers() {
-            return new X509Certificate[0];
-        }
     }
 
     /** One connection attempt. Its threads own the socket. close() does not wait for a write. */

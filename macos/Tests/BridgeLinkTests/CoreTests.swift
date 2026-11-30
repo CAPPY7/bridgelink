@@ -650,6 +650,69 @@ final class CoreTests: XCTestCase {
         XCTAssertFalse(input.newValue)
     }
 
+    private func shot(width: Int, height: Int, sidebar: Int, page: (Int, Int) -> UInt8) -> [UInt8] {
+        var px = [UInt8](repeating: 255, count: width * height * 4)
+        for y in 0..<height {
+            for x in 0..<width {
+                let i = (y * width + x) * 4
+                let v: UInt8 = x < sidebar ? UInt8((x * 7 + y * 3) % 200) : page(x, y)
+                px[i] = v; px[i + 1] = v; px[i + 2] = v; px[i + 3] = 255
+            }
+        }
+        return px
+    }
+
+    func testDevicesPortHasNoGroupingComma() {
+        XCTAssertEqual(DeviceLabels.thisMac(host: "192.168.1.20", port: 8787), "This Mac: 192.168.1.20 · port 8787")
+        XCTAssertFalse(DeviceLabels.thisMac(host: "h", port: 18787).contains(","))
+    }
+
+    func testPlaceholderIsReadableOnTheField() {
+        func lum(_ hex: String) -> Double {
+            let v = UInt64(hex, radix: 16) ?? 0
+            func ch(_ c: UInt64) -> Double {
+                let x = Double(c & 0xFF) / 255
+                return x <= 0.03928 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * ch(v >> 16) + 0.7152 * ch(v >> 8) + 0.0722 * ch(v)
+        }
+        let a = lum(ThemeTokens.hex.placeholder), b = lum(ThemeTokens.hex.field)
+        let ratio = (max(a, b) + 0.05) / (min(a, b) + 0.05)
+        XCTAssertGreaterThan(ratio, 4.5, "hint text must be light grey on the dark field")
+    }
+
+    func testShotCheckFailsWhenOnlySidebarDraws() {
+        // The v1.1.2 D9 bug: a busy sidebar and a flat page.
+        let blank = shot(width: 200, height: 120, sidebar: 48) { _, _ in 22 }
+        XCTAssertTrue(ShotCheck.pageIsBlank(rgba: blank, width: 200, height: 120, bytesPerRow: 800))
+        let nearlyFlat = shot(width: 200, height: 120, sidebar: 48) { x, _ in x % 50 == 0 ? 23 : 22 }
+        XCTAssertTrue(ShotCheck.pageIsBlank(rgba: nearlyFlat, width: 200, height: 120, bytesPerRow: 800))
+    }
+
+    func testShotCheckPassesARealPage() {
+        let page = shot(width: 200, height: 120, sidebar: 48) { x, y in
+            (y / 10) % 2 == 0 ? UInt8(20 + (x % 40) * 5) : 30
+        }
+        XCTAssertFalse(ShotCheck.pageIsBlank(rgba: page, width: 200, height: 120, bytesPerRow: 800))
+        XCTAssertTrue(ShotCheck.pageIsBlank(rgba: [], width: 0, height: 0, bytesPerRow: 0))
+    }
+
+    func testPhoneOnIsAcceptedWhenMacSwitchAlreadyOn() {
+        // Mac folder / trackpad already on: the phone's "on" is a no-op, never the false "Turn this on from the Mac."
+        let folder = RemoteSwitch.apply(current: true, requested: true)
+        XCTAssertFalse(folder.refused)
+        XCTAssertTrue(folder.newValue)
+        let input = RemoteSwitch.apply(current: true, requested: true)
+        XCTAssertFalse(input.refused)
+        XCTAssertTrue(input.newValue)
+        // Still refused while the Mac switch is off.
+        XCTAssertTrue(RemoteSwitch.apply(current: false, requested: true).refused)
+        // Off from the phone while already off is fine.
+        let offOff = RemoteSwitch.apply(current: false, requested: false)
+        XCTAssertFalse(offOff.refused)
+        XCTAssertFalse(offOff.newValue)
+    }
+
     func testPointerIgnoredWhileMacInputOff() {
         XCTAssertFalse(RemoteSwitch.pointer(false))
         XCTAssertTrue(RemoteSwitch.pointer(true))
