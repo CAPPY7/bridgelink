@@ -1,5 +1,7 @@
 # Progress
 
+v1.1.2 is the phone-switch and Mac design build. Nothing in 1.1.2 has been tried on a real phone or Mac. CI is green: https://github.com/CAPPY7/bridgelink/actions/runs/46352138461 (android, mac, web, and emulator all passed) on e9bf058. The tag is published only after that same green commit.
+
 v1.1.1 is the fix build on top of the published v1.1.0. Nothing in 1.1.1 has been tried on a real phone or Mac. The tag is published only after android, mac, web, and emulator are green on the same commit.
 
 v1.1.0 is the phase 2 build. v1.0.1 was the published fix build. There is no v1.0.0 release. Nothing in 1.1.0 has been tried on a real phone or Mac.
