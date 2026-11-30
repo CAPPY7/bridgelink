@@ -155,8 +155,11 @@ class PhoneWork(private val activity: MainActivity) {
     fun findMac() {
         if (activity.browser == null) {
             activity.browser = MacBrowser(activity, object : MacBrowser.Callback {
-                override fun onHost(found: String) {
-                    activity.runOnUiThread { model.host = found }
+                override fun onHost(found: String, port: Int) {
+                    activity.runOnUiThread {
+                        model.host = found
+                        if (port > 0) model.port = port.toString()
+                    }
                 }
 
                 override fun onStatus(text: String) {

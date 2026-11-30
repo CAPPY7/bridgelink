@@ -10,6 +10,7 @@ import android.os.Build;
 
 import com.google.gson.JsonObject;
 
+import app.bridgelink.android.protocol.CamControl;
 import app.bridgelink.android.protocol.ControlGate;
 import app.bridgelink.android.protocol.Envelope;
 import app.bridgelink.android.protocol.Features;
@@ -132,6 +133,20 @@ public final class PhoneSix {
                 out.status("The Mac closed the camera.");
                 return true;
             }
+            case "mirror_key" -> {
+                Runnable ask = LinkCore.keyRequester();
+                if (ask != null) ask.run();
+                return true;
+            }
+            case "cam_set" -> {
+                CamControl.Session control = CamControl.live();
+                if (control == null || !CamService.live()) {
+                    reply("cam_state", "The camera is not on. Press Start camera.");
+                    return true;
+                }
+                control.update(message.text("facing"), message.text("zoom"), message.text("flash"), message.text("mic"));
+                return true;
+            }
             case "control" -> {
                 if (!shouldTouch(gates.paired(), gates.flags(), gates.mirrorActive())) {
                     out.status(ControlGate.OFF);
@@ -159,6 +174,11 @@ public final class PhoneSix {
                 return false;
             }
         }
+    }
+
+    public void onMacSleep() {
+        context.stopService(new android.content.Intent(context, MirrorService.class));
+        context.stopService(new android.content.Intent(context, CamService.class));
     }
 
     static boolean shouldTouch(boolean paired, String flags, boolean mirrorActive) {

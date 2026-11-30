@@ -111,7 +111,7 @@ public enum StageSix {
     }
 
     public static func toAvcc(_ data: Data) -> Data? {
-        if data.isEmpty || data.count > 256 * 1024 { return nil }
+        if data.isEmpty || data.count > 2 * 1024 * 1024 { return nil }
         let nals = splitNals(data)
         if nals.isEmpty {
             var out = Data()
@@ -297,7 +297,7 @@ public enum StageSix {
         return code + codeSize(bytes, code)
     }
 
-    private static func splitNals(_ data: Data) -> [Data] {
+    public static func splitNals(_ data: Data) -> [Data] {
         let bytes = [UInt8](data)
         var codes: [Int] = []
         var at = 0
@@ -330,7 +330,7 @@ public enum StageSix {
         return 3
     }
 
-    private static func appendInt(_ value: Int, _ bytes: Int, _ out: inout Data) {
+    public static func appendInt(_ value: Int, _ bytes: Int, _ out: inout Data) {
         var shift = (bytes - 1) * 8
         for _ in 0..<bytes {
             out.append(UInt8((value >> shift) & 0xff))

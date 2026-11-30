@@ -20,6 +20,10 @@ enum class Page(val label: String, val title: String) {
 class PhoneModel {
     var page by mutableStateOf(Page.Home)
     var status by mutableStateOf("Not connected")
+    var linked by mutableStateOf(false)
+    var linkPhase by mutableStateOf("IDLE")
+    var macAllows by mutableStateOf(false)
+    var macAccess by mutableStateOf(false)
     var lines by mutableStateOf(listOf<String>())
     var host by mutableStateOf("")
     var port by mutableStateOf("8787")

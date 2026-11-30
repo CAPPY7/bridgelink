@@ -24,10 +24,12 @@ public final class MediaQueue {
     private static final class Held {
         final byte[][] parts;
         final boolean key;
+        final boolean sets;
 
-        Held(byte[][] parts, boolean key) {
+        Held(byte[][] parts, boolean key, boolean sets) {
             this.parts = parts;
             this.key = key;
+            this.sets = sets;
         }
     }
 
@@ -64,18 +66,30 @@ public final class MediaQueue {
         if (lane.filled < lane.building.length) return new Result(true, false);
         byte[][] done = lane.building;
         boolean frameKey = lane.buildingKey;
+        boolean sets = (piece.flags & 2) != 0;
         lane.building = null;
         lane.filled = 0;
+        boolean ask = false;
         if (lane.ready.size() >= CAP) {
-            if (!frameKey) {
+            if (!sets && !frameKey) {
                 return new Result(false, piece.stream == 1);
             }
-            Held old = lane.ready.pollFirst();
-            if (old != null) lane.pieces -= old.parts.length;
+            Held old = null;
+            for (Held held : lane.ready) {
+                if (!held.sets) {
+                    old = held;
+                    break;
+                }
+            }
+            if (old != null) {
+                lane.ready.remove(old);
+                lane.pieces -= old.parts.length;
+                if (old.key) ask = true;
+            }
         }
-        lane.ready.addLast(new Held(done, frameKey));
+        lane.ready.addLast(new Held(done, frameKey && !sets, sets));
         lane.pieces += done.length;
-        return new Result(true, false);
+        return new Result(true, ask);
     }
 
     public synchronized void clear() {

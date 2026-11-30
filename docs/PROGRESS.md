@@ -1,5 +1,9 @@
 # Progress
 
+v1.1.4 is the device-test fix build (reconnect after sleep, mirror, webcam controls, trackpad allow, connected status). It is not tagged until android, mac, web, and emulator are green on the same commit. Nothing in 1.1.4 has been tried on a real phone or Mac.
+
+v1.1.3 is published. It has the Mac design check, readable hints, port text, and history safety. CI: https://github.com/CAPPY7/bridgelink/actions/runs/46360398950
+
 v1.1.2 is the phone-switch and Mac design build. Nothing in 1.1.2 has been tried on a real phone or Mac. CI is green: https://github.com/CAPPY7/bridgelink/actions/runs/46352138461 (android, mac, web, and emulator all passed) on e9bf058. The tag is published only after that same green commit.
 
 v1.1.1 is the fix build on top of the published v1.1.0. Nothing in 1.1.1 has been tried on a real phone or Mac. The tag is published only after android, mac, web, and emulator are green on the same commit.

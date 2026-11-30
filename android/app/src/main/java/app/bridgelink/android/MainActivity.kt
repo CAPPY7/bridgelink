@@ -105,6 +105,14 @@ class MainActivity : AppCompatActivity(), PhoneActions {
         override fun onReceive(context: Context?, intent: Intent?) {
             val next = intent?.getStringExtra(LinkService.EXTRA_STATUS)
             val line = intent?.getStringExtra(LinkService.EXTRA_LINE)
+            if (intent?.hasExtra(LinkService.EXTRA_LINKED) == true) {
+                model.linked = intent.getBooleanExtra(LinkService.EXTRA_LINKED, false)
+            }
+            val phase = intent?.getStringExtra(LinkService.EXTRA_PHASE)
+            if (!phase.isNullOrEmpty()) model.linkPhase = phase
+            val prefs = Prefs.open(this)
+            model.macAllows = prefs.getBoolean("trackpadMac", false)
+            model.macAccess = prefs.getBoolean("trackpadAccess", false)
             if (next != null) {
                 model.status = next
                 six.onAsk(next)
@@ -143,6 +151,8 @@ class MainActivity : AppCompatActivity(), PhoneActions {
 
     override fun onStart() {
         super.onStart()
+        model.linked = LinkService.linked()
+        if (model.linked) model.linkPhase = "PAIRED"
         ContextCompat.registerReceiver(this, events, IntentFilter(LinkService.EVENT), ContextCompat.RECEIVER_NOT_EXPORTED)
         ContextCompat.registerReceiver(
             this,

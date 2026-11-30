@@ -12,7 +12,7 @@ import app.bridgelink.android.protocol.BrowseAgain;
 /** Looks for the Mac's `_bridgelink._tcp` advertisement and reports its address. */
 public final class MacBrowser {
     public interface Callback {
-        void onHost(String host);
+        void onHost(String host, int port);
         void onStatus(String status);
         default void onStopped() {}
     }
@@ -127,7 +127,7 @@ public final class MacBrowser {
                 byte[] raw = info.getAttributes() == null ? null : info.getAttributes().get("fp");
                 String seen = raw == null ? "" : new String(raw, StandardCharsets.UTF_8);
                 if (!expectedFp.isEmpty() && !BrowseAgain.sameMac(expectedFp, seen)) return;
-                callback.onHost(host);
+                callback.onHost(host, info.getPort());
                 callback.onStatus("Found " + host);
                 stop();
             }

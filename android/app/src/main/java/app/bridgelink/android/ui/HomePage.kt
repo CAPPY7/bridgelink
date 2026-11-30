@@ -37,9 +37,9 @@ fun HomePage(model: PhoneModel, actions: PhoneActions) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                ConnectionDot(StatusText.dot(model.status))
+                ConnectionDot(StatusText.dot(model.linked, model.linkPhase))
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(StatusText.title(model.status), style = MaterialTheme.typography.titleMedium)
+                    Text(StatusText.title(model.linked, model.linkPhase, model.macName), style = MaterialTheme.typography.titleMedium)
                     Text(model.status, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -154,6 +154,15 @@ fun RemotePage(model: PhoneModel, actions: PhoneActions) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         BigButton(if (model.trackpadOn) "Turn trackpad off" else "Turn trackpad on", "trackpad", actions::toggleTrackpad)
+        Text(if (model.trackpadOn) "Phone trackpad: On" else "Phone trackpad: Off")
+        Text(if (model.macAllows) "Mac allows it: Yes" else "Mac allows it: No — press Allow on the Mac")
+        Text(
+            if (model.macAccess) "Mac Accessibility: Yes"
+            else "Mac Accessibility: No — on the Mac: System Settings, Privacy and Security, Accessibility, turn on BridgeLink",
+        )
+        if (model.macAllows && !model.macAccess) {
+            Text("If BridgeLink is already on in Accessibility, remove it with the minus button and add it again. macOS sometimes keeps an old entry after an update.")
+        }
         Surface(
             modifier = Modifier
                 .fillMaxWidth()

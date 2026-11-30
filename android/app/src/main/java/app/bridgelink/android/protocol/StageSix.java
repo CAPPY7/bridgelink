@@ -53,6 +53,20 @@ public final class StageSix {
         return new Picture(width, height, rate, fps);
     }
 
+    /** Encoder sizes. Sides are multiples of 16. The plain fit() stays even, for older checks. */
+    public static Picture fit16(Picture box, int screenWidth, int screenHeight) {
+        Picture shaped = fit(box, screenWidth, screenHeight);
+        int width = down16(shaped.width);
+        int height = down16(shaped.height);
+        return new Picture(width, height, bitrateFor(width, height, shaped.fps), shaped.fps);
+    }
+
+    private static int down16(int value) {
+        int n = value - (value % 16);
+        if (n < 16) return 16;
+        return n;
+    }
+
     /** About 0.1 bit per pixel per frame, kept between 1 and 8 Mbps. */
     public static int bitrateFor(int width, int height, int fps) {
         long pixels = (long) Math.max(1, width) * Math.max(1, height);

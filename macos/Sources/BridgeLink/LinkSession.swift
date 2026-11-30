@@ -26,11 +26,13 @@ extension LinkModel {
                 book.touch(id: device.id, now: now)
                 saveBook()
                 promote(connection, id: id, name: device.name, token: token, deviceId: device.id)
+                DiagRing.add("hello result=token ok")
                 return
             }
             if !token.isEmpty {
                 pendingGate.fail(ip: Self.endpointHost(connection), now: now)
                 send(type: "error", payload: ["code": "bad_token", "body": "This phone is not paired"], on: connection)
+                DiagRing.add("hello result=bad_token")
                 connection.cancel()
                 finishPending(id)
                 note("Rejected an unknown phone. Paired phones stay linked.")

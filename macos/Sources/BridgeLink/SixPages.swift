@@ -19,20 +19,17 @@ final class SixHold: ObservableObject {
     @Published var picH = 720
     @Published var typeText = ""
     let video = H264Decoder()
-    let audio = PcmPlay()
     let pump: PicturePump
-    var mirrorParts: [Data] = []
-    var camParts: [Data] = []
-    var sps: Data?
-    var pps: Data?
 
     init() {
-        pump = PicturePump(video: video, audio: audio)
+        pump = PicturePump(video: video)
         video.onImage = { [weak self] image in
-            Task { @MainActor in self?.mirror = image }
+            let picture = NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
+            Task { @MainActor in self?.mirror = picture }
         }
         pump.onCamera = { [weak self] image in
-            Task { @MainActor in self?.camera = image }
+            let picture = NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
+            Task { @MainActor in self?.camera = picture }
         }
     }
 }
@@ -145,10 +142,25 @@ private struct WebcamBody: View {
             HStack(spacing: 8) {
                 ThemeButton(six.facing == "front" ? "Front camera" : "Back camera", height: 32) {
                     six.facing = six.facing == "front" ? "back" : "front"
+                    if six.camOn { model.updateCamera() }
                 }
-                ThemeButton("Zoom \(six.zoom)", height: 32) { six.zoom = six.zoom >= 8 ? 1 : six.zoom + 1 }
-                ThemeButton(six.flash ? "Flash on" : "Flash off", height: 32) { six.flash.toggle() }
-                ThemeButton(six.mic ? "Mic on" : "Mic off", height: 32) { six.mic.toggle() }
+                ThemeButton("Zoom −", height: 32) {
+                    six.zoom = max(1, six.zoom - 1)
+                    if six.camOn { model.updateCamera() }
+                }
+                Text(String(six.zoom)).font(Theme.body).foregroundStyle(Theme.text)
+                ThemeButton("Zoom +", height: 32) {
+                    six.zoom = min(8, six.zoom + 1)
+                    if six.camOn { model.updateCamera() }
+                }
+                ThemeButton(six.flash ? "Flash on" : "Flash off", height: 32) {
+                    six.flash.toggle()
+                    if six.camOn { model.updateCamera() }
+                }
+                ThemeButton(six.mic ? "Mic on" : "Mic off", height: 32) {
+                    six.mic.toggle()
+                    if six.camOn { model.updateCamera() }
+                }
             }
             HStack(spacing: 8) {
                 ThemeButton("Start camera", kind: .accent) { model.startCamera() }

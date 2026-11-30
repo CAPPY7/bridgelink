@@ -581,7 +581,7 @@ extension LinkModel {
         }
     }
 
-    private func notePointerOnce() {
+    func notePointerOnce() {
         guard PointerGate.shouldAlert(pointerExplained, MacInput.trusted()) else { return }
         pointerExplained = true
         note("Allow BridgeLink under Accessibility. The pointer waits until you allow it. Open the steps from the window when you want them.")
@@ -591,7 +591,11 @@ extension LinkModel {
         let flags = UserDefaults.standard.string(forKey: "flags") ?? ""
         UserDefaults.standard.set(StageRules.setFlag(flags, "input", on), forKey: "flags")
         trackpadOn = on
-        send(type: "input", payload: ["on": on ? "1" : "0"], on: live)
+        if on {
+            MacTrackpad.sendState(self)
+        } else {
+            send(type: "input", payload: ["on": "0"], on: live)
+        }
         note(on ? "Phone trackpad is on" : "Phone trackpad is off")
         if on && !MacInput.trusted() { notePointerOnce() }
     }
@@ -834,36 +838,8 @@ extension LinkModel {
             note(folderOn ? "Shared folder is on" : "Shared folder is off")
             if folderOn && !folderPaused { pushFolder() }
             return true
-        case "input":
-            let wantOn = envelope.text("on") == "1"
-            let decision = RemoteSwitch.apply(current: trackpadOn, requested: wantOn)
-            if decision.refused {
-                note(RemoteSwitch.onlyHere)
-                send(type: "error", payload: ["code": "remote_switch", "switch": "input", "body": RemoteSwitch.onlyHere], on: live)
-                return true
-            }
-            trackpadOn = decision.newValue
-            let flags = UserDefaults.standard.string(forKey: "flags") ?? ""
-            UserDefaults.standard.set(StageRules.setFlag(flags, "input", trackpadOn), forKey: "flags")
-            note(trackpadOn ? "Phone trackpad is on" : "Phone trackpad is off")
-            if trackpadOn && !MacInput.trusted() { notePointerOnce() }
-            return true
-        case "pointer":
-            guard RemoteSwitch.pointer(trackpadOn) else {
-                note("Phone trackpad is off")
-                return true
-            }
-            if !MacInput.trusted() {
-                notePointerOnce()
-                return true
-            }
-            _ = MacInput.perform(
-                kind: envelope.text("kind"),
-                x: Int(envelope.text("x")) ?? 0,
-                y: Int(envelope.text("y")) ?? 0,
-                text: envelope.text("text")
-            )
-            return true
+        case "input", "pointer", "input_ask":
+            return MacTrackpad.handle(self, envelope)
         case "wifi":
             return true
         default:

@@ -22,6 +22,25 @@ public class LinkService extends LinkCore {
     public static final String EXTRA_BODY = LinkCore.EXTRA_BODY;
     public static final String EXTRA_STATUS = LinkCore.EXTRA_STATUS;
     public static final String EXTRA_LINE = LinkCore.EXTRA_LINE;
+    public static final String EXTRA_LINKED = LinkCore.EXTRA_LINKED;
+    public static final String EXTRA_PHASE = LinkCore.EXTRA_PHASE;
+
+    public static boolean linked() {
+        return LinkCore.linked();
+    }
+
+    /** Pointer moves go straight to the outbox. They do not start another service. */
+    public static void pointer(String kind, int x, int y, String text) {
+        LinkCore live = LinkCore.running;
+        if (live == null || live.five == null) return;
+        String body = (kind == null ? "" : kind) + "\t" + x + "\t" + y + "\t" + (text == null ? "" : text);
+        live.outbox.submit(() -> {
+            try {
+                live.five.command("pointer", body);
+            } catch (RuntimeException ignored) {
+            }
+        });
+    }
 
     public static void post(Context context, Intent intent) {
         LinkCore.post(context, intent);

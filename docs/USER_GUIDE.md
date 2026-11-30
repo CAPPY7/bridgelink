@@ -1,6 +1,6 @@
 # User guide
 
-BridgeLink 1.1.3 links one or more Android phones to a Mac on the menu bar. The browser page is a simulation. It is not connected to your devices.
+BridgeLink 1.1.4 links one or more Android phones to a Mac on the menu bar. The browser page is a simulation. It is not connected to your devices.
 
 ## First open
 
@@ -16,8 +16,12 @@ On the Mac, the setup window also explains Finder. Right-click a file, then Quic
 - Send a note, a link, or files either way. Drop files on the Mac window or the menu-bar icon.
 - Clipboard stays off until you turn it on. A mode you already chose is kept. Passwords and card numbers are skipped. Clipboard history is a separate switch, off until you turn it on.
 - Notifications can mirror, with reply when the phone app allows it. Texts can be read and sent from the Mac after you allow SMS. Files stay with files. There is no combined list.
-- The phone can be a trackpad, keyboard, and slide remote. The Mac needs Accessibility.
-- Mirror shows the phone screen in a Mac window only after you turn on "Let the Mac show this phone's screen" in the phone's Settings. You still tap Allow each time. Closing the window stops the picture.
+- The phone can be a trackpad, keyboard, and slide remote. Turn the trackpad on from the phone. The Mac asks you to click Allow. The Mac also needs Accessibility.
+- Mirror shows the phone screen in a Mac window only after you turn on "Let the Mac show this phone's screen" in the phone's Settings. You still tap Allow each time. Closing the window stops the picture. The line under the picture says when it is live, or what went wrong.
+- Webcam buttons for front or back, zoom, flash, and the mic work while the camera is already on.
+- Files from the Mac pop up on the phone. Home lists the latest ones under Received from the Mac.
+- Settings, Auto-stop, turns off mirror, webcam, phone control, and the trackpad when they are not used. They also stop when the Mac sleeps or the link drops.
+- After the Mac sleeps or locks, the phone reconnects by itself. You do not pair again.
 - Clicks in that window need "Let the Mac control this phone", and they work only while screen share is running. The Mac never unlocks the phone.
 - Webcam shows the phone camera inside BridgeLink only after you turn on "Let the Mac use this phone's camera". You still tap Allow each time. It does not appear in Zoom unless you have a paid Apple Developer ID.
 - If the phone was paired with an older BridgeLink, the phone asks you to tap Forget this Mac and pair again with the QR code.

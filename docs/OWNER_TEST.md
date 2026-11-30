@@ -337,3 +337,14 @@ Pass / Fail / Notes:
    You should see: nothing private in what you send back.
 
 Pass / Fail / Notes:
+
+## 9. Sleep, files, mirror, webcam, auto-stop, trackpad
+
+1. Pair once. Close the MacBook lid for 2 minutes. Open it and unlock it. Within 1 minute the phone Home card must say Connected, with no scanning. Do it again with 10 minutes. If it does not reconnect: on the Mac, Settings → Send diagnostics; on the phone, Settings → Save diagnostics. Keep both files for the next check.
+2. Send a PDF and a photo from the Mac. The phone pops up "File from the Mac". Tap it: it opens. Open BridgeLink: Home shows both under Received from the Mac.
+3. Phone Settings: turn on "Let the Mac show this phone's screen". Mac: open Mirror, press Start mirror. Phone: tap the BridgeLink notification, then Start now (choose Entire screen). Within 5 seconds the Mac shows the phone screen and the line "Picture is live". If it stays black, copy the exact sentence under the picture and press Settings → Send diagnostics on the Mac.
+4. Start the webcam from the Mac. Press Front camera, Zoom +, Flash on, Mic on, one at a time. Each one changes the picture or sound within 2 seconds, and the line under the picture says what the phone did.
+5. Mac Settings → Auto-stop → 5 minutes. Start the mirror and leave the Mac alone. After about 4 minutes a "stops in 1 minute" banner shows. After 5 minutes the mirror is off on both the Mac and the phone. Do the same with the trackpad. Then set it back to 10 minutes.
+6. Phone Home: turn the trackpad on. The Mac shows "Your phone wants to use the trackpad": click Allow. If the phone says Mac Accessibility: No, follow the line on the phone. Then drag on the phone: the Mac pointer moves; a short tap clicks.
+
+Pass / Fail / Notes:

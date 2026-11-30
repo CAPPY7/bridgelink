@@ -73,7 +73,7 @@ extension LinkModel {
             hostSaved: !chosenAddress.isEmpty,
             port: Int(listenPort),
             status: status
-        )
+        ) + DiagRing.text()
         let folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
         let dir = folder.appendingPathComponent("BridgeLink")

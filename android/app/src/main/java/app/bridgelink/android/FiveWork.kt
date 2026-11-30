@@ -120,14 +120,19 @@ class FiveWork(private val activity: MainActivity) {
             model.status = "Turn the trackpad on first."
             return
         }
-        send("pointer", "$kind\t$x\t$y\t$text")
+        LinkService.pointer(kind, x, y, text)
     }
 
     fun toggleTrackpad() {
         val on = !model.trackpadOn
         model.trackpadOn = on
-        send("input_on", if (on) "1" else "0")
-        if (on) model.status = "Trackpad is on. The Mac needs Accessibility the first time."
+        if (on) {
+            send("input_ask", "")
+            model.status = "Trackpad is on. The Mac needs to allow it."
+        } else {
+            send("input_on", "0")
+            model.status = "Phone trackpad is off"
+        }
     }
 
     private fun readSms(): List<SmsRow> {

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.4
+
+- The link comes back by itself after the Mac sleeps or is locked. No new pairing.
+- Files from the Mac pop up on the phone with Open, and show on Home under Received from the Mac.
+- The phone Home card shows Connected correctly.
+- Mirror now shows the phone screen, and says in plain words when something is wrong.
+- Webcam buttons (front/back, zoom, flash, mic) work while the camera is on.
+- New Photos grid on the Mac.
+- Mirror, webcam, phone control and trackpad stop by themselves when not used (Settings → Auto-stop).
+- The phone trackpad asks the Mac, and the Mac allows it with one click.
+- Fixed the Mac design check, text-box hints, small-window labels, the port number, a History crash, test-only code, and phone Settings switches.
+- Nothing in 1.1.4 was tried on a real phone or Mac yet. The fake-channel tests cover reconnect and the mirror path.
+
 ## 1.1.3
 
 - The Mac design check now draws the real pages and fails if a page comes out blank.

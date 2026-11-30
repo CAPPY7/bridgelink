@@ -47,20 +47,23 @@ final class LinkReceive {
                         break;
                     }
                     core.paired = true;
+                    core.macAsleep = false;
                     core.linkState.paired();
                     if (decision.token != null && decision.token.length() >= 16) {
                         SharedPreferences prefs = Prefs.open(core);
                         SharedPreferences.Editor editor = prefs.edit().putString("token", decision.token);
                         String fp = decision.fingerprint;
+                        if (fp == null || fp.isEmpty()) fp = prefs.getString("fp", "");
                         if (fp != null && !fp.isEmpty()) editor.putString("fp", fp);
                         String device = message.text("deviceId");
                         if (!device.isEmpty()) editor.putString("deviceId", device);
                         String macs = prefs.getString("macs", "[]");
                         editor.putString("macs", MacList.add(macs, "Mac", core.lastHost, core.lastPort, fp == null ? "" : fp, device));
-                        if (fp != null && !fp.isEmpty()) {
-                            editor.putString("macTokens", MacTokens.put(prefs.getString("macTokens", ""), fp, decision.token));
+                        if (decision.fingerprint != null && !decision.fingerprint.isEmpty()) {
+                            editor.putString("macTokens", MacTokens.put(prefs.getString("macTokens", ""), decision.fingerprint, decision.token));
                         }
                         editor.putString("host", core.lastHost);
+                        editor.putString("port", Integer.toString(core.lastPort));
                         editor.remove("pendingFp").remove("pin").commit();
                         if (prefs.getString("token", "").length() < 16) {
                             core.markUnpaired();
@@ -105,6 +108,11 @@ final class LinkReceive {
                     }
                 }
                 case "pong" -> core.lastRx = System.currentTimeMillis();
+                case "mac_sleep" -> {
+                    core.macAsleep = true;
+                    core.publish(app.bridgelink.android.protocol.SleepCopy.ASLEEP, null);
+                    if (core.six != null) core.six.onMacSleep();
+                }
                 case "ping" -> {
                     try {
                         core.writeEnvelope(Envelope.make("pong", "android", new JsonObject()));

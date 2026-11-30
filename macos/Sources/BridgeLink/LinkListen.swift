@@ -19,14 +19,21 @@ private final class FrameHold: @unchecked Sendable {
 extension LinkModel {
     func start() {
         listenAttempt = 0
+        lastListenError = nil
+        if UserDefaults.standard.object(forKey: "listenPort") != nil {
+            let saved = UserDefaults.standard.integer(forKey: "listenPort")
+            listenPort = ListenPlan.port(saved: saved, attempt: 0, lastError: nil)
+        }
         openListener()
+        MacWake.install(self)
     }
 
     func openListener() {
         listenerGen += 1
         let gen = listenerGen
         listener?.cancel()
-        let portNumber = UInt16(8787 + listenAttempt)
+        let saved = UserDefaults.standard.object(forKey: "listenPort") == nil ? Int(listenPort) : UserDefaults.standard.integer(forKey: "listenPort")
+        let portNumber = ListenPlan.port(saved: saved, attempt: listenAttempt, lastError: lastListenError)
         guard let port = NWEndpoint.Port(rawValue: portNumber) else { return }
         do {
             let loaded = try MacIdentity.load()
@@ -51,20 +58,35 @@ extension LinkModel {
                     switch state {
                     case .ready:
                         self.listenPort = listener.port?.rawValue ?? portNumber
+                        self.listenAttempt = 0
+                        self.lastListenError = nil
+                        self.listenerReady = true
+                        UserDefaults.standard.set(Int(self.listenPort), forKey: "listenPort")
+                        DiagRing.add("listener ready port=\(self.listenPort)")
                         if case .paired = self.phase {} else { self.phase = .listening }
                     case .failed(let error):
-                        self.listenAttempt += 1
-                        if self.listenAttempt < 8 {
-                            self.openListener()
-                        } else {
-                            let kind: LinkKind
-                            if case .posix(let code) = error {
-                                kind = LinkKind.fromErrno(code.rawValue)
-                            } else {
-                                kind = .firewall
+                        let code = Self.errnoCode(error)
+                        self.lastListenError = code
+                        self.listenerReady = false
+                        if code == ListenPlan.addressInUse { self.listenAttempt += 1 }
+                        DiagRing.add("listener failed port=\(portNumber) errno=\(code)")
+                        let delay = ListenPlan.retryDelay(max(1, self.listenAttempt))
+                        self.queue.asyncAfter(deadline: .now() + delay) {
+                            Task { @MainActor in
+                                guard self.listenerGen == gen else { return }
+                                self.openListener()
                             }
-                            let steps = LinkKind.firewall.message
-                            self.phase = .failed(kind == .firewall ? steps : kind.message + " " + steps)
+                        }
+                    case .waiting(let error):
+                        self.listenerReady = false
+                        let code = Self.errnoCode(error)
+                        DiagRing.add("listener waiting port=\(portNumber) errno=\(code)")
+                        let delay = ListenPlan.retryDelay(max(1, self.listenAttempt))
+                        self.queue.asyncAfter(deadline: .now() + delay) {
+                            Task { @MainActor in
+                                guard self.listenerGen == gen else { return }
+                                self.openListener()
+                            }
                         }
                     default:
                         break
@@ -85,8 +107,8 @@ extension LinkModel {
             Task { @MainActor in
                 guard let self else { return }
                 self.refreshAddresses()
-                if path.status == .satisfied, self.listener == nil {
-                    self.start()
+                if path.status == .satisfied && !self.listenerReady {
+                    self.openListener()
                 }
             }
         }
@@ -166,6 +188,7 @@ extension LinkModel {
             }
         }
         connection.start(queue: queue)
+        DiagRing.add("accepted connection")
         receive(connection, id: id, buffer: FrameBuffer())
         queue.asyncAfter(deadline: .now() + 10) { [weak self] in
             Task { @MainActor in
@@ -244,4 +267,8 @@ extension LinkModel {
         }
     }
 
+    static func errnoCode(_ error: NWError) -> Int32 {
+        if case .posix(let code) = error { return code.rawValue }
+        return -1
+    }
 }

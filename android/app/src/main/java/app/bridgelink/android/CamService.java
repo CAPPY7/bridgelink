@@ -12,12 +12,18 @@ import android.os.IBinder;
 
 import androidx.core.content.ContextCompat;
 
+import app.bridgelink.android.protocol.CamControl;
 import app.bridgelink.android.protocol.ServiceStart;
 
 /** Keeps the phone camera on while the Mac window is open. */
 public final class CamService extends Service {
     public static final String ACTION_STOP = "app.bridgelink.android.CAM_STOP";
     private CamCast cast;
+    private static volatile CamService running;
+
+    public static boolean live() {
+        return running != null;
+    }
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -41,7 +47,7 @@ public final class CamService extends Service {
         try {
             if (Build.VERSION.SDK_INT >= 30) {
                 int type = ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA;
-                if (mic && Build.VERSION.SDK_INT >= 34) type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+                if (micGranted && Build.VERSION.SDK_INT >= 34) type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
                 startForeground(72, note(), type);
             } else {
                 startForeground(72, note());
@@ -52,6 +58,7 @@ public final class CamService extends Service {
             return START_NOT_STICKY;
         }
         if (cast != null) cast.stop();
+        running = this;
         cast = new CamCast();
         cast.start(
                 this,
@@ -71,6 +78,7 @@ public final class CamService extends Service {
     }
 
     private void stopQuiet() {
+        if (running == this) running = null;
         if (cast != null) cast.stop();
         cast = null;
         try {
@@ -81,6 +89,8 @@ public final class CamService extends Service {
     }
 
     private void halt() {
+        if (running == this) running = null;
+        CamControl.attach(null);
         if (cast != null) cast.stop();
         cast = null;
         stopForeground(STOP_FOREGROUND_REMOVE);

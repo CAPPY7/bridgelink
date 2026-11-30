@@ -93,6 +93,14 @@ public final class PhoneFive {
             case "folder_delete" -> folder.onDelete(message.text("path"), message.text("sha"));
             case "folder_pause" -> folder.setPaused("1".equals(message.text("on")), true);
             case "input" -> applyRemote("input", "1".equals(message.text("on")));
+            case "input_state" -> {
+                boolean mac = "1".equals(message.text("mac"));
+                boolean access = "1".equals(message.text("access"));
+                Prefs.open(context).edit().putBoolean("trackpadMac", mac).putBoolean("trackpadAccess", access).apply();
+                out.status(mac
+                        ? (access ? "Mac allows the trackpad." : "Mac allows the trackpad. Accessibility is still off.")
+                        : "The Mac has not allowed the trackpad yet.");
+            }
             case "folder" -> folder.setSwitchFromMac("1".equals(message.text("on")));
             default -> {
                 return false;
@@ -120,6 +128,11 @@ public final class PhoneFive {
                     payload.addProperty("on", "0".equals(body) ? "0" : "1");
                     out.frame("input", payload);
                     out.status("1".equals(payload.get("on").getAsString()) ? "Phone trackpad is on" : "Phone trackpad is off");
+                }
+                case "input_ask" -> {
+                    setFlag("input", true);
+                    out.frame("input_ask", new JsonObject());
+                    out.status("Asked the Mac to allow the trackpad.");
                 }
                 default -> {
                 }

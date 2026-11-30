@@ -11,8 +11,6 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
-import android.net.ConnectivityManager;
-import android.net.Network;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Handler;
@@ -33,8 +31,9 @@ import app.bridgelink.android.protocol.StageFour;
 import app.bridgelink.android.protocol.Frame;
 import app.bridgelink.android.protocol.FrameChannel;
 import app.bridgelink.android.protocol.HelloPlan;
-import app.bridgelink.android.protocol.HostMerge;
 import app.bridgelink.android.protocol.LinkFailure;
+import app.bridgelink.android.protocol.LinkLog;
+import app.bridgelink.android.protocol.SleepCopy;
 import app.bridgelink.android.protocol.LinkState;
 import app.bridgelink.android.protocol.MacList;
 import app.bridgelink.android.protocol.Outbox;
@@ -72,9 +71,11 @@ class LinkCore extends Service {
     public static final String EXTRA_KIND = "kind";
     public static final String EXTRA_BODY = "body";
     public static final String EXTRA_STATUS = "status";
-    public static final String EXTRA_LINE = "line";
+    public static final String EXTRA_LINKED = "linked";
+    public static final String EXTRA_PHASE = "phase";
 
     static final String CHANNEL = "link";
+    static final String FILES_CHANNEL = "files";
     static final String RING_CHANNEL = "find";
     static final int NOTE_ID = 1;
     static final int RING_ID = 2;
@@ -101,7 +102,6 @@ class LinkCore extends Service {
     volatile int lastPort = 8787;
     final LinkState linkState = new LinkState();
     FileBridge files;
-    private ConnectivityManager.NetworkCallback networkCallback;
     private BroadcastReceiver batteryWatch;
     private final List<String> pendingHosts = new ArrayList<>();
     volatile long lastRx;
@@ -115,7 +115,9 @@ class LinkCore extends Service {
     LeaveWatch leave;
     PhoneFive five;
     PhoneSix six;
-    private MacBrowser browser;
+    final LinkReconnect reconnect = new LinkReconnect(this);
+    volatile boolean macAsleep;
+    private int connectAttempt;
     final Runnable heartbeat = new Runnable() {
         @Override
         public void run() {
@@ -147,6 +149,9 @@ class LinkCore extends Service {
         ring.setDescription("Rings even when the phone is on silent");
         ring.setBypassDnd(true);
         manager().createNotificationChannel(ring);
+        NotificationChannel files = new NotificationChannel(FILES_CHANNEL, "Files from the Mac", NotificationManager.IMPORTANCE_DEFAULT);
+        files.setDescription("A file arrived from the Mac");
+        manager().createNotificationChannel(files);
         files = new FileBridge(this);
         five = new PhoneFive(this, new PhoneFive.Out() {
             public void frame(String type, JsonObject payload) throws Exception {
@@ -170,7 +175,7 @@ class LinkCore extends Service {
             public boolean mirrorActive() { return MirrorService.active(); }
         });
         running = this;
-        watchNetwork();
+        reconnect.watchNetwork();
         batteryWatch = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
@@ -205,7 +210,7 @@ class LinkCore extends Service {
         running = this;
         flushParked();
         if (intent == null) {
-            reconnectSaved();
+            reconnect.reconnectSaved();
             return START_STICKY;
         }
         handleCommand(intent);
@@ -304,16 +309,7 @@ class LinkCore extends Service {
         desk.stopRing();
         desk.stopWatchers();
         if (leave != null) leave.stop();
-        if (networkCallback != null) {
-            ConnectivityManager manager = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
-            if (manager != null) {
-                try {
-                    manager.unregisterNetworkCallback(networkCallback);
-                } catch (Exception ignored) {
-                }
-            }
-            networkCallback = null;
-        }
+        reconnect.unregister();
         if (batteryWatch != null) {
             try {
                 unregisterReceiver(batteryWatch);
@@ -326,12 +322,12 @@ class LinkCore extends Service {
         generation.incrementAndGet();
         if (running == this) running = null;
         closeSocket();
-        if (browser != null) browser.stop();
+        reconnect.stop();
         outbox.close();
         super.onDestroy();
     }
 
-    private void connect(String host, int port, String pin) {
+    void connect(String host, int port, String pin) {
         String extra = Prefs.open(this).getString("hosts", "");
         String first;
         synchronized (pendingHosts) {
@@ -352,6 +348,8 @@ class LinkCore extends Service {
         attempt = null;
         if (previous != null) previous.close();
         linkState.begin();
+        connectAttempt += 1;
+        LinkLog.i("connect host=" + address + " port=" + port + " attempt=" + connectAttempt + " result=start");
         Attempt mine = new Attempt(gen);
         attempt = mine;
         Thread thread = new Thread(() -> runConnect(mine, address, port, code), "bridgelink-conn-" + gen);
@@ -449,7 +447,10 @@ class LinkCore extends Service {
                     mine.hopTo = next;
                     publish("Could not reach " + address + ". Trying the next Mac address.", null);
                 } else {
-                    String message = LinkFailure.message(kind);
+                    String message = SleepCopy.useAsleepText(macAsleep, tokenReady, kind)
+                            ? SleepCopy.ASLEEP
+                            : LinkFailure.message(kind);
+                    LinkLog.i("connect host=" + address + " port=" + port + " attempt=" + connectAttempt + " result=" + kind.name().toLowerCase(java.util.Locale.US));
                     if (kind.fatal) {
                         linkState.failFatal(message);
                         if (kind == LinkFailure.Kind.TOKEN_REJECTED) {
@@ -481,53 +482,14 @@ class LinkCore extends Service {
                 } else if (linkState.afterClose(userStopped, tokenSaved) && !address.isEmpty()) {
                     long delay = linkState.delayMs();
                     publish("Reconnecting…", null);
-                    if (BrowseAgain.shouldBrowse(linkState.attempt)) browseSaved();
+                    if (BrowseAgain.shouldBrowse(linkState.attempt)) reconnect.browseSaved();
+                    reconnect.keepBrowsing();
                     main.postDelayed(() -> connect(address, port, code), delay);
                 } else if (!userStopped && linkState.phase != LinkState.Phase.FATAL) {
                     publish("Disconnected", null);
                 }
             }
         }
-    }
-
-    private void browseSaved() {
-        if (browser != null) return;
-        String pinned = Prefs.open(this).getString("fp", "");
-        browser = new MacBrowser(this, new MacBrowser.Callback() {
-            @Override
-            public void onHost(String host) {
-                if (host == null || host.isEmpty()) return;
-                String saved = Prefs.open(LinkCore.this).getString("hosts", "");
-                Prefs.open(LinkCore.this).edit().putString("host", host).putString("hosts", HostMerge.merge(saved, host)).apply();
-                lastHost = host;
-                publish("Found the Mac at " + host, null);
-                main.post(() -> connect(host, lastPort, ""));
-            }
-
-            @Override
-            public void onStatus(String status) {
-                if (status != null) publish(status, null);
-            }
-
-            @Override
-            public void onStopped() {
-                browser = null;
-            }
-        }, pinned);
-        browser.start();
-    }
-
-    private void reconnectSaved() {
-        SharedPreferences prefs = Prefs.open(this);
-        String host = prefs.getString("host", "");
-        String token = prefs.getString("token", "");
-        if (host == null || host.isEmpty() || token == null || token.length() < 16) return;
-        int port = 8787;
-        try {
-            port = Integer.parseInt(prefs.getString("port", "8787"));
-        } catch (Exception ignored) {
-        }
-        connect(host, port, "");
     }
 
     private void onLine(String line) {
@@ -687,6 +649,10 @@ class LinkCore extends Service {
         throw new IOException("not connected");
     }
 
+    public static Runnable keyRequester() {
+        return needKey;
+    }
+
     public static void onNeedKey(Runnable ask) {
         needKey = ask;
     }
@@ -740,14 +706,22 @@ class LinkCore extends Service {
 
 
     void publish(String status, String line) {
+        String title = paired ? "Connected to the Mac" : "BridgeLink";
         if (status != null) {
-            manager().notify(NOTE_ID, note("BridgeLink", status));
+            manager().notify(NOTE_ID, note(title, status));
         }
         Intent event = new Intent(EVENT);
         event.setPackage(getPackageName());
+        event.putExtra(EXTRA_LINKED, paired);
+        event.putExtra(EXTRA_PHASE, linkState.phase.name());
         if (status != null) event.putExtra(EXTRA_STATUS, status);
         if (line != null) event.putExtra(EXTRA_LINE, line);
         sendBroadcast(event);
+    }
+
+    static boolean linked() {
+        LinkCore live = running;
+        return live != null && live.paired;
     }
 
     private void startInForeground(String text) {
@@ -778,33 +752,6 @@ class LinkCore extends Service {
 
     NotificationManager manager() {
         return (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-    }
-
-    private void watchNetwork() {
-        ConnectivityManager manager = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
-        if (manager == null || networkCallback != null) return;
-        networkCallback = new ConnectivityManager.NetworkCallback() {
-            @Override
-            public void onAvailable(Network network) {
-                SharedPreferences prefs = Prefs.open(LinkCore.this);
-                String host = prefs.getString("host", "");
-                String token = prefs.getString("token", "");
-                if (host == null || host.isEmpty() || token == null || token.length() < 16) return;
-                int port = 8787;
-                try {
-                    port = Integer.parseInt(prefs.getString("port", "8787"));
-                } catch (Exception ignored) {
-                }
-                int chosen = port;
-                String chosenHost = host;
-                main.post(() -> {
-                    boolean wifiLinked = paired;
-                    if (!LinkState.networkShouldConnect(linkState.phase, wifiLinked)) return;
-                    connect(chosenHost, chosen, "");
-                });
-            }
-        };
-        manager.registerDefaultNetworkCallback(networkCallback);
     }
 
     /** One connection attempt. Its threads own the socket. close() does not wait for a write. */

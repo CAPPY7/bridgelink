@@ -111,6 +111,7 @@ final class LinkModel: ObservableObject {
     @Published var folderPath = ""
     let six = SixHold()
     @Published var trackpadOn = false
+    @Published var trackpadAsk = false
     var pointerExplained = false
     let sharedBox = SharedBox()
     let folderSink: FolderSink
@@ -138,6 +139,8 @@ final class LinkModel: ObservableObject {
     var listener: NWListener?
     var listenerGen = 0
     var listenAttempt = 0
+    var listenerReady = false
+    var lastListenError: Int32?
     var pathMonitor: NWPathMonitor?
     var pinClock: DispatchSourceTimer?
     var silenceClock: DispatchSourceTimer?
