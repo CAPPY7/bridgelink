@@ -51,14 +51,14 @@ public class Round15DeviceTest {
 
     @Test
     public void homeShowsConnectedWhenLinked() {
-        assertEquals("Connected to Studio", app.bridgelink.android.ui.StatusText.title(true, "PAIRED", "Studio"));
-        assertEquals("on", app.bridgelink.android.ui.StatusText.dot(true, "PAIRED"));
+        assertEquals("Connected to Studio", app.bridgelink.android.ui.StatusText.INSTANCE.title(true, "PAIRED", "Studio"));
+        assertEquals("on", app.bridgelink.android.ui.StatusText.INSTANCE.dot(true, "PAIRED"));
     }
 
     @Test
     public void homeShowsConnectingPhase() {
-        assertEquals("Reconnecting…", app.bridgelink.android.ui.StatusText.title(false, "CONNECTING", ""));
-        assertEquals("wait", app.bridgelink.android.ui.StatusText.dot(false, "BACKOFF"));
+        assertEquals("Reconnecting…", app.bridgelink.android.ui.StatusText.INSTANCE.title(false, "CONNECTING", ""));
+        assertEquals("wait", app.bridgelink.android.ui.StatusText.INSTANCE.dot(false, "BACKOFF"));
     }
 
     @Test

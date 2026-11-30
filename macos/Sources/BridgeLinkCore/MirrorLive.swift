@@ -14,11 +14,13 @@ public final class MirrorLive: ObservableObject {
     public private(set) var askKey = false
     private var onAt: Int64 = 0
     private var lastAsk: Int64 = 0
+    private var armed = false
 
     public init() {}
 
     public func mirrorOn(nowMs: Int64) {
         onAt = nowMs
+        armed = true
         sawFrame = false
         askKey = false
         lastAsk = 0
@@ -35,7 +37,7 @@ public final class MirrorLive: ObservableObject {
     /// Call about once a second. Asks for a keyframe 2s after start, then at most every 5s.
     public func tick(nowMs: Int64) {
         askKey = false
-        guard onAt > 0, !sawFrame else { return }
+        guard armed, !sawFrame else { return }
         if nowMs - onAt >= 5_000 { line = Self.waiting }
         if nowMs - onAt >= 2_000 && (lastAsk == 0 || nowMs - lastAsk >= 5_000) {
             askKey = true
@@ -49,6 +51,7 @@ public final class MirrorLive: ObservableObject {
 
     public func stoppedSharing() {
         sawFrame = false
+        armed = false
         onAt = 0
         line = Self.stopped
     }
