@@ -110,7 +110,7 @@ public class WiringTest {
 
     @Test
     public void multiSendStoresOneSourcePerRow() throws Exception {
-        LinkService core = Robolectric.buildService(LinkService.class).attach().get();
+        LinkService core = attachedService();
         core.files = new FileBridge(core);
         core.paired = true;
         core.sinkWrites = true;
@@ -134,6 +134,15 @@ public class WiringTest {
         }
         assertTrue(rows.get(0).body.equals(first.toString()) || rows.get(1).body.equals(first.toString()));
         assertTrue(rows.get(0).body.equals(second.toString()) || rows.get(1).body.equals(second.toString()));
+    }
+
+    private static LinkService attachedService() throws Exception {
+        org.robolectric.android.controller.ServiceController<LinkService> controller =
+                Robolectric.buildService(LinkService.class);
+        java.lang.reflect.Method attach = controller.getClass().getDeclaredMethod("attach");
+        attach.setAccessible(true);
+        attach.invoke(controller);
+        return controller.get();
     }
 
     private static SharedPreferences freshPrefs() {
