@@ -4,12 +4,18 @@ package app.bridgelink.android.protocol;
 public final class HistoryQuery {
     public static final int PAGE = 50;
     public static final int CAP = 2000;
+    /** History is kept for 24 hours, then it deletes itself. */
+    public static final long KEEP_MS = 24L * 60 * 60 * 1000;
     public static final String SEARCH =
             "SELECT id, line, kind, direction, title, body, size, at, status FROM lines "
                     + "WHERE title LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\' OR line LIKE ? ESCAPE '\\' "
                     + "ORDER BY id DESC LIMIT ? OFFSET ?";
 
     private HistoryQuery() {}
+
+    public static long cutoff(long now) {
+        return now - KEEP_MS;
+    }
 
     public static String like(String raw) {
         String text = raw == null ? "" : raw;

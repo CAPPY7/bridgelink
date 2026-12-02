@@ -38,6 +38,7 @@ extension LinkModel {
         UserDefaults.standard.set(StageRules.setFlag(flags, "calls", on), forKey: "flags")
         callsOn = on
         note(on ? "Call alerts are on." : "Call alerts are off.")
+        toast.show(on ? "Call alerts are on" : "Call alerts are off")
     }
 
     func setPhotos(_ on: Bool) {
@@ -46,6 +47,7 @@ extension LinkModel {
         photosOn = on
         if !on { phonePhotos = []; photoMore = false }
         note(on ? "Phone photos are on." : "Phone photos are off.")
+        toast.show(on ? "Phone photos are on" : "Phone photos are off")
     }
 
     func setMenuBattery(_ on: Bool) {

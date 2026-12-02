@@ -20,7 +20,7 @@ final class MenuHost: NSObject, NSWindowDelegate {
         model.openWindow = { [weak self] in self?.openDesk() }
         model.openSetup = { [weak self] in self?.presentSetup() }
         model.closeSetup = { [weak self] in self?.setup?.close() }
-        let host = NSHostingController(rootView: PopoverView().environmentObject(model))
+        let host = FirstClickController(rootView: PopoverView().environmentObject(model))
         popover.contentSize = NSSize(width: 360, height: 560)
         popover.behavior = .transient
         popover.contentViewController = host
@@ -82,7 +82,10 @@ final class MenuHost: NSObject, NSWindowDelegate {
         if popover.isShown {
             popover.performClose(nil)
         } else {
+            // A menu-bar app is not active. Without this the first click in the panel only activates it.
+            NSApp.activate(ignoringOtherApps: true)
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            popover.contentViewController?.view.window?.makeKey()
         }
     }
 
@@ -93,7 +96,7 @@ final class MenuHost: NSObject, NSWindowDelegate {
 
     func presentSetup() {
         if setup == nil {
-            let host = NSHostingController(rootView: FirstRunView().environmentObject(model))
+            let host = FirstClickController(rootView: FirstRunView().environmentObject(model))
             let window = NSWindow(contentViewController: host)
             window.title = "Set up BridgeLink"
             window.setContentSize(NSSize(width: 480, height: 340))
@@ -110,7 +113,7 @@ final class MenuHost: NSObject, NSWindowDelegate {
 
     func openDesk() {
         if desk == nil {
-            let host = NSHostingController(rootView: DeskWindow().environmentObject(model))
+            let host = FirstClickController(rootView: DeskWindow().environmentObject(model))
             let window = NSWindow(contentViewController: host)
             window.title = "BridgeLink"
             // The desk window is always dark. Without this, system controls (the address menu,
@@ -135,6 +138,29 @@ final class MenuHost: NSObject, NSWindowDelegate {
         event.modifierFlags.contains(.command)
             && event.modifierFlags.contains(.shift)
             && event.charactersIgnoringModifiers?.lowercased() == "d"
+    }
+}
+
+/// SwiftUI host that takes the first click. A plain NSHostingView drops the click that only
+/// brings an inactive window forward, so buttons needed a second (or third) click.
+final class FirstClickHostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
+final class FirstClickController<Content: View>: NSViewController {
+    let hosting: FirstClickHostingView<Content>
+
+    init(rootView: Content) {
+        hosting = FirstClickHostingView(rootView: rootView)
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) {
+        return nil
+    }
+
+    override func loadView() {
+        view = hosting
     }
 }
 
@@ -187,6 +213,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         NSApp.servicesProvider = self
         NSUpdateDynamicServices()
         model.startClipboardWatch()
+        model.startHistoryPrune()
         model.drainShareQueue()
     }
 

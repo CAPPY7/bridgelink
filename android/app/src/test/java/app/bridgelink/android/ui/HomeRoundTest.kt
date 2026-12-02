@@ -75,7 +75,7 @@ class HomeRoundTest {
     }
 }
 
-private object QuietActions : PhoneActions {
+internal object QuietActions : PhoneActions {
     override fun scan() {}
     override fun applyLink() {}
     override fun acceptPair() {}

@@ -262,8 +262,12 @@ final class LinkReceive {
                     core.publish(result.status, null);
                     if (result.reply != null) core.writeEnvelope(Envelope.make("media_now", "android", result.reply));
                 }
-                case "media_now" -> core.publish(StageFour.nowLine(
-                        message.text("title"), message.text("artist"), "1".equals(message.text("playing"))), null);
+                case "media_now" -> {
+                    String volume = app.bridgelink.android.protocol.VolumeStep.parse(message.text("volume"));
+                    if (volume != null) Prefs.open(core).edit().putString("macVolume", volume).apply();
+                    core.publish(StageFour.nowLine(
+                            message.text("title"), message.text("artist"), "1".equals(message.text("playing"))), null);
+                }
                 case "call_decline" -> {
                     boolean ended = CallDecline.end(core, message.text("key"));
                     core.publish(ended ? "Declined the call" : "Could not decline the call. Use the phone.", null);

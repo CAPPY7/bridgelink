@@ -8,6 +8,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Smartphone
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,7 +42,11 @@ fun HomePage(model: PhoneModel, actions: PhoneActions) {
                 ConnectionDot(StatusText.dot(model.linked, model.linkPhase))
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(StatusText.title(model.linked, model.linkPhase, model.macName), style = MaterialTheme.typography.titleMedium)
-                    Text(model.status, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        StatusText.detail(model.linked, model.linkPhase, model.status),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("home-detail"),
+                    )
                 }
             }
         }
@@ -53,7 +59,9 @@ fun HomePage(model: PhoneModel, actions: PhoneActions) {
             model.received.take(5).forEach { row ->
                 Text(row.name, style = MaterialTheme.typography.titleSmall)
                 Text(
-                    app.bridgelink.android.protocol.ReceivedFiles.line(row.name, row.size, row.at),
+                    app.bridgelink.android.protocol.HistoryWords.subtitle(
+                        "file", "in", row.size, row.at, System.currentTimeMillis(), java.util.TimeZone.getDefault(),
+                    ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -164,14 +172,7 @@ fun RemotePage(model: PhoneModel, actions: PhoneActions) {
         BigButton("Pause", "media-pause", { actions.media("pause") }, tonal = true)
         BigButton("Next", "media-next", { actions.media("next") }, tonal = true)
         BigButton("Previous", "media-prev", { actions.media("previous") }, tonal = true)
-        OutlinedTextField(
-            value = model.volume,
-            onValueChange = { model.volume = it },
-            modifier = Modifier.fillMaxWidth().testTag("volume"),
-            label = { Text("Mac volume, 0 to 100") },
-            singleLine = true,
-        )
-        BigButton("Set Mac volume", "media-volume", { actions.media("volume:" + model.volume) }, tonal = true)
+        VolumeControl(model, actions)
         Text("Trackpad", style = MaterialTheme.typography.titleMedium)
         Text(
             if (model.trackpadOn) "On. Drag to move the Mac pointer. Two fingers scroll." else "Off. The Mac must allow BridgeLink under Accessibility.",
@@ -253,5 +254,39 @@ fun RemotePage(model: PhoneModel, actions: PhoneActions) {
             singleLine = true,
         )
         BigButton("Type", "type-send", { actions.pointer("key", 0, 0, model.typeText) })
+    }
+}
+
+/** Mac volume: a slider plus quieter and louder buttons. The value is sent when the finger lifts. */
+@Composable
+fun VolumeControl(model: PhoneModel, actions: PhoneActions) {
+    val level = app.bridgelink.android.protocol.VolumeStep.parse(model.volume)?.toInt() ?: 50
+    SectionCard {
+        Text("Mac volume · $level%", style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("volume-label"))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.material3.FilledTonalIconButton(
+                onClick = {
+                    val next = app.bridgelink.android.protocol.VolumeStep.nudge(model.volume, -app.bridgelink.android.protocol.VolumeStep.STEP)
+                    model.volume = next.toString()
+                    actions.media("volume:$next")
+                },
+                modifier = Modifier.testTag("volume-down"),
+            ) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Remove, contentDescription = "Quieter") }
+            androidx.compose.material3.Slider(
+                value = level.toFloat(),
+                onValueChange = { model.volume = it.toInt().toString() },
+                onValueChangeFinished = { actions.media("volume:" + model.volume) },
+                valueRange = 0f..100f,
+                modifier = Modifier.weight(1f).testTag("volume"),
+            )
+            androidx.compose.material3.FilledTonalIconButton(
+                onClick = {
+                    val next = app.bridgelink.android.protocol.VolumeStep.nudge(model.volume, app.bridgelink.android.protocol.VolumeStep.STEP)
+                    model.volume = next.toString()
+                    actions.media("volume:$next")
+                },
+                modifier = Modifier.testTag("volume-up"),
+            ) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Add, contentDescription = "Louder") }
+        }
     }
 }

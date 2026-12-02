@@ -105,15 +105,24 @@ class FiveWork(private val activity: MainActivity) {
         prefs.edit().putString("flags", app.bridgelink.android.protocol.StageRules.setFlag(flags, "folder", true)).apply()
         model.folderOn = true
         model.folderPaused = false
-        send("folder_sync", "")
         model.folderLabel = FolderPlace.label(activity)
+        if (FolderPlace.needsChoice(activity)) {
+            // Without a picked folder the files would go to a hidden app folder. Ask once.
+            model.status = "Pick the folder to share. Documents/BridgeLink Shared is a good choice."
+            model.showToast("Pick the folder to share")
+            activity.chooseFolder()
+            return
+        }
+        send("folder_sync", "")
         model.status = "Shared folder is on. " + model.folderLabel
+        model.showToast("Shared folder is on")
     }
 
     fun chooseFolder() {
         model.folderLabel = FolderPlace.label(activity)
         model.status = "Shared folder is " + model.folderLabel
         send("folder_root", "")
+        if (model.folderOn) send("folder_sync", "")
     }
 
     fun pauseFolder() {

@@ -1,8 +1,23 @@
 import BridgeLinkCore
 import SwiftUI
 
-/// Recreates one page when its stores change. Other pages are not in this modifier.
-struct HomeWatch: ViewModifier {
+/// Redraws one page when its stores change. Other pages are not watched here.
+///
+/// 1.1.8: this used `.id(stamp)`, which threw the page away and built a new one on every change.
+/// A new activity line, a battery update, or the song title reset the scroll to the top and dropped
+/// clicks that landed during the rebuild. Now the page keeps its identity: the wrapper's body runs
+/// again and the stamp goes down the environment so views that read LinkModel directly redraw too.
+struct PageStampKey: EnvironmentKey {
+    static let defaultValue = ""
+}
+
+extension EnvironmentValues {
+    var pageStamp: String {
+        get { self[PageStampKey.self] }
+        set { self[PageStampKey.self] = newValue }
+    }
+}
+struct HomeWatch<Page: View>: View {
     @ObservedObject var session: LinkSessionStore
     @ObservedObject var notes: NoteStore
     @ObservedObject var fileArea: FileArea
@@ -11,8 +26,10 @@ struct HomeWatch: ViewModifier {
     @ObservedObject var track: TrackStore
     @ObservedObject var loads: LoadBoard
 
-    func body(content: Content) -> some View {
-        content.id(stamp)
+    @ViewBuilder let page: () -> Page
+
+    var body: some View {
+        page().environment(\.pageStamp, stamp)
     }
 
     private var stamp: String {
@@ -36,90 +53,108 @@ struct HomeWatch: ViewModifier {
     }
 }
 
-struct NotifyWatch: ViewModifier {
+struct NotifyWatch<Page: View>: View {
     @ObservedObject var notify: NotifyStore
     @ObservedObject var notes: NoteStore
     @ObservedObject var loads: LoadBoard
 
-    func body(content: Content) -> some View {
-        content.id("\(notify.mirrorOn)\(notify.showNotificationText)\(notify.dndSync)\(notify.canReply)\(notes.lines.count)\(notes.searchFocus)\(loads.sentence("notifications"))")
+    @ViewBuilder let page: () -> Page
+
+    var body: some View {
+        page().environment(\.pageStamp, "\(notify.mirrorOn)\(notify.showNotificationText)\(notify.dndSync)\(notify.canReply)\(notes.lines.count)\(notes.searchFocus)\(loads.sentence("notifications"))")
     }
 }
 
-struct FileWatch: ViewModifier {
+struct FileWatch<Page: View>: View {
     @ObservedObject var fileArea: FileArea
     @ObservedObject var notes: NoteStore
     @ObservedObject var loads: LoadBoard
 
-    func body(content: Content) -> some View {
-        content.id("\(fileArea.fileSending)\(fileArea.transfer.detail)\(notes.lines.count)\(loads.sentence("files"))")
+    @ViewBuilder let page: () -> Page
+
+    var body: some View {
+        page().environment(\.pageStamp, "\(fileArea.fileSending)\(fileArea.transfer.detail)\(notes.lines.count)\(loads.sentence("files"))")
     }
 }
 
-struct ClipWatch: ViewModifier {
+struct ClipWatch<Page: View>: View {
     @ObservedObject var clips: ClipStore
     @ObservedObject var notify: NotifyStore
 
-    func body(content: Content) -> some View {
-        content.id("\(clips.clipboardMode)\(clips.clipHistoryOn)\(clips.pendingClipboard)\(clips.clips.count)\(notify.linksAlways)")
+    @ViewBuilder let page: () -> Page
+
+    var body: some View {
+        page().environment(\.pageStamp, "\(clips.clipboardMode)\(clips.clipHistoryOn)\(clips.pendingClipboard)\(clips.clips.count)\(notify.linksAlways)")
     }
 }
 
-struct DeviceWatch: ViewModifier {
+struct DeviceWatch<Page: View>: View {
     @ObservedObject var session: LinkSessionStore
     @ObservedObject var settings: SettingsArea
 
-    func body(content: Content) -> some View {
-        content.id("\(session.pin)\(session.pinLeft)\(session.matchCode)\(session.phoneList.count)\(session.fingerprint)\(session.pairedSummary)\(session.chosenAddress)\(settings.renameDraft.count)")
+    @ViewBuilder let page: () -> Page
+
+    var body: some View {
+        page().environment(\.pageStamp, "\(session.pin)\(session.pinLeft)\(session.matchCode)\(session.phoneList.count)\(session.fingerprint)\(session.pairedSummary)\(session.chosenAddress)\(settings.renameDraft.count)")
     }
 }
 
-struct SettingsWatch: ViewModifier {
+struct SettingsWatch<Page: View>: View {
     @ObservedObject var settings: SettingsArea
     @ObservedObject var track: TrackStore
     @ObservedObject var photos: PhotoArea
     @ObservedObject var media: MediaStore
 
-    func body(content: Content) -> some View {
-        content.id("\(settings.launchAtLogin)\(settings.autoChoice)\(settings.lockOn)\(track.trackpadOn)\(track.trackpadAsk)\(photos.photosOn)\(settings.callsOn)\(media.nowPlaying)")
+    @ViewBuilder let page: () -> Page
+
+    var body: some View {
+        page().environment(\.pageStamp, "\(settings.launchAtLogin)\(settings.autoChoice)\(settings.lockOn)\(track.trackpadOn)\(track.trackpadAsk)\(photos.photosOn)\(settings.callsOn)\(media.nowPlaying)")
     }
 }
 
-struct PhotoWatch: ViewModifier {
+struct PhotoWatch<Page: View>: View {
     @ObservedObject var photos: PhotoArea
     @ObservedObject var grid: PhotoGridModel
     @ObservedObject var loads: LoadBoard
 
-    func body(content: Content) -> some View {
-        content.id("\(photos.photosOn)\(photos.phonePhotos.count)\(photos.photoMore)\(grid.shown)\(grid.selected.count)\(loads.sentence("photos"))")
+    @ViewBuilder let page: () -> Page
+
+    var body: some View {
+        page().environment(\.pageStamp, "\(photos.photosOn)\(photos.phonePhotos.count)\(photos.photoMore)\(grid.shown)\(grid.selected.count)\(loads.sentence("photos"))")
     }
 }
 
-struct MessageWatch: ViewModifier {
+struct MessageWatch<Page: View>: View {
     @ObservedObject var sms: SmsArea
     @ObservedObject var loads: LoadBoard
     @ObservedObject var board: InboxBoard
 
-    func body(content: Content) -> some View {
-        content.id("\(sms.simCount)\(board.messages.count)\(loads.sentence("messages"))")
+    @ViewBuilder let page: () -> Page
+
+    var body: some View {
+        page().environment(\.pageStamp, "\(sms.simCount)\(board.messages.count)\(loads.sentence("messages"))")
     }
 }
 
-struct SharedWatch: ViewModifier {
+struct SharedWatch<Page: View>: View {
     @ObservedObject var fileArea: FileArea
 
-    func body(content: Content) -> some View {
-        content.id("\(fileArea.folderOn)\(fileArea.folderPaused)\(fileArea.folderPath)")
+    @ViewBuilder let page: () -> Page
+
+    var body: some View {
+        page().environment(\.pageStamp, "\(fileArea.folderOn)\(fileArea.folderPaused)\(fileArea.folderPath)")
     }
 }
 
-struct PopoverWatch: ViewModifier {
+struct PopoverWatch<Page: View>: View {
     @ObservedObject var session: LinkSessionStore
     @ObservedObject var notes: NoteStore
     @ObservedObject var settings: SettingsArea
     @ObservedObject var media: MediaStore
 
-    func body(content: Content) -> some View {
-        content.id("\(session.phase)\(session.phoneBattery)\(session.phoneSignal)\(session.phonePause)\(notes.latestNote)\(settings.menuBattery)\(media.nowPlaying)")
+    @ViewBuilder let page: () -> Page
+
+    var body: some View {
+        page().environment(\.pageStamp, "\(session.phase)\(session.phoneBattery)\(session.phoneSignal)\(session.phonePause)\(notes.latestNote)\(settings.menuBattery)\(media.nowPlaying)")
     }
 }

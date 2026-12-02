@@ -5,12 +5,12 @@ struct PopoverView: View {
     @EnvironmentObject private var model: LinkModel
 
     var body: some View {
-        popoverBody.modifier(PopoverWatch(
+        PopoverWatch(
             session: model.session,
             notes: model.notes,
             settings: model.settings,
             media: model.media
-        ))
+        ) { popoverBody }
     }
 
     private var popoverBody: some View {
@@ -50,6 +50,7 @@ struct PopoverView: View {
                 ThemeButton("Pause", height: 32, expands: true) { model.sendMedia("pause") }
                 ThemeButton("Next", height: 32, expands: true) { model.sendMedia("next") }
             }
+            PhoneVolume(media: model.media) { model.sendMedia("volume:\($0)") }
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                 ThemeButton("Send file", height: 32, expands: true) { model.pickFile() }
                 ThemeButton("Send clipboard", height: 32, expands: true) { model.sendClipboard() }
@@ -71,6 +72,7 @@ struct PopoverView: View {
         .background(Theme.window)
         .tint(Theme.accent)
         .bridgeDrop(model)
+        .overlay(alignment: .bottom) { ToastView(store: model.toast) }
         .onAppear { model.refreshMacBatteryLabel() }
     }
 

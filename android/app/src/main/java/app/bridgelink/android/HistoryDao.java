@@ -26,6 +26,10 @@ public interface HistoryDao {
     @Query("DELETE FROM lines")
     void clear();
 
+    /** Rows older than the cutoff go. Rows from before 1.1.8 have at = 0 and go too. */
+    @Query("DELETE FROM lines WHERE at < :cutoff")
+    int pruneBefore(long cutoff);
+
     @Query("DELETE FROM lines WHERE id NOT IN (SELECT id FROM lines ORDER BY id DESC LIMIT :cap)")
     void trim(int cap);
 }

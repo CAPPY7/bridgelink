@@ -4,8 +4,10 @@ import SwiftUI
 
 struct MediaButtons: View {
     @EnvironmentObject private var model: LinkModel
+    @Environment(\.pageStamp) private var pageStamp
 
     var body: some View {
+        let _ = pageStamp
         ThemeCard {
             Text("Music settings").font(Theme.cardTitle).foregroundStyle(Theme.text)
             HStack(spacing: 10) {
@@ -39,8 +41,10 @@ struct MediaButtons: View {
 
 struct ClipHistoryPane: View {
     @EnvironmentObject private var model: LinkModel
+    @Environment(\.pageStamp) private var pageStamp
 
     var body: some View {
+        let _ = pageStamp
         let rows = StageFour.search(model.clips, model.clipQuery)
         ThemeCard {
             if rows.isEmpty {
@@ -76,8 +80,10 @@ struct ClipHistoryPane: View {
 
 struct LockPane: View {
     @EnvironmentObject private var model: LinkModel
+    @Environment(\.pageStamp) private var pageStamp
 
     var body: some View {
+        let _ = pageStamp
         ThemeCard {
             Text("The phone watches this Mac over Bluetooth. A weak signal for a while locks the screen. BridgeLink never unlocks the Mac.")
                 .font(Theme.caption)

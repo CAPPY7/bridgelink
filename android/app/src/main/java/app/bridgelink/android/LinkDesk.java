@@ -290,9 +290,12 @@ final class LinkDesk {
         try {
             level = Integer.parseInt(levelText);
         } catch (Exception error) {
-            core.publish("Mac battery " + levelText + "%", null);
             return;
         }
+        String shown = app.bridgelink.android.protocol.MacBatteryLine.text(level, charging);
+        if (shown == null) return;
+        // Saved so Home shows it after the app was closed and opened again.
+        Prefs.open(core).edit().putString(app.bridgelink.android.protocol.MacBatteryLine.PREF, shown).apply();
         if (StageRules.fullBattery(level, macFullAlerted)) {
             macFullAlerted = true;
             alert("Mac is fully charged", "The Mac battery is at 100%.");
@@ -303,7 +306,7 @@ final class LinkDesk {
             alert("Mac battery is low", "The Mac battery is at " + level + "%.");
         }
         if (level > 15 || charging) macLowAlerted = false;
-        core.publish("Mac battery " + level + "%", null);
+        core.publish("Mac battery " + shown, null);
     }
 
     void maybeSendDnd() {

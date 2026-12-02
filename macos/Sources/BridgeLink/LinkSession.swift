@@ -355,6 +355,9 @@ extension LinkModel {
         send(type: "mac_awake", payload: [:], on: connection)
         lastRx = Date()
         note("Paired with \(name)")
+        // A new link always gets the battery, even when it did not change since the last link.
+        // Before 1.1.8 a phone that was quit and opened again never saw the Mac battery.
+        sawMacBattery = BatteryResend.sawAfterNewLink()
         sendMacBattery()
         startFive()
     }

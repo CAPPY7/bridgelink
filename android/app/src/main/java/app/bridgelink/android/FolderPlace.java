@@ -26,6 +26,19 @@ public final class FolderPlace {
         return null;
     }
 
+    /**
+     * Android 10 and newer keep the app's own folder under Android/data, where a file manager cannot
+     * put files. The user has to pick a real folder once, or nothing they add would ever sync.
+     */
+    public static boolean needsChoice(Context context) {
+        return Build.VERSION.SDK_INT >= 29 && grantedTree(context) == null;
+    }
+
+    /** Where the folder picker opens: Documents/BridgeLink Shared, made by markDocuments. */
+    public static Uri pickerStart() {
+        return DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents/BridgeLink Shared");
+    }
+
     public static File defaultDir(Context context) {
         if (Build.VERSION.SDK_INT < 29) {
             File docs = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "BridgeLink Shared");
@@ -48,6 +61,7 @@ public final class FolderPlace {
             if (doc != null && doc.getName() != null && !doc.getName().isEmpty()) return doc.getName();
             return "Chosen folder";
         }
+        if (needsChoice(context)) return "No folder chosen yet. Tap Choose shared folder.";
         return defaultDir(context).getAbsolutePath();
     }
 

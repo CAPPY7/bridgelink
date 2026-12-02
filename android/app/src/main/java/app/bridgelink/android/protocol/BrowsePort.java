@@ -7,4 +7,9 @@ public final class BrowsePort {
     public static int use(int found, int saved) {
         return found > 0 ? found : saved;
     }
+
+    /** A linked phone ignores a Bonjour answer for the address it already uses. A moved Mac still reconnects. */
+    public static boolean reconnectAfterFound(boolean linked, boolean sameAddress) {
+        return !(linked && sameAddress);
+    }
 }

@@ -210,6 +210,7 @@ extension LinkModel {
         case "media_now":
             nowPlaying = StageFour.nowLine(envelope.text("title"), envelope.text("artist"), envelope.text("playing") == "1")
             nowArt = envelope.text("art")
+            if let level = VolumeStep.parse(envelope.text("volume")) { volumeText = String(level) }
             note(nowPlaying)
             return true
         case "lock":

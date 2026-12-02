@@ -98,9 +98,20 @@ fun BridgeApp(model: PhoneModel, actions: PhoneActions) {
 
 @Composable
 private fun PhoneShell(model: PhoneModel, actions: PhoneActions) {
+    val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
+    androidx.compose.runtime.LaunchedEffect(model.toastSeq) {
+        val text = model.toast
+        if (model.toastSeq > 0 && text.isNotBlank()) {
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(text, withDismissAction = true, duration = androidx.compose.material3.SnackbarDuration.Short)
+        }
+    }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = { BottomNav(model) },
+        snackbarHost = {
+            androidx.compose.material3.SnackbarHost(snackbar, modifier = Modifier.testTag("toast"))
+        },
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             AnimatedContent(

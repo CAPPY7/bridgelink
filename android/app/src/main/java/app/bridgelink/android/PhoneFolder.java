@@ -115,7 +115,18 @@ final class PhoneFolder {
     }
 
     void onIndex(String body) {
-        if (paused || !host.flag("folder")) return;
+        if (!host.flag("folder")) {
+            // Tell the Mac why nothing happens, instead of dropping its list without a word.
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("code", "feature_off");
+                payload.addProperty("body", app.bridgelink.android.protocol.FolderWords.PHONE_OFF);
+                out.frame("error", payload);
+            } catch (Exception ignored) {
+            }
+            return;
+        }
+        if (paused) return;
         Map<String, StageFive.Entry> local = new HashMap<>();
         for (StageFive.Entry item : scanFolder()) local.put(item.path, item);
         for (StageFive.Entry remote : StageFive.decodeIndex(body)) {
@@ -167,6 +178,11 @@ final class PhoneFolder {
     }
 
     public void pushIndex() {
+        pushIndex(false);
+    }
+
+    /** quiet: the timer check does not post "Shared folder checked" every 30 seconds. */
+    void pushIndex(boolean quiet) {
         if (!host.flag("folder")) return;
         if (paused) {
             out.status("Shared folder is paused");
@@ -186,7 +202,7 @@ final class PhoneFolder {
             index.addProperty("body", StageFive.encodeIndex(now));
             index.addProperty("paused", "0");
             out.frame("folder_index", index);
-            out.status("Shared folder checked");
+            if (!quiet) out.status("Shared folder checked");
         } catch (Exception error) {
             out.status("Could not sync the shared folder.");
         }
@@ -494,6 +510,9 @@ final class PhoneFolder {
                 }
             };
             context.getContentResolver().registerContentObserver(tree.tree(), true, treeWatch);
+            // A file manager writing into a picked folder often sends no change signal, so check on a timer too.
+            watchHandler.removeCallbacks(treePoll);
+            watchHandler.postDelayed(treePoll, app.bridgelink.android.protocol.FolderWords.TREE_POLL_MS);
             return;
         }
         File root = folder.root();
@@ -503,6 +522,15 @@ final class PhoneFolder {
         watchFolder(root, mask);
     }
 
+    private final Runnable treePoll = new Runnable() {
+        @Override
+        public void run() {
+            if (!linked || paused || !host.flag("folder") || tree == null) return;
+            folderSend.execute(() -> pushIndex(true));
+            watchHandler.postDelayed(this, app.bridgelink.android.protocol.FolderWords.TREE_POLL_MS);
+        }
+    };
+
     void disarmWatch() {
         watchDue = 0;
         watchHandler.removeCallbacks(watchTick);
@@ -510,6 +538,7 @@ final class PhoneFolder {
     }
 
     private void stopWatch() {
+        watchHandler.removeCallbacks(treePoll);
         if (!folderWatches.isEmpty()) {
             for (FileObserver observer : folderWatches) observer.stopWatching();
             folderWatches.clear();

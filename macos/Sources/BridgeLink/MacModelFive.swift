@@ -79,6 +79,7 @@ extension LinkModel {
         folderOn = on
         send(type: "folder", payload: ["on": on ? "1" : "0"], on: live)
         note(on ? "Shared folder is on" : "Shared folder is off")
+        toast.show(on ? "Shared folder is on. Turn it on on the phone too." : "Shared folder is off")
         if on { pushFolder() }
     }
 
@@ -156,6 +157,11 @@ extension LinkModel {
             note("New text message")
             return true
         case "folder_index":
+            if !folderOn {
+                send(type: "error", payload: ["code": "feature_off", "body": ToastWords.macFolderOff], on: live)
+                note(ToastWords.macFolderOff)
+                return true
+            }
             let indexBody = envelope.text("body")
             folderPartQueue.async { [weak self] in
                 guard let self else { return }

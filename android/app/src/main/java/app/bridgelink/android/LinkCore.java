@@ -757,6 +757,12 @@ class LinkCore extends Service {
         return live != null && live.paired;
     }
 
+    /** IDLE when the service is not running (for example after the app was swiped away). */
+    static String phaseName() {
+        LinkCore live = running;
+        return live == null ? "IDLE" : live.linkState.phase.name();
+    }
+
     private void startInForeground(String text) {
         Notification notification = note("BridgeLink", text);
         if (Build.VERSION.SDK_INT >= 29) {

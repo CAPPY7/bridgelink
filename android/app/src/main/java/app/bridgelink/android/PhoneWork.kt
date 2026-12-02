@@ -21,7 +21,6 @@ import app.bridgelink.android.protocol.PairGate
 import app.bridgelink.android.protocol.PairingLink
 import app.bridgelink.android.protocol.RestrictedHelp
 import app.bridgelink.android.protocol.StageRules
-import app.bridgelink.android.ui.StatusText
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
@@ -375,7 +374,21 @@ class PhoneWork(private val activity: MainActivity) {
             restrictedHelp()
             return
         }
+        notifyAsked = true
         activity.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+    }
+
+    /** Set when the user went to Android's notification access page, so coming back can say On or Off. */
+    var notifyAsked = false
+
+    fun notifyAccessOn(): Boolean =
+        androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(activity).contains(activity.packageName)
+
+    /** Called from onStart. Tells the user what happened on the notification access page. */
+    fun afterNotifyAsk() {
+        if (!notifyAsked) return
+        notifyAsked = false
+        model.showToast(app.bridgelink.android.protocol.ToastWords.notifyAccess(notifyAccessOn()))
     }
 
     fun restrictedHelp() {
@@ -443,7 +456,6 @@ class PhoneWork(private val activity: MainActivity) {
             activity.runOnUiThread {
                 if (lines == null) {
                     model.lines = listOf(line) + model.lines
-                    model.macBattery = StatusText.macBattery(model.lines)
                 } else {
                     showHistory(lines)
                 }
@@ -458,7 +470,22 @@ class PhoneWork(private val activity: MainActivity) {
 
     private fun showHistory(lines: List<String>) {
         model.lines = lines
-        model.macBattery = StatusText.macBattery(lines)
+    }
+
+    /**
+     * Opening the app reconnects to the saved Mac. After the app is swiped away Android may stop the
+     * link service, and nothing else would start it again until the user tapped Connect.
+     */
+    fun autoConnect(prefs: android.content.SharedPreferences = Prefs.open(activity)): Boolean {
+        val host = prefs.getString("host", "") ?: ""
+        val token = prefs.getString("token", "") ?: ""
+        if (!app.bridgelink.android.protocol.AutoConnect.should(host, token, LinkService.linked(), LinkService.phase())) return false
+        model.host = host
+        model.port = prefs.getString("port", "8787") ?: "8787"
+        model.pin = ""
+        model.status = "Reconnecting to the Mac…"
+        startLink(LinkService.ACTION_CONNECT, null)
+        return true
     }
 
     private fun startLink(action: String, body: String?) {
@@ -747,6 +774,8 @@ class PhoneWork(private val activity: MainActivity) {
     }
 
     private fun toRow(row: HistoryEntry): app.bridgelink.android.ui.HistoryRow {
-        return app.bridgelink.android.ui.HistoryRow(row.id, row.kind ?: "text", row.direction ?: "in", row.title ?: "", row.body ?: "", row.status ?: "")
+        return app.bridgelink.android.ui.HistoryRow(
+            row.id, row.kind ?: "text", row.direction ?: "in", row.title ?: "", row.body ?: "", row.status ?: "", row.size, row.at,
+        )
     }
 }

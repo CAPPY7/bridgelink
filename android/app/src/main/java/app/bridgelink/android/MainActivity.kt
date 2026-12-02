@@ -89,8 +89,10 @@ class MainActivity : AppCompatActivity(), PhoneActions {
 
     private val featurePermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         work.refreshPermissions()
-        if (granted.values.any { !it }) model.status = "That permission was not allowed. You can try again in Settings."
+        val allowed = granted.values.all { it }
+        if (!allowed) model.status = "That permission was not allowed. You can try again in Settings."
         else model.status = "Permission saved."
+        model.showToast(app.bridgelink.android.protocol.ToastWords.permission(allowed))
     }
 
     val screenConsent = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -113,8 +115,13 @@ class MainActivity : AppCompatActivity(), PhoneActions {
             val prefs = Prefs.open(this@MainActivity)
             model.macAllows = prefs.getBoolean("trackpadMac", false)
             model.macAccess = prefs.getBoolean("trackpadAccess", false)
-            if (next != null) {
+            val macBattery = StatusText.macBatteryFromStatus(next)
+            if (macBattery != null) {
+                // The Mac battery belongs on its card. It must not replace the connection line.
+                refreshMacBattery()
+            } else if (next != null) {
                 model.status = next
+                app.bridgelink.android.protocol.ToastWords.fromStatus(next)?.let { model.showToast(it) }
                 six.onAsk(next)
                 if (next.startsWith("Playing ") || next.startsWith("Paused ") || next == "Nothing is playing") {
                     model.nowPlaying = next
@@ -124,12 +131,20 @@ class MainActivity : AppCompatActivity(), PhoneActions {
                 }
             }
             if (!line.isNullOrEmpty()) work.remember(line)
+            if (intent?.hasExtra(LinkService.EXTRA_LINKED) == true) refreshMacBattery()
+            val macVolume = app.bridgelink.android.protocol.VolumeStep.parse(prefs.getString("macVolume", ""))
+            if (macVolume != null && macVolume != seenMacVolume) {
+                seenMacVolume = macVolume
+                model.volume = macVolume
+            }
             val transfer = intent?.getStringExtra(LinkService.EXTRA_TRANSFER)
             if (transfer != null) model.transferDetail = transfer
             easy.refreshClips()
             five.refresh()
         }
     }
+
+    private var seenMacVolume = ""
 
     private val batteryWatch = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -167,6 +182,16 @@ class MainActivity : AppCompatActivity(), PhoneActions {
         )
         model.restricted = work.restrictedBlocked()
         work.refreshPermissions()
+        refreshMacBattery()
+        if (model.linked && StatusText.detail(true, "PAIRED", model.status) != model.status) model.status = "Paired with the Mac"
+        work.autoConnect()
+        work.afterNotifyAsk()
+    }
+
+    /** The saved Mac battery, shown only while linked. */
+    fun refreshMacBattery() {
+        val saved = Prefs.open(this).getString(app.bridgelink.android.protocol.MacBatteryLine.PREF, "")
+        model.macBattery = app.bridgelink.android.protocol.MacBatteryLine.shown(model.linked, saved)
     }
 
     override fun onStop() {
@@ -239,7 +264,7 @@ class MainActivity : AppCompatActivity(), PhoneActions {
     override fun sendSms() = five.sendSms()
     override fun smsSteps() = five.smsSteps()
     override fun syncFolder() = five.syncFolder()
-    override fun chooseFolder() = folderPicker.launch(null)
+    override fun chooseFolder() = folderPicker.launch(FolderPlace.pickerStart())
     override fun pauseFolder() = five.pauseFolder()
     override fun pointer(kind: String, x: Int, y: Int, text: String) = five.pointer(kind, x, y, text)
     override fun toggleTrackpad() = five.toggleTrackpad()

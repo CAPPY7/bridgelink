@@ -84,9 +84,13 @@ extension LinkModel {
     }
 
     func dismissNotification() {
-        guard !lastNotifyKey.isEmpty else { return }
+        guard !lastNotifyKey.isEmpty else {
+            toast.show(ToastWords.dismiss(sent: false))
+            return
+        }
         send(type: "notify_dismiss", payload: ["key": lastNotifyKey], on: live)
         note("Asked the phone to dismiss that notification")
+        toast.show(ToastWords.dismiss(sent: true))
     }
 
     func startClipboardWatch() {

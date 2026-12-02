@@ -30,6 +30,10 @@ public class LinkService extends LinkCore {
         return LinkCore.linked();
     }
 
+    public static String phase() {
+        return LinkCore.phaseName();
+    }
+
     /** Pointer moves go straight to the outbox. They do not start another service. */
     public static void pointer(String kind, int x, int y, String text) {
         LinkCore live = LinkCore.running;

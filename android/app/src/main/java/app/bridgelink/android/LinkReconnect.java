@@ -64,11 +64,13 @@ final class LinkReconnect {
                 .putString("port", Integer.toString(found))
                 .putString("hosts", HostMerge.merge(saved, host))
                 .apply();
+        LinkLog.i("browse host=" + host + " port=" + found);
+        // Already linked: a late Bonjour answer must not tear down a working link.
+        if (!BrowsePort.reconnectAfterFound(core.paired, host.equals(core.lastHost) && found == core.lastPort)) return;
         core.lastHost = host;
         core.lastPort = found;
         core.connectPace.reset();
-        LinkLog.i("browse host=" + host + " port=" + found);
-        core.publish("Found the Mac at " + host, null);
+        core.publish("Found the Mac on this Wi-Fi. Connecting…", null);
         core.main.post(() -> core.connect(host, found, ""));
     }
 

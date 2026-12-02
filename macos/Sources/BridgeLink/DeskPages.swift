@@ -18,7 +18,7 @@ struct DeskDetail: View {
     @ViewBuilder private var content: some View {
         switch tab {
         case .home:
-            home.modifier(HomeWatch(
+            HomeWatch(
                 session: model.session,
                 notes: model.notes,
                 fileArea: model.fileArea,
@@ -26,27 +26,27 @@ struct DeskDetail: View {
                 settings: model.settings,
                 track: model.track,
                 loads: model.loads
-            ))
+            ) { home }
         case .notifications:
-            notifications.modifier(NotifyWatch(notify: model.notify, notes: model.notes, loads: model.loads))
+            NotifyWatch(notify: model.notify, notes: model.notes, loads: model.loads) { notifications }
         case .messages:
-            MessagesPane().modifier(MessageWatch(sms: model.sms, loads: model.loads, board: model.texts))
+            MessageWatch(sms: model.sms, loads: model.loads, board: model.texts) { MessagesPane() }
         case .files:
-            files.modifier(FileWatch(fileArea: model.fileArea, notes: model.notes, loads: model.loads))
+            FileWatch(fileArea: model.fileArea, notes: model.notes, loads: model.loads) { files }
         case .photos:
-            PhotosPane().modifier(PhotoWatch(photos: model.photos, grid: model.photoGrid, loads: model.loads))
+            PhotoWatch(photos: model.photos, grid: model.photoGrid, loads: model.loads) { PhotosPane() }
         case .clipboard:
-            clipboard.modifier(ClipWatch(clips: model.clipsArea, notify: model.notify))
+            ClipWatch(clips: model.clipsArea, notify: model.notify) { clipboard }
         case .shared:
-            SharedPane().modifier(SharedWatch(fileArea: model.fileArea))
+            SharedWatch(fileArea: model.fileArea) { SharedPane() }
         case .mirror:
             MirrorPane()
         case .webcam:
             WebcamPane()
         case .devices:
-            devices.modifier(DeviceWatch(session: model.session, settings: model.settings))
+            DeviceWatch(session: model.session, settings: model.settings) { devices }
         case .settings:
-            settings.modifier(SettingsWatch(settings: model.settings, track: model.track, photos: model.photos, media: model.media))
+            SettingsWatch(settings: model.settings, track: model.track, photos: model.photos, media: model.media) { settings }
         }
     }
 

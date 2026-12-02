@@ -29,6 +29,19 @@ extension LinkModel {
         lines = HistoryFile.append(line: line, url: historyURL())
     }
 
+    /// History older than 24 hours deletes itself, also while the app just sits in the menu bar.
+    func startHistoryPrune() {
+        Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.pruneHistory() }
+        }
+        pruneHistory()
+    }
+
+    func pruneHistory() {
+        let kept = HistoryFile.prune(url: historyURL())
+        if kept != lines, FileManager.default.fileExists(atPath: historyURL().path) { lines = kept }
+    }
+
     func historyURL() -> URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory())

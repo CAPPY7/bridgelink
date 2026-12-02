@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.1.8
+
+Fixes from the owner's device test of 1.1.7 (OnePlus phone and MacBook Air).
+
+- Mac scrolling and clicks: pages were thrown away and rebuilt on every store change (`.id(stamp)` in PageWatch.swift), which reset the scroll to the top and swallowed clicks. Pages now keep their identity and only redraw. The windows and the menu-bar panel take the first click, sidebar rows and buttons are clickable on their whole area, and the panel activates the app before it opens.
+- Mac Photos no longer reloads in a loop (the same rebuild re-ran onAppear, which asked for the list again and cleared the selection).
+- Phone Home no longer says "Connected to the Mac" and "Not connected" at the same time. A stale line is replaced.
+- Opening the phone app reconnects to the saved Mac when the link service was stopped (for example after the app was swiped away).
+- A late Bonjour answer for the same address no longer drops a working link. The status says "Found the Mac on this Wi-Fi. Connecting…" instead of a bare IP address.
+- The Mac battery shows on the phone again: the Mac sends it on every new link, and the phone saves it for Home instead of looking for it in the activity list.
+- Tapping Allow, Dismiss, and the main switches shows a short pop-up (snackbar on the phone, toast on the Mac) that says On, Off, or what happened.
+- History deletes itself after 24 hours on both apps (phone database and Mac activity file).
+- Phone History rows say "Sent to the Mac · File · 1.2 MB · Today, 3:42 PM" instead of "out file · name".
+- Volume: phone Remote page has a Mac volume slider with quieter and louder buttons. The Mac menu-bar panel has a phone volume slider with − and +.
+- Shared folder: on Android 10 and newer the phone asks you to pick the folder (it opens at Documents/BridgeLink Shared), because the old default folder was hidden under Android/data. A picked folder is also checked every 30 seconds. If one side has Shared folder off, the other side now says so.
+- Not tested on a real device.
+
 ## 1.1.7
 
 - The Mac window state is split into small stores (connection, notes, notifications, media, clipboard, photos, trackpad, files, settings, texts). A mirror update does not publish the photo or message store.

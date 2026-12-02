@@ -214,6 +214,7 @@ struct ThemeButton: View {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .stroke(border, lineWidth: kind == .accent ? 0 : 1)
                 )
+                .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .buttonStyle(.plain)
         .opacity(dimmed ? 0.5 : 1)
@@ -394,6 +395,6 @@ func clipWhen(_ at: Int64, now: Date = Date()) -> String {
 
 func bridgeVersionLine() -> String {
     let bundled = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-    if bundled.isEmpty { return "BridgeLink 1.1.7" }
+    if bundled.isEmpty { return "BridgeLink 1.1.8" }
     return "BridgeLink \(bundled)"
 }

@@ -4,8 +4,10 @@ import SwiftUI
 
 struct PhotosPane: View {
     @EnvironmentObject private var model: LinkModel
+    @Environment(\.pageStamp) private var pageStamp
 
     var body: some View {
+        let _ = pageStamp
         ThemePage {
             ThemeTitle(text: "Photos") {
                 ThemeButton("Refresh") { model.askPhotos(0) }

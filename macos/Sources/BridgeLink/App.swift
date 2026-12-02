@@ -46,6 +46,7 @@ final class LinkModel: ObservableObject {
     var mediaWatch = false
     var mediaBusy = false
     let texts = InboxBoard()
+    let toast = ToastStore()
     let folderFlags = FolderFlags()
     var folderStream: FSEventStreamRef?
     var folderWatchBox: FolderWatchBox?
@@ -228,6 +229,7 @@ final class LinkModel: ObservableObject {
         mirrorOn = on
         let flags = UserDefaults.standard.string(forKey: "flags") ?? ""
         UserDefaults.standard.set(MirrorFlags.apply(flags, on), forKey: "flags")
+        toast.show(ToastWords.mirror(on))
     }
 
     func setShowNotificationText(_ on: Bool) {
@@ -255,12 +257,14 @@ final class LinkModel: ObservableObject {
                         NSWorkspace.shared.open(url)
                     }
                     self.note("Notifications are off. Turn them on for BridgeLink in System Settings.")
+                    self.toast.show(ToastWords.macNotifications(false))
                 }
                 return
             }
             UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { ok, _ in
                 Task { @MainActor in
                     self.note(ok ? "Notifications allowed" : "Notifications were not allowed")
+                    self.toast.show(ToastWords.macNotifications(ok))
                 }
             }
         }

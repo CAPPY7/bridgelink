@@ -144,7 +144,11 @@ fun FilesPage(model: PhoneModel, actions: PhoneActions) {
         )
         Text(model.folderLabel, color = MaterialTheme.colorScheme.onSurfaceVariant)
         BigButton("Choose shared folder", "folder-choose", actions::chooseFolder, tonal = true)
-        BigButton("Turn shared folder on", "folder-on", actions::syncFolder)
+        BigButton(if (model.folderOn) "Sync shared folder now" else "Turn shared folder on", "folder-on", actions::syncFolder)
+        Text(
+            "Turn Shared Folder on in the Mac app too. Both switches must be on.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         BigButton(if (model.folderPaused) "Resume sync" else "Pause sync", "folder-pause", actions::pauseFolder, tonal = true)
         Text(
             "Scan makes a PDF when Google Play services can open the document scanner. Otherwise pick a photo. The Mac saves a scan and can open it. Other files stay closed until you press Open.",

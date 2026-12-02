@@ -186,3 +186,23 @@ final class LoadBoard: ObservableObject {
         return ""
     }
 }
+
+
+/// A short confirmation at the bottom of the window, like "Notifications allowed". It hides by itself.
+@MainActor
+final class ToastStore: ObservableObject {
+    @Published private(set) var text = ""
+    private var seq = 0
+
+    func show(_ line: String) {
+        let clean = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return }
+        seq += 1
+        let mine = seq
+        text = clean
+        DispatchQueue.main.asyncAfter(deadline: .now() + ToastWords.seconds) { [weak self] in
+            guard let self, self.seq == mine else { return }
+            self.text = ""
+        }
+    }
+}

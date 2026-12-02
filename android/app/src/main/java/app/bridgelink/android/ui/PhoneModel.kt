@@ -89,6 +89,15 @@ class PhoneModel {
     var transferDetail by mutableStateOf("")
     var loading by mutableStateOf("")
     var failed by mutableStateOf("")
+    /** A short confirmation at the bottom of the screen, like "Notification mirroring is on". */
+    var toast by mutableStateOf("")
+    var toastSeq by mutableStateOf(0)
+
+    fun showToast(text: String) {
+        if (text.isBlank()) return
+        toast = text
+        toastSeq += 1
+    }
     private val pace = app.bridgelink.android.protocol.PointerPace()
     private var paceNow = 0L
 
@@ -125,6 +134,8 @@ data class HistoryRow(
     val title: String,
     val body: String,
     val status: String,
+    val size: Long = 0,
+    val at: Long = 0,
 )
 
 data class ReceivedRow(val id: Long, val name: String, val size: Long, val at: Long)

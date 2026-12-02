@@ -4,8 +4,10 @@ import SwiftUI
 
 struct TrackpadAskBanner: View {
     @EnvironmentObject private var model: LinkModel
+    @Environment(\.pageStamp) private var pageStamp
 
     var body: some View {
+        let _ = pageStamp
         if TrackpadAsk.shows(model.trackpadAsk) {
             ThemeCard {
                 Text(model.trackpadBanner().text)

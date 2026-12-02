@@ -3,8 +3,10 @@ import SwiftUI
 
 struct MessagesPane: View {
     @EnvironmentObject private var model: LinkModel
+    @Environment(\.pageStamp) private var pageStamp
 
     var body: some View {
+        let _ = pageStamp
         MessagesList(board: model.texts)
     }
 }
@@ -12,8 +14,10 @@ struct MessagesPane: View {
 private struct MessagesList: View {
     @ObservedObject var board: InboxBoard
     @EnvironmentObject private var model: LinkModel
+    @Environment(\.pageStamp) private var pageStamp
 
     var body: some View {
+        let _ = pageStamp
         ThemePage {
             ThemeTitle(text: "Messages") {
                 ThemeButton("Refresh") { model.askSms() }
@@ -73,8 +77,10 @@ private struct MessagesList: View {
 
 struct SharedPane: View {
     @EnvironmentObject private var model: LinkModel
+    @Environment(\.pageStamp) private var pageStamp
 
     var body: some View {
+        let _ = pageStamp
         ThemePage {
             ThemeTitle(text: "Shared Folder") { EmptyView() }
             ThemeCard {

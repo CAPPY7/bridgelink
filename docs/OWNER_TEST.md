@@ -384,3 +384,17 @@ Not tested on a real device. After each step write Pass or Fail.
 4. Switch Home, Messages, Photos, and Settings. A page you are not looking at should not redraw the one you are on.
 5. On the phone, open Home and look at Received from the Mac. If the list is still loading it says Loading…. If it fails it says to try again.
 
+## 15. Version 1.1.8 device checks
+
+Not tested on a real device. After each step write Pass or Fail.
+
+1. Mac window: open Notifications or Settings, scroll down, and wait while the phone sends things. The page stays where you scrolled. Each button works on the first click, also when the window was in the background.
+2. Phone: swipe BridgeLink away, open it again. Within about 20 seconds Home says Connected, with no tap.
+3. Phone Home never shows "Connected to the Mac" and "Not connected" together.
+4. Quit both apps, open both. Phone Home shows the Mac battery.
+5. Mac Notifications: press Allow notifications and Dismiss on the phone. A short pop-up says what happened. Phone: turn on notification mirror, come back. A pop-up says on or off.
+6. History older than 24 hours is gone on both apps. Phone History rows say Sent to the Mac or From the Mac, with a time.
+7. Mac menu-bar panel: move the phone volume slider, press − and +. The phone volume changes. Phone Remote: the Mac volume slider changes the Mac volume.
+8. Shared folder: turn it on on the Mac. On the phone tap Turn shared folder on and pick Documents/BridgeLink Shared. Put a small file in it. It shows up on the Mac within about a minute. A file put in the Mac BridgeLink Shared folder shows up on the phone.
+9. Mac Photos: open it with phone photos on (both the phone switch and the Mac switch). Thumbnails stay on screen. Select two and Save.
+

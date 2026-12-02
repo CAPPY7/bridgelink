@@ -56,6 +56,7 @@ struct DeskWindow: View {
             DeskDetail(tab: $tab)
         }
         .frame(minWidth: 980, minHeight: 640)
+        .overlay(alignment: .bottom) { ToastView(store: model.toast) }
         .background(Theme.window)
         .preferredColorScheme(.dark)
         .tint(Theme.accent)
@@ -155,6 +156,8 @@ struct DeskWindow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(on ? Theme.selected : Color.clear)
             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            // The whole row is clickable, not only the icon and the words.
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .help(item.title)

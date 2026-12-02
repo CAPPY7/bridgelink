@@ -58,7 +58,9 @@ public abstract class HistoryDatabase extends RoomDatabase {
         Context app = context.getApplicationContext();
         IO.execute(() -> {
             try {
-                done.accept(get(app).history().latest(200));
+                HistoryDao dao = get(app).history();
+                prune(dao);
+                done.accept(dao.latest(200));
             } catch (Exception error) {
                 done.accept(Collections.emptyList());
             }
@@ -71,6 +73,7 @@ public abstract class HistoryDatabase extends RoomDatabase {
             try {
                 HistoryDao dao = get(app).history();
                 dao.insert(new HistoryEntry(0, line));
+                prune(dao);
                 dao.trim(HistoryQuery.CAP);
                 done.accept(dao.latest(200));
             } catch (Exception error) {
@@ -90,6 +93,7 @@ public abstract class HistoryDatabase extends RoomDatabase {
             try {
                 HistoryDao dao = get(app).history();
                 dao.insert(new HistoryEntry(0, line, kind, direction, finalShown, body == null ? "" : body, size, System.currentTimeMillis(), status));
+                prune(dao);
                 dao.trim(HistoryQuery.CAP);
             } catch (Exception ignored) {
             }
@@ -101,11 +105,18 @@ public abstract class HistoryDatabase extends RoomDatabase {
         IO.execute(() -> {
             try {
                 String like = HistoryQuery.like(query);
-                done.accept(get(app).history().search(like, HistoryQuery.PAGE, Math.max(0, offset)));
+                HistoryDao dao = get(app).history();
+                prune(dao);
+                done.accept(dao.search(like, HistoryQuery.PAGE, Math.max(0, offset)));
             } catch (Exception error) {
                 done.accept(Collections.emptyList());
             }
         });
+    }
+
+    /** Deletes rows older than 24 hours. Runs on the history thread before each read or write. */
+    static int prune(HistoryDao dao) {
+        return dao.pruneBefore(HistoryQuery.cutoff(System.currentTimeMillis()));
     }
 
     public static void one(Context context, long id, Consumer<HistoryEntry> done) {
