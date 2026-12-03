@@ -20,11 +20,22 @@ enum Theme {
         return NSColor(srgbRed: red, green: green, blue: blue, alpha: 1)
     }
 
+    private static var colorCache: [String: NSColor] = [:]
+
+    /// One NSColor per hex. The window reads tokens on every layout, so parsing must not run again.
+    static func cachedColor(_ hex: String) -> NSColor {
+        if let hit = colorCache[hex] { return hit }
+        let made = nsPaint(hex)
+        colorCache[hex] = made
+        return made
+    }
+
     /// Fixed light and dark. The window appearance picks one. No wallpaper colour.
     static func adaptive(_ dark: String, _ light: String) -> Color {
-        Color(nsColor: NSColor(name: nil, dynamicProvider: { appearance in
-            let darkMode = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            return nsPaint(darkMode ? dark : light)
+        let darkColor = cachedColor(dark)
+        let lightColor = cachedColor(light)
+        return Color(nsColor: NSColor(name: nil, dynamicProvider: { appearance in
+            appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? darkColor : lightColor
         }))
     }
 
@@ -513,7 +524,7 @@ func clipWhen(_ at: Int64, now: Date = Date()) -> String {
 
 func bridgeVersionLine() -> String {
     let bundled = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-    if bundled.isEmpty { return "BridgeLink 1.2.0" }
+    if bundled.isEmpty { return "BridgeLink 1.2.1" }
     return "BridgeLink \(bundled)"
 }
 

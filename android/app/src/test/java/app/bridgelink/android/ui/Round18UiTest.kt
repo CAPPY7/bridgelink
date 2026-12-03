@@ -87,6 +87,17 @@ class Round18UiTest {
         assertFalse(model.toast.isEmpty())
     }
 
+    @Test
+    fun notificationDismissStatusShowsTheSnackbar() {
+        val model = PhoneModel()
+        compose.setContent { BridgeApp(model, QuietActions) }
+        val line = app.bridgelink.android.protocol.ToastWords.fromStatus("Dismissed a notification")
+        model.showToast(line!!)
+        compose.waitForIdle()
+        compose.onNodeWithText("Notification dismissed").assertIsDisplayed()
+        compose.onNodeWithTag("toast").assertIsDisplayed()
+    }
+
     private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTextCount(text: String): Int =
         onAllNodes(androidx.compose.ui.test.hasText(text, substring = false)).fetchSemanticsNodes().size
 }

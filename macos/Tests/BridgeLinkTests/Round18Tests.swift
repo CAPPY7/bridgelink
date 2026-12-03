@@ -106,7 +106,7 @@ final class Round18Tests: XCTestCase {
         XCTAssertEqual(model.toast.text, "Notification mirroring is on")
         model.setMirror(false)
         XCTAssertEqual(model.toast.text, "Notification mirroring is off")
-        let view = DeskWindow(tab: .notifications).environmentObject(model).frame(width: 980, height: 640)
+        let view = DeskWindow(model: model, tab: .notifications).frame(width: 980, height: 640)
         XCTAssertNotNil(ImageRenderer(content: view).nsImage)
         let expect = expectation(description: "toast hides")
         DispatchQueue.main.asyncAfter(deadline: .now() + ToastWords.seconds + 0.4) { expect.fulfill() }

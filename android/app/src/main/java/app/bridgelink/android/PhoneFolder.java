@@ -32,8 +32,8 @@ import app.bridgelink.android.protocol.StageFive;
 import app.bridgelink.android.protocol.Transfers;
 
 /** Shared folder and big-file send and receive. PhoneFive keeps the public names. */
-final class PhoneFolder {
-    interface Host {
+public final class PhoneFolder {
+    public interface Host {
         boolean flag(String name);
         void setFlag(String name, boolean on);
     }
@@ -63,7 +63,7 @@ final class PhoneFolder {
         pushIndex();
     }
 
-    PhoneFolder(Context context, PhoneFive.Out out, Host host) {
+    public PhoneFolder(Context context, PhoneFive.Out out, Host host) {
         this.context = context;
         this.out = out;
         this.host = host;
@@ -73,7 +73,7 @@ final class PhoneFolder {
         paused = Prefs.open(context).getBoolean("folderPaused", false);
     }
 
-    void onLinked() {
+    public void onLinked() {
         linked = true;
         armWatch();
     }

@@ -16,7 +16,10 @@ import androidx.compose.ui.platform.testTag
 fun SettingsPage(model: PhoneModel, actions: PhoneActions) {
     PageScroll {
         Text("Settings", style = MaterialTheme.typography.headlineMedium)
-        Text(model.status, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            StatusText.detail(model.linked, model.linkPhase, model.status),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Text("Pair", style = MaterialTheme.typography.titleMedium)
         BigButton("Scan the Mac QR", "scan-settings", actions::scan)
         OutlinedTextField(

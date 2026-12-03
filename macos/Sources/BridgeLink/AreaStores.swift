@@ -27,6 +27,8 @@ final class LinkSessionStore: ObservableObject {
 final class NoteStore: ObservableObject {
     @Published var draft = ""
     @Published var lines: [String] = ["Waiting for the phone."]
+    @Published var activity: [HistoryFile.Entry] = []
+    @Published var shown: [String] = []
     @Published var latestNote = ""
     @Published var pendingLink = ""
     @Published var linkDraft = ""

@@ -110,6 +110,7 @@ extension LinkModel {
     }
 
     func sendMedia(_ raw: String) {
+        lastMedia = raw
         guard case .paired = phase else {
             note("Connect and pair before sending")
             return
@@ -120,6 +121,7 @@ extension LinkModel {
         }
         send(type: "media", payload: ["action": parts.action, "volume": parts.volume], on: live)
         note("Sent a media command")
+        toast.show("Sent a media command")
     }
 
     func pollMacMedia() {
@@ -161,6 +163,7 @@ extension LinkModel {
         atDesk = on
         pushLock()
         note(on ? "At the desk. The Mac will not lock." : "Leaving the desk can lock the Mac.")
+        toast.show(on ? "At the desk. The Mac will not lock." : "Leaving the desk can lock the Mac.")
     }
 
     func pushLock() {
@@ -174,9 +177,11 @@ extension LinkModel {
         UserDefaults.standard.set(lockDelay, forKey: "lockDelay")
         guard case .paired = phase else {
             note(lockOn ? "Lock when you leave is on. Pair the phone so it can watch the signal." : "Lock when you leave is off.")
+            toast.show(lockOn ? "Lock when you leave is on" : "Lock when you leave is off")
             return
         }
         send(type: "lock_setup", payload: ["body": body], on: live)
+        toast.show(lockOn ? "Lock when you leave is on" : "Lock when you leave is off")
         note(lockOn ? "Lock when you leave is on. This Mac never unlocks itself from the phone." : "Lock when you leave is off.")
     }
 

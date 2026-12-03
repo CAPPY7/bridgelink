@@ -409,4 +409,20 @@ Not tested on a real device. After each step write Pass or Fail.
 5. Switch the Mac between light and dark. BridgeLink follows, with its own colours, not the wallpaper.
 6. Open the menu-bar panel. Link status is at the top. Open BridgeLink is at the bottom. The panel is still a short panel, not the big window.
 
+## 17. Version 1.2.1 device checks
+
+Not tested on a real device. After each step write Pass or Fail.
+
+The web demo is gone. There is nothing to open in a browser.
+
+1. Mac Home, Now playing: press − and + and drag the slider. The phone volume changes. Settings no longer has a box you type a volume into.
+2. Mac: phone asks for the trackpad, press Allow. A short pop-up says the trackpad is on. Press Not now on a later ask. A pop-up says it stays off. Phone: dismiss a mirrored notification. A snackbar says it was dismissed.
+3. Phone Home and phone Settings never show a line that is only an IP address. Pair on Wi-Fi, then turn the Mac's Wi-Fi off. The link drops. It does not switch to a remote server.
+4. Shared folder on both sides. Put a small file in the phone folder. It shows up in the Mac's BridgeLink Shared folder. A file put on the Mac shows up on the phone.
+5. Mac Photos: turn photos on, open the page, thumbnails stay, select two, save them. Turn photos off. The list clears.
+6. Swipe the phone app away, or force-stop it, then open it. Home says connected with no tap. The Mac battery is on that card, and the card does not also say not connected.
+7. Mac Home Recent activity and the menu-bar recent list: a received file shows its name, that it came from the phone, a size when we know it, and a time. No "in" or "out" code.
+8. Leave-lock stays off until you turn it on. After it locks, coming back does not unlock the Mac. Quick Settings tile or a drop on the Mac icon sends the file. History search, resend, open, delete, and clear still do what they say.
+
+
 

@@ -13,6 +13,8 @@ import UserNotifications
 
 extension LinkModel {
     func send(type: String, payload: [String: String], on connection: NWConnection?, done: (() -> Void)? = nil) {
+        sent.append(type)
+        if sent.count > 40 { sent.removeFirst(sent.count - 40) }
         let json = EnvelopeCodec.json(type: type, from: "mac", payload: payload)
         if let connection {
             connection.send(content: encodeFrame(json: json), completion: .contentProcessed { _ in done?() })
@@ -27,6 +29,7 @@ extension LinkModel {
 
     func note(_ line: String) {
         lines = HistoryFile.append(line: line, url: historyURL())
+        publishHistory()
     }
 
     /// History older than 24 hours deletes itself, also while the app just sits in the menu bar.
@@ -40,6 +43,13 @@ extension LinkModel {
     func pruneHistory() {
         let kept = HistoryFile.prune(url: historyURL())
         if kept != lines, FileManager.default.fileExists(atPath: historyURL().path) { lines = kept }
+        publishHistory()
+    }
+
+    func publishHistory() {
+        let saved = HistoryFile.entries(from: historyURL())
+        activity = saved
+        shown = saved.map { HistoryWords.row(line: $0.line, at: $0.at) }
     }
 
     func historyURL() -> URL {
@@ -113,6 +123,7 @@ extension LinkModel {
             try text.write(to: url, atomically: true, encoding: .utf8)
             NSWorkspace.shared.activateFileViewerSelecting([url])
             note("Saved a diagnostics file in Downloads. It has no messages and no keys.")
+            toast.show("Saved a diagnostics file in Downloads")
         } catch {
             note("Could not save the diagnostics file.")
         }

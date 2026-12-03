@@ -58,7 +58,7 @@ The Android release signer is checked against the public fingerprint in android/
 
 Check for update downloads the disk image to a temporary file, hashes it in chunks, and shows it in Finder. The check is the file hash only. There is no paid signature, and the disk image is not opened by itself.
 
-The web demo still includes the template extensions script and the template sign-in code. BridgeLink does not use them.
+The web demo was removed in 1.2.1. BridgeLink is the Android app and the Mac app.
 
 Switching to a saved Mac uses that Mac's own token. The handshake does not change the token while it is running. A certificate that is not a saved Mac does not erase the saved token. Forget removes that one Mac from the token book and leaves the others.
 

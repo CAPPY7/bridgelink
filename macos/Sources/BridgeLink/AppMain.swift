@@ -31,6 +31,14 @@ struct BridgeLinkApp: App {
                 pageButton("7")
                 pageButton("8")
                 pageButton("9")
+                Button("Search") {
+                    NotificationCenter.default.post(name: .bridgeFind, object: nil)
+                }
+                .keyboardShortcut("f", modifiers: .command)
+                Button("Send note") {
+                    NotificationCenter.default.post(name: .bridgeSend, object: nil)
+                }
+                .keyboardShortcut(.return, modifiers: .command)
             }
         }
     }

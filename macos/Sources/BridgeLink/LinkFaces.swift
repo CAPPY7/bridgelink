@@ -67,6 +67,14 @@ extension LinkModel {
         get { notes.lines }
         set { notes.lines = newValue }
     }
+    var activity: [HistoryFile.Entry] {
+        get { notes.activity }
+        set { notes.activity = newValue }
+    }
+    var shown: [String] {
+        get { notes.shown }
+        set { notes.shown = newValue }
+    }
     var latestNote: String {
         get { notes.latestNote }
         set { notes.latestNote = newValue }

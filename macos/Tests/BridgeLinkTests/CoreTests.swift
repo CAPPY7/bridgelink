@@ -114,6 +114,7 @@ final class CoreTests: XCTestCase {
     func testBackoff() {
         XCTAssertEqual(nextBackoffMs(0), 500)
         XCTAssertEqual(nextBackoffMs(1), 1000)
+        XCTAssertEqual(nextBackoffMs(2), 2000)
         XCTAssertEqual(nextBackoffMs(20), 30_000)
     }
 

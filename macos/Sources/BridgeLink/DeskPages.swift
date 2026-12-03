@@ -36,7 +36,7 @@ struct DeskDetail: View {
         case .photos:
             PhotoWatch(photos: model.photos, grid: model.photoGrid, loads: model.loads) { PhotosPane(model: model) }
         case .clipboard:
-            ClipWatch(clips: model.clipsArea, notify: model.notify) { clipboard }
+            ClipWatch(clips: model.clipsArea, notify: model.notify, notes: model.notes) { clipboard }
         case .shared:
             SharedWatch(fileArea: model.fileArea) { SharedPane(model: model) }
         case .mirror:
@@ -102,7 +102,7 @@ struct DeskDetail: View {
                 recentCard
                 nowPlayingCard
             }
-            // The full music controls (Mac media keys, phone volume) live in Settings, More, like the design's Home.
+            // Phone volume uses the same quieter / slider / louder control as the menu bar.
         }
     }
 
@@ -209,12 +209,12 @@ struct DeskDetail: View {
     private var recentCard: some View {
         ThemeCard {
             Text("Recent activity").font(Theme.caption).foregroundStyle(Theme.secondary)
-            let lines = Array(model.lines.prefix(3))
-            if lines.isEmpty {
-                Text("Nothing yet.").font(Theme.body).foregroundStyle(Theme.secondary)
+            let lines = Array(model.shown.prefix(3))
+            if model.activity.isEmpty {
+                Text(model.lines.first ?? "Nothing yet.").font(Theme.body).foregroundStyle(Theme.secondary)
             } else {
                 ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                    Text(line).font(Theme.body).foregroundStyle(Theme.text).lineLimit(2)
+                    Text(line).font(Theme.body).foregroundStyle(Theme.text).lineLimit(3)
                 }
             }
         }
@@ -236,11 +236,11 @@ struct DeskDetail: View {
                 HStack(spacing: Theme.s8) {
                     mediaButtons(playing)
                     Spacer(minLength: Theme.s8)
-                    volumeLabel
+                    PhoneVolume(media: model.media) { model.sendMedia("volume:\($0)") }
                 }
                 VStack(alignment: .leading, spacing: Theme.s8) {
                     HStack(spacing: Theme.s8) { mediaButtons(playing) }
-                    volumeLabel
+                    PhoneVolume(media: model.media) { model.sendMedia("volume:\($0)") }
                 }
             }
         }
@@ -254,14 +254,6 @@ struct DeskDetail: View {
             model.sendMedia(playing ? "pause" : "play")
         }
         ThemeButton("Next", height: 30) { model.sendMedia("next") }
-    }
-
-    private var volumeLabel: some View {
-        Text("Volume \(model.volumeText)")
-            .font(Theme.caption)
-            .foregroundStyle(Theme.secondary)
-            .lineLimit(1)
-            .fixedSize()
     }
 
     private var inboxFilterChoices: some View {
@@ -366,20 +358,23 @@ struct DeskDetail: View {
 
     private func inboxLines() -> [String] {
         let query = inboxQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-        return model.lines.filter { line in
-            if Features.sensitiveText(line) || looksSensitive(line) { return false }
-            if !query.isEmpty && !line.localizedCaseInsensitiveContains(query) { return false }
+        return model.activity.compactMap { entry in
+            let line = entry.line
+            if Features.sensitiveText(line) || looksSensitive(line) { return nil }
+            if !query.isEmpty && !line.localizedCaseInsensitiveContains(query) { return nil }
             let lower = line.lowercased()
+            let keep: Bool
             switch inboxFilter {
             case "Notifications":
-                return lower.contains("notification") || lower.contains("notify") || lower.contains("banner")
+                keep = lower.contains("notification") || lower.contains("notify") || lower.contains("banner")
             case "Messages":
-                return lower.contains("text") || lower.contains("message") || lower.contains("sms")
+                keep = lower.contains("text") || lower.contains("message") || lower.contains("sms")
             case "Files":
-                return lower.contains("file")
+                keep = lower.contains("file")
             default:
-                return true
+                keep = true
             }
+            return keep ? HistoryWords.row(line: line, at: entry.at) : nil
         }
     }
 
@@ -452,10 +447,10 @@ struct DeskDetail: View {
     }
 
     private var fileList: some View {
-        let lines = model.lines.filter { line in
-            let lower = line.lowercased()
-            return lower.contains("file") && !Features.sensitiveText(line) && !looksSensitive(line)
-        }
+        let lines = model.activity.filter { entry in
+            let lower = entry.line.lowercased()
+            return lower.contains("file") && !Features.sensitiveText(entry.line) && !looksSensitive(entry.line)
+        }.map { HistoryWords.row(line: $0.line, at: $0.at) }
         return Group {
             if lines.isEmpty {
                 ThemeEmpty(title: "No files yet", line: "Files you send and receive will show here.", height: 178)

@@ -40,6 +40,7 @@ struct HomeWatch<Page: View>: View {
             session.chosenAddress,
             String(session.listenPort),
             String(notes.lines.count),
+            notes.shown.first ?? notes.lines.first ?? "",
             fileArea.fileSending ? "1" : "0",
             fileArea.transfer.detail,
             fileArea.transfer.sizeLine,
@@ -61,7 +62,7 @@ struct NotifyWatch<Page: View>: View {
     @ViewBuilder let page: () -> Page
 
     var body: some View {
-        page().environment(\.pageStamp, "\(notify.mirrorOn)\(notify.showNotificationText)\(notify.dndSync)\(notify.canReply)\(notes.lines.count)\(notes.searchFocus)\(loads.sentence("notifications"))")
+        page().environment(\.pageStamp, "\(notify.mirrorOn)\(notify.showNotificationText)\(notify.dndSync)\(notify.canReply)\(notes.lines.count)\(notes.shown.first ?? "")\(notes.searchFocus)\(loads.sentence("notifications"))")
     }
 }
 
@@ -73,18 +74,19 @@ struct FileWatch<Page: View>: View {
     @ViewBuilder let page: () -> Page
 
     var body: some View {
-        page().environment(\.pageStamp, "\(fileArea.fileSending)\(fileArea.transfer.detail)\(notes.lines.count)\(loads.sentence("files"))")
+        page().environment(\.pageStamp, "\(fileArea.fileSending)\(fileArea.transfer.detail)\(notes.lines.count)\(notes.shown.first ?? "")\(loads.sentence("files"))")
     }
 }
 
 struct ClipWatch<Page: View>: View {
     @ObservedObject var clips: ClipStore
     @ObservedObject var notify: NotifyStore
+    @ObservedObject var notes: NoteStore
 
     @ViewBuilder let page: () -> Page
 
     var body: some View {
-        page().environment(\.pageStamp, "\(clips.clipboardMode)\(clips.clipHistoryOn)\(clips.pendingClipboard)\(clips.clips.count)\(notify.linksAlways)")
+        page().environment(\.pageStamp, "\(clips.clipboardMode)\(clips.clipHistoryOn)\(clips.pendingClipboard)\(clips.clips.count)\(notify.linksAlways)\(notes.pendingLink)\(notes.searchFocus)")
     }
 }
 

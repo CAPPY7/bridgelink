@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.2.1
+
+- Mac window shell no longer rebuilds colour tokens, an environment object, eleven hidden shortcut buttons, or a window-wide animation. Command-1 to Command-9, Command-F, and Command-Return stay in the Pages menu.
+- Mac Home and Mac Settings use the same phone volume control as the menu bar (quieter, slider, louder). The typed volume field is gone.
+- Allow, Dismiss, On/Off, and Send actions show a short toast. That includes the trackpad Allow banner.
+- A status line is never only an IP address. Finding the Mac says it is connecting on this Wi-Fi.
+- The phone sends a shared-folder index that includes a new file. The Mac writes that file into BridgeLink Shared when the file bytes arrive.
+- Mac Photos asks, stores a page, stores a thumbnail, and clears the list when photos are turned off. Each step is tested.
+- Opening the phone app after the link service has stopped brings the link back without a tap.
+- Mac activity rows show a name, where it came from, a size when the file note has one, and a clock time. They do not show in/out codes.
+- The web demo, its npm project, and the web CI job are removed. The apps are the Android app and the Mac app. CI is android, mac, and emulator.
+- Build 26.
+- Not tested on a real device.
+
 ## 1.2.0
 
 - The Mac window is a sidebar with Phone, Media, Files, Messages, and Settings, a detail page, and a toolbar. The window stays between 800×500 and 1920×1200 points and remembers its size. The menu-bar panel is unchanged in job: link status, quick actions, volume, then Open BridgeLink.

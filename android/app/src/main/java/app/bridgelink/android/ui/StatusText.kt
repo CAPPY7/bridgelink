@@ -49,7 +49,7 @@ object StatusText {
      * a linked phone does not say "Not connected", and an unlinked phone does not say "Paired".
      */
     fun detail(linked: Boolean, phase: String, status: String): String {
-        val text = status.trim()
+        val text = if (addressOnly(status)) "Found the Mac on this Wi-Fi. Connecting…" else status.trim()
         if (linked) {
             if (text.isEmpty() || unlinkedWords(text)) return "Encrypted link on this Wi-Fi."
             return text
@@ -58,7 +58,43 @@ object StatusText {
             if (phase == "CONNECTING" || phase == "BACKOFF") return "Looking for the Mac on this Wi-Fi…"
             return "Open BridgeLink on the Mac, on the same Wi-Fi."
         }
+        if (text.isEmpty()) return "Not connected"
         return text
+    }
+
+    /** True when the whole line is a host, or "Found" plus a host. A sentence is not an address. */
+    fun addressOnly(status: String): Boolean {
+        var text = status.trim()
+        if (text.startsWith("Found ")) text = text.removePrefix("Found ").trim()
+        return hostPort(text)
+    }
+
+    private fun hostPort(text: String): Boolean {
+        if (text.isEmpty() || text.any { it.isWhitespace() }) return false
+        val colons = text.count { it == ':' }
+        if (colons >= 2 && text.all { it.isDigit() || it == ':' || it in 'a'..'f' || it in 'A'..'F' }) return true
+        if (text.startsWith("[")) {
+            val end = text.indexOf(']')
+            if (end <= 1) return false
+            val inside = text.substring(1, end)
+            val rest = text.substring(end + 1)
+            if (rest.isNotEmpty() && !rest.matches(Regex(":\\d{1,5}"))) return false
+            return inside.contains(':') && inside.all { it.isDigit() || it == ':' || it in 'a'..'f' || it in 'A'..'F' }
+        }
+        val colon = text.lastIndexOf(':')
+        if (colon > 0 && text.substring(colon + 1).matches(Regex("\\d{1,5}")) && text.substring(0, colon).count { it == ':' } == 0) {
+            return ipv4(text.substring(0, colon))
+        }
+        return ipv4(text)
+    }
+
+    private fun ipv4(text: String): Boolean {
+        val parts = text.split('.')
+        if (parts.size != 4) return false
+        return parts.all { part ->
+            val n = part.toIntOrNull() ?: return false
+            n in 0..255 && (part.length == 1 || !part.startsWith("0"))
+        }
     }
 
     private fun unlinkedWords(text: String): Boolean =

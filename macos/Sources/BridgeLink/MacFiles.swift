@@ -231,7 +231,10 @@ final class MacFiles {
                 && UserDefaults.standard.bool(forKey: "openScans")
             let opened = Features.autoOpenScan(dest.lastPathComponent, openScans, file.markedScan)
             if opened { NSWorkspace.shared.open(dest) }
-            return ("Saved \(dest.lastPathComponent) in Downloads/BridgeLink", dest, opened)
+            let bytes = (try? dest.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            let size = HistoryWords.bytes(bytes)
+            let extra = size.isEmpty ? "" : " · \(size)"
+            return ("Saved \(dest.lastPathComponent) in Downloads/BridgeLink\(extra)", dest, opened)
         } catch {
             try? FileManager.default.removeItem(at: partial)
             return ("Could not save the file.", nil, false)

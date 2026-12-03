@@ -72,5 +72,6 @@ enum MacTrackpad {
     static func notNow(_ model: LinkModel) {
         model.trackpadAsk = false
         sendState(model)
+        model.toast.show("Phone trackpad stays off")
     }
 }

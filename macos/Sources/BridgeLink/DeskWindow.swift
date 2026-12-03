@@ -78,14 +78,14 @@ struct DeskSideRow: View {
     }
 }
 
-/// The main window. Sidebar sections follow the design record. The menu bar stays a short panel.
+/// The main window. The model is passed in once. The shell does not observe every store.
 struct DeskWindow: View {
-    @EnvironmentObject private var model: LinkModel
+    let model: LinkModel
     @State private var tab: DeskTab?
     @State private var columnVisibility = NavigationSplitViewVisibility.all
-    @FocusState private var sidebarFocused: Bool
 
-    init(tab: DeskTab = .home) {
+    init(model: LinkModel, tab: DeskTab = .home) {
+        self.model = model
         _tab = State(initialValue: tab)
     }
 
@@ -93,7 +93,7 @@ struct DeskWindow: View {
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
-            sidebar
+            DeskSidebar(tab: $tab)
         } detail: {
             DeskDetail(model: model, tab: Binding(get: { page }, set: { tab = $0 }))
                 .toolbar { toolbar }
@@ -103,7 +103,6 @@ struct DeskWindow: View {
         .background(Theme.window)
         .tint(Theme.accent)
         .bridgeDrop(model)
-        .animation(.easeInOut(duration: 0.18), value: tab)
         .onChange(of: tab) { _ in
             let mark = PerfMark.begin("page")
             PerfMark.end("page", mark)
@@ -112,10 +111,39 @@ struct DeskWindow: View {
             guard let raw = note.object as? String, let next = DeskTab(rawValue: raw) else { return }
             tab = next
         }
-        .background(shortcutKeys)
+        .onReceive(NotificationCenter.default.publisher(for: .bridgeFind)) { _ in
+            model.searchFocus = false
+            model.searchFocus = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .bridgeSend)) { _ in
+            model.sendNoteOrLink()
+        }
     }
 
-    private var sidebar: some View {
+    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            switch page {
+            case .messages:
+                Button("Refresh") { model.askSms() }.help("Refresh messages")
+            case .photos:
+                Button("Refresh") { model.askPhotos(0) }.help("Refresh photos")
+            case .notifications:
+                Button("Refresh") { model.reloadNotes() }.help("Refresh notifications")
+            default:
+                EmptyView()
+            }
+        }
+    }
+}
+
+/// Sidebar alone, so a timing test does not also build the detail pane.
+struct DeskSidebar: View {
+    @Binding var tab: DeskTab?
+    @FocusState private var sidebarFocused: Bool
+
+    private var page: DeskTab { tab ?? .home }
+
+    var body: some View {
         List(selection: $tab) {
             Section("Phone") { rows([.home, .devices, .notifications]) }
             Section("Media") { rows([.mirror, .webcam, .photos]) }
@@ -154,47 +182,10 @@ struct DeskWindow: View {
         let next = min(items.count - 1, max(0, index + delta))
         tab = items[next]
     }
-
-    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .primaryAction) {
-            switch page {
-            case .messages:
-                Button("Refresh") { model.askSms() }.help("Refresh messages")
-            case .photos:
-                Button("Refresh") { model.askPhotos(0) }.help("Refresh photos")
-            case .notifications:
-                Button("Refresh") { model.reloadNotes() }.help("Refresh notifications")
-            default:
-                EmptyView()
-            }
-        }
-    }
-
-    private var shortcutKeys: some View {
-        HStack {
-            ForEach(Array(ShortcutMap.order.enumerated()), id: \.offset) { index, name in
-                Button(name) {
-                    if let next = DeskTab(rawValue: name) { tab = next }
-                }
-                .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
-                .opacity(0)
-                .frame(width: Theme.s0, height: Theme.s0)
-            }
-            Button("Search") {
-                model.searchFocus = false
-                model.searchFocus = true
-            }
-                .keyboardShortcut("f", modifiers: .command)
-                .opacity(0)
-                .frame(width: Theme.s0, height: Theme.s0)
-            Button("Send note") { model.sendNoteOrLink() }
-                .keyboardShortcut(.return, modifiers: .command)
-                .opacity(0)
-                .frame(width: Theme.s0, height: Theme.s0)
-        }
-    }
 }
 
 extension Notification.Name {
     static let bridgePage = Notification.Name("app.bridgelink.page")
+    static let bridgeFind = Notification.Name("app.bridgelink.find")
+    static let bridgeSend = Notification.Name("app.bridgelink.send")
 }

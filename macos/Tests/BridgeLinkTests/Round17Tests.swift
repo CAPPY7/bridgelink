@@ -52,7 +52,7 @@ final class Round17Tests: XCTestCase {
         let model = quietModel()
         model.fileSending = true
         model.transfer = pace
-        let view = DeskWindow(tab: .home).environmentObject(model).frame(width: 980, height: 640)
+        let view = DeskWindow(model: model, tab: .home).frame(width: 980, height: 640)
         let renderer = ImageRenderer(content: view)
         XCTAssertNotNil(renderer.nsImage)
         XCTAssertEqual(model.transfer.detail, "23% · 2.3 MB/s · 3 s left")
@@ -74,14 +74,14 @@ final class Round17Tests: XCTestCase {
         XCTAssertFalse(model.loads.loading("notifications"))
         model.loads.fail("notifications")
         XCTAssertEqual(model.loads.sentence("notifications"), EmptyCopy.failed)
-        let notes = DeskWindow(tab: .notifications).environmentObject(model).frame(width: 980, height: 640)
+        let notes = DeskWindow(model: model, tab: .notifications).frame(width: 980, height: 640)
         XCTAssertNotNil(ImageRenderer(content: notes).nsImage)
     }
 
     func testPerfOpenMainWindow() {
         let model = quietModel()
         PerfReport.measure("mac.openWindow", limitMs: 15000) {
-            let host = NSHostingView(rootView: DeskWindow(tab: .home).environmentObject(model).frame(width: 980, height: 640))
+            let host = NSHostingView(rootView: DeskWindow(model: model, tab: .home).frame(width: 980, height: 640))
             host.frame = NSRect(x: 0, y: 0, width: 980, height: 640)
             host.layoutSubtreeIfNeeded()
         }
@@ -91,7 +91,7 @@ final class Round17Tests: XCTestCase {
         let model = quietModel()
         for tab in DeskTab.allCases {
             PerfReport.measure("mac.pageSwitch.\(tab.title)", limitMs: 8000) {
-                let host = NSHostingView(rootView: DeskWindow(tab: tab).environmentObject(model).frame(width: 980, height: 640))
+                let host = NSHostingView(rootView: DeskWindow(model: model, tab: tab).frame(width: 980, height: 640))
                 host.frame = NSRect(x: 0, y: 0, width: 980, height: 640)
                 host.layoutSubtreeIfNeeded()
             }

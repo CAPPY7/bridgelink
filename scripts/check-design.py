@@ -82,7 +82,7 @@ page_files = {
 }
 env_model = re.compile(r"@EnvironmentObject\s+(?:private\s+)?var\s+model\s*:\s*LinkModel")
 for path in sorted(mac_root.rglob("*.swift")):
-    if path.name in {"DeskWindow.swift", "StatusBar.swift", "ShotBook.swift"}:
+    if path.name in {"StatusBar.swift", "ShotBook.swift"}:
         continue
     text = path.read_text(errors="replace")
     if env_model.search(text):

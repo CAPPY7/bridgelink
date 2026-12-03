@@ -113,7 +113,7 @@ final class MenuHost: NSObject, NSWindowDelegate {
 
     func openDesk() {
         if desk == nil {
-            let host = FirstClickController(rootView: DeskWindow().environmentObject(model))
+            let host = FirstClickController(rootView: DeskWindow(model: model))
             let window = NSWindow(contentViewController: host)
             window.title = "BridgeLink"
             let size = WindowMemory.restore()

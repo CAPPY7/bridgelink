@@ -28,11 +28,7 @@ struct MediaButtons: View {
                 ThemeButton("Next", height: 32) { model.sendMedia("next") }
                 ThemeButton("Previous", height: 32) { model.sendMedia("previous") }
             }
-            HStack(spacing: Theme.s12) {
-                ThemeField(placeholder: "Volume 0 to 100", text: Binding(get: { model.volumeText }, set: { model.volumeText = $0 }))
-                    .frame(maxWidth: 220)
-                ThemeButton("Set phone volume", height: 32) { model.sendMedia("volume:" + model.volumeText) }
-            }
+            PhoneVolume(media: model.media) { model.sendMedia("volume:\($0)") }
             Text("If the media keys do nothing, allow BridgeLink in Accessibility.")
                 .font(Theme.caption).foregroundStyle(Theme.secondary)
         }

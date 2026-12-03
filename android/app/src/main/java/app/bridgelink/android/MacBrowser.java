@@ -128,7 +128,7 @@ public final class MacBrowser {
                 String seen = raw == null ? "" : new String(raw, StandardCharsets.UTF_8);
                 if (!expectedFp.isEmpty() && !BrowseAgain.sameMac(expectedFp, seen)) return;
                 callback.onHost(host, info.getPort());
-                callback.onStatus("Found " + host);
+                callback.onStatus("Found the Mac on this Wi-Fi. Connecting…");
                 stop();
             }
         });

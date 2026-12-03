@@ -122,6 +122,34 @@ public class ReconnectEmulatorTest {
         Assert.assertEquals(0, mac.sasAfterMove);
     }
 
+    /**
+     * The app was open, then it is gone: the activity finishes and the link service stops.
+     * Starting MainActivity again must bring the link back with no Pair tap.
+     * am force-stop kills this instrumentation process, so the test cannot survive that command.
+     */
+    @Test(timeout = 180_000)
+    public void closedAppRelaunchConnectsWithoutATap() throws Exception {
+        String link = "bridgelink://pair?v=1&host=127.0.0.1&port=" + mac.port
+                + "&fp=" + mac.fingerprint + "&pin=" + PIN;
+        scenario = ActivityScenario.launch(new Intent(Intent.ACTION_VIEW, Uri.parse(link), target, MainActivity.class));
+        UiDevice device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation());
+        Assert.assertTrue(device.wait(Until.hasObject(By.text("Pair")), 20_000));
+        device.findObject(By.text("Pair")).click();
+        waitForCount("Paired with the Mac", 1, 40_000);
+        scenario.close();
+        scenario = null;
+        target.stopService(new Intent(target, LinkService.class));
+        Thread.sleep(400);
+        int hellos = mac.tokenHellos;
+        int paired = countStatus("Paired with the Mac");
+        scenario = ActivityScenario.launch(MainActivity.class);
+        long end = System.currentTimeMillis() + 40_000;
+        while (System.currentTimeMillis() < end && mac.tokenHellos <= hellos && countStatus("Paired with the Mac") <= paired) {
+            Thread.sleep(250);
+        }
+        Assert.assertTrue("link did not return without a tap", mac.tokenHellos > hellos || countStatus("Paired with the Mac") > paired);
+    }
+
     private void waitForCount(String part, int needed, long timeoutMs) {
         long end = System.currentTimeMillis() + timeoutMs;
         while (System.currentTimeMillis() < end) {

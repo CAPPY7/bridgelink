@@ -41,6 +41,7 @@ extension LinkModel {
             send(type: "input", payload: ["on": "0"], on: live)
         }
         note(on ? "Phone trackpad is on" : "Phone trackpad is off")
+        toast.show(on ? "Phone trackpad is on" : "Phone trackpad is off")
         if on && !MacInput.trusted() { notePointerOnce() }
     }
 
@@ -61,6 +62,7 @@ extension LinkModel {
         send(type: "sms_send", payload: ["address": address, "body": smsBody, "sim": String(smsSim)], on: live)
         smsBody = ""
         note("Asked the phone to send a text")
+        toast.show("Asked the phone to send a text")
     }
 
     func askSms() {
@@ -88,6 +90,7 @@ extension LinkModel {
         UserDefaults.standard.set(on, forKey: "folderPaused")
         send(type: "folder_pause", payload: ["on": on ? "1" : "0"], on: live)
         note(on ? "Shared folder is paused" : "Shared folder sync is on")
+        toast.show(on ? "Shared folder is paused" : "Shared folder sync is on")
         if !on { pushFolder() }
     }
 

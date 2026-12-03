@@ -1,10 +1,10 @@
 # BridgeLink
 
-Installable link between an Android phone and a Mac menu-bar app. Version 1.2.0.
+Installable link between an Android phone and a Mac menu-bar app. Version 1.2.1.
 
 Downloads, after the release workflow runs: https://github.com/CAPPY7/bridgelink/releases/latest
 
-The page at the root of this repo is a **simulated demo**. It does not talk to the phone or the Mac. The apps in `/android` and `/macos` are the product. In the demo, walk through Set up BridgeLink, then Check for update and Reset BridgeLink in Settings.
+The product is the Android app in `/android` and the Mac app in `/macos`. There is no web demo.
 
 
 ## Screens
@@ -49,7 +49,7 @@ See [docs/INSTALL.md](docs/INSTALL.md) and [docs/USER_GUIDE.md](docs/USER_GUIDE.
 
 ## Status of the 33 features
 
-Honest status of the **installable apps**. The demo is not counted. Status words are Not started, Building, Built – NOT TESTED on a device, or Final – owner tested. See [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md).
+Honest status of the **installable apps**. Status words are Not started, Building, Built – NOT TESTED on a device, or Final – owner tested. See [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md).
 
 What was tested: CI unit tests and the emulator pairing test. Nothing in this build was tried on a real phone or Mac.
 

@@ -26,11 +26,13 @@ extension LinkModel {
         send(type: "call_decline", payload: ["key": key], on: live)
         removeNote(key: key)
         note("Asked the phone to decline the call")
+        toast.show("Asked the phone to decline the call")
     }
 
     func pausePhone(_ on: Bool) {
         phonePause = on
         send(type: "dnd", payload: ["on": on ? "1" : "0", "label": "mac", "ask": "1"], on: live)
+        toast.show(on ? "Phone notifications are paused" : "Phone notifications are on")
     }
 
     func setCalls(_ on: Bool) {

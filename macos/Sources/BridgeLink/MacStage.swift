@@ -55,6 +55,7 @@ extension LinkModel {
     func setDndSync(_ on: Bool) {
         dndSync = on
         UserDefaults.standard.set(on, forKey: "dndSync")
+        toast.show(on ? "Quiet while Do Not Disturb is on" : "Quiet while Do Not Disturb is off")
         guard on else { return }
         INFocusStatusCenter.default.requestAuthorization { status in
             Task { @MainActor in
@@ -70,6 +71,7 @@ extension LinkModel {
         guard !key.isEmpty, !body.isEmpty else { return }
         send(type: "notify_reply", payload: ["key": key, "body": body], on: live)
         note("Sent a reply")
+        toast.show("Sent a reply")
     }
 
     func replyToNotification() {
@@ -81,6 +83,7 @@ extension LinkModel {
         send(type: "notify_reply", payload: ["key": lastNotifyKey, "body": text], on: live)
         replyDraft = ""
         note("Sent a reply")
+        toast.show("Sent a reply")
     }
 
     func dismissNotification() {

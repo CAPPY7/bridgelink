@@ -95,6 +95,10 @@ final class LinkModel: ObservableObject {
     var silenceClock: DispatchSourceTimer?
     var lastRx = Date()
     var live: NWConnection?
+    /// Last media command the window sent, for example "volume:50".
+    var lastMedia = ""
+    /// Message types this process asked send() to write. The socket may still be down.
+    var sent: [String] = []
     var pending: NWConnection?
     var pendingID = UUID()
     var pendingLinks: [UUID: NWConnection] = [:]
@@ -130,7 +134,10 @@ final class LinkModel: ObservableObject {
         pin = token
         loadBook()
         let saved = HistoryFile.load(from: historyURL())
-        if !saved.isEmpty { lines = saved }
+        if !saved.isEmpty {
+            lines = saved
+            publishHistory()
+        }
         refreshAddresses()
         refreshMacBatteryLabel()
         OldMessages.dropSaved()
@@ -235,6 +242,7 @@ final class LinkModel: ObservableObject {
     func setShowNotificationText(_ on: Bool) {
         showNotificationText = on
         UserDefaults.standard.set(on, forKey: "showNotificationText")
+        toast.show(on ? "Notification text is on" : "Notification text is off")
     }
 
     func setClipboardMode(_ mode: String) {
@@ -276,6 +284,7 @@ final class LinkModel: ObservableObject {
         guard !text.isEmpty else { return }
         send(type: "text", payload: ["body": text], on: live)
         note("Sent")
+        toast.show("Sent")
     }
 
     /// One Home field. A single web link uses sendLink. Anything else uses sendDraft.
@@ -298,6 +307,7 @@ final class LinkModel: ObservableObject {
         linkDraft = ""
         send(type: "link", payload: ["url": url], on: live)
         note("Sent a link")
+        toast.show("Sent a link")
     }
 
     func openPendingLink() {
@@ -405,6 +415,7 @@ final class LinkModel: ObservableObject {
                 lastEcho = key
                 send(type: "clipboard_image", payload: ["data": image.base64EncodedString()], on: live)
                 note("Sent a clipboard image")
+                toast.show("Sent a clipboard image")
             }
             return
         }
@@ -412,6 +423,7 @@ final class LinkModel: ObservableObject {
         rememberClip(text)
         send(type: "clipboard", payload: ["body": text], on: live)
         note("Sent clipboard")
+        toast.show("Sent clipboard")
     }
 
     func pasteMarked(_ board: NSPasteboard) -> Bool {

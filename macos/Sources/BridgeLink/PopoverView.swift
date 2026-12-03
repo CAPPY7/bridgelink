@@ -77,13 +77,13 @@ struct PopoverView: View {
     }
 
     @ViewBuilder private var recent: some View {
-        if model.lines.isEmpty {
-            Text("Nothing yet. Pair the phone, then send a note or a file.")
+        if model.shown.isEmpty {
+            Text(model.lines.first ?? "Nothing yet. Pair the phone, then send a note or a file.")
                 .font(Theme.caption)
                 .foregroundStyle(Theme.secondary)
         } else {
-            ForEach(Array(model.lines.prefix(5).enumerated()), id: \.offset) { _, line in
-                Text(line).font(Theme.caption).foregroundStyle(Theme.text).lineLimit(2)
+            ForEach(Array(model.shown.prefix(5).enumerated()), id: \.offset) { _, line in
+                Text(line).font(Theme.caption).foregroundStyle(Theme.text).lineLimit(3)
             }
         }
     }

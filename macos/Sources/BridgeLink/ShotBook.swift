@@ -77,8 +77,7 @@ enum ShotBook {
         height: CGFloat = 640,
         scale: CGFloat = 1
     ) throws {
-        let view = DeskWindow(tab: tab)
-            .environmentObject(model)
+        let view = DeskWindow(model: model, tab: tab)
             .environment(\.colorScheme, scheme)
             .frame(width: width, height: height)
         let host = NSHostingView(rootView: view)
