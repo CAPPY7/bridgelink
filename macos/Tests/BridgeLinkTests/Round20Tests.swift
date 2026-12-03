@@ -217,7 +217,7 @@ final class Round20Tests: XCTestCase {
         )
         window.contentView = host
         window.setFrameOrigin(NSPoint(x: -6000, y: -6000))
-        window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
         host.layoutSubtreeIfNeeded()
         RunLoop.current.run(until: Date().addingTimeInterval(0.35))
         var seen = Set<ObjectIdentifier>()
@@ -226,54 +226,47 @@ final class Round20Tests: XCTestCase {
         return hit
     }
 
-    private func clickAny(_ label: String, _ obj: NSObject, _ found: inout [String], _ seen: inout Set<ObjectIdentifier>, _ depth: Int) -> Bool {
-        if depth > 30 { return false }
+    /// Walk real AppKit views and accessibility elements. Do not message NSObject with perform:
+    /// that crashed the mac job (signal 10) on the first hosting view.
+    private func clickAny(_ label: String, _ obj: AnyObject, _ found: inout [String], _ seen: inout Set<ObjectIdentifier>, _ depth: Int) -> Bool {
+        if depth > 25 { return false }
         let id = ObjectIdentifier(obj)
         if seen.contains(id) { return false }
         seen.insert(id)
-        var names: [String] = []
-        let access = axLabel(obj)
-        if !access.isEmpty { names.append(access) }
-        if let button = obj as? NSButton, !button.title.isEmpty { names.append(button.title) }
-        found.append(contentsOf: names)
-        if names.contains(label) {
-            if let button = obj as? NSButton {
-                button.performClick(nil)
-            } else {
-                _ = axPress(obj)
-            }
-            return true
-        }
         if let view = obj as? NSView {
+            let access = view.accessibilityLabel() ?? ""
+            let title = (view as? NSButton)?.title ?? ""
+            if !access.isEmpty { found.append(access) }
+            if !title.isEmpty { found.append(title) }
+            if access == label || title == label {
+                if let button = view as? NSButton {
+                    button.performClick(nil)
+                } else {
+                    _ = view.accessibilityPerformPress()
+                }
+                return true
+            }
             for child in view.subviews where clickAny(label, child, &found, &seen, depth + 1) {
                 return true
             }
+            for child in view.accessibilityChildren() ?? [] {
+                guard let next = child as? AnyObject else { continue }
+                if clickAny(label, next, &found, &seen, depth + 1) { return true }
+            }
+            return false
         }
-        for child in axChildren(obj) where clickAny(label, child, &found, &seen, depth + 1) {
-            return true
+        if let element = obj as? NSAccessibilityElement {
+            let access = element.accessibilityLabel() ?? ""
+            if !access.isEmpty { found.append(access) }
+            if access == label {
+                return element.accessibilityPerformPress()
+            }
+            for child in element.accessibilityChildren() ?? [] {
+                guard let next = child as? AnyObject else { continue }
+                if clickAny(label, next, &found, &seen, depth + 1) { return true }
+            }
         }
         return false
-    }
-
-    /// SwiftUI buttons are not always NSView. These selectors are the AppKit accessibility methods.
-    private func axLabel(_ obj: NSObject) -> String {
-        let sel = NSSelectorFromString("accessibilityLabel")
-        guard obj.responds(to: sel) else { return "" }
-        return obj.perform(sel)?.takeUnretainedValue() as? String ?? ""
-    }
-
-    private func axPress(_ obj: NSObject) -> Bool {
-        let sel = NSSelectorFromString("accessibilityPerformPress")
-        guard obj.responds(to: sel) else { return false }
-        _ = obj.perform(sel)
-        return true
-    }
-
-    private func axChildren(_ obj: NSObject) -> [NSObject] {
-        let sel = NSSelectorFromString("accessibilityChildren")
-        guard obj.responds(to: sel), let raw = obj.perform(sel)?.takeUnretainedValue() else { return [] }
-        let list = raw as? [Any] ?? (raw as? NSArray).map { Array($0) } ?? []
-        return list.compactMap { $0 as? NSObject }
     }
 }
 
