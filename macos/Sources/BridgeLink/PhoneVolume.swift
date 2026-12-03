@@ -11,8 +11,7 @@ struct PhoneVolume: View {
         let level = Double(VolumeStep.parse(media.volumeText) ?? 50)
         HStack(spacing: Theme.s8) {
             Image(systemName: "speaker.wave.1").foregroundStyle(Theme.secondary).accessibilityHidden(true)
-            AppKitTextButton(title: "−", access: "Phone quieter") { set(VolumeStep.nudge(media.volumeText, by: -VolumeStep.step)) }
-                .frame(width: 36, height: 28)
+            ThemeButton("−", height: 28, access: "Phone quieter") { set(VolumeStep.nudge(media.volumeText, by: -VolumeStep.step)) }
             Slider(
                 value: Binding(get: { dragging ?? level }, set: { dragging = $0 }),
                 in: 0...100,
@@ -24,8 +23,7 @@ struct PhoneVolume: View {
                 }
             )
             .accessibilityLabel("Phone volume")
-            AppKitTextButton(title: "+", access: "Phone louder") { set(VolumeStep.nudge(media.volumeText, by: VolumeStep.step)) }
-                .frame(width: 36, height: 28)
+            ThemeButton("+", height: 28, access: "Phone louder") { set(VolumeStep.nudge(media.volumeText, by: VolumeStep.step)) }
             Text("\(Int((dragging ?? level).rounded()))%")
                 .font(Theme.caption)
                 .foregroundStyle(Theme.secondary)

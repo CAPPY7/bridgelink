@@ -340,40 +340,6 @@ private struct ThemePressStyle: ButtonStyle {
     }
 }
 
-/// An AppKit button so a test can press the control the window actually shows.
-struct AppKitTextButton: NSViewRepresentable {
-    var title: String
-    var access: String
-    var accent = false
-    var action: () -> Void
-
-    func makeNSView(context: Context) -> NSButton {
-        let button = NSButton(title: title, target: context.coordinator, action: #selector(Coordinator.fire))
-        button.bezelStyle = .rounded
-        button.setButtonType(.momentaryPushIn)
-        button.font = .systemFont(ofSize: 13, weight: .medium)
-        button.setAccessibilityLabel(access)
-        if accent { button.contentTintColor = .controlAccentColor }
-        return button
-    }
-
-    func updateNSView(_ button: NSButton, context: Context) {
-        button.title = title
-        button.setAccessibilityLabel(access)
-        context.coordinator.action = action
-        button.target = context.coordinator
-        button.action = #selector(Coordinator.fire)
-    }
-
-    func makeCoordinator() -> Coordinator { Coordinator(action) }
-
-    final class Coordinator: NSObject {
-        var action: () -> Void
-        init(_ action: @escaping () -> Void) { self.action = action }
-        @objc func fire() { action() }
-    }
-}
-
 struct ThemeIconButton: View {
     let symbol: String
     let helpText: String

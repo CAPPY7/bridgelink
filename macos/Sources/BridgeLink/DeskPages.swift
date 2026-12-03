@@ -232,16 +232,10 @@ struct DeskDetail: View {
                 .lineLimit(2)
             // At the smallest window the card is narrow: the volume moves under the buttons
             // instead of squeezing "Previous" and "Pause" into "Pre…" and "Pa…".
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Theme.s8) {
-                    mediaButtons(playing)
-                    Spacer(minLength: Theme.s8)
-                    PhoneVolume(media: model.media) { model.sendMedia("volume:\($0)") }
-                }
-                VStack(alignment: .leading, spacing: Theme.s8) {
-                    HStack(spacing: Theme.s8) { mediaButtons(playing) }
-                    PhoneVolume(media: model.media) { model.sendMedia("volume:\($0)") }
-                }
+            // One of each control. ViewThatFits built both arrangements, so the slider existed twice.
+            BesideOrBelow(spacing: Theme.s8) {
+                HStack(spacing: Theme.s8) { mediaButtons(playing) }
+                PhoneVolume(media: model.media) { model.sendMedia("volume:\($0)") }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -751,6 +745,64 @@ struct DeskDetail: View {
             }
             MediaButtons(model: model)
         }
+    }
+}
+
+/// Buttons beside the volume when the row is wide enough, otherwise the volume sits underneath.
+/// Both pieces are built once. The old ViewThatFits row built each one twice.
+private struct BesideOrBelow: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let limit = proposal.width ?? .infinity
+        let fitted = fit(subviews, width: limit)
+        return CGSize(width: fitted.width, height: fitted.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let fitted = fit(subviews, width: bounds.width)
+        guard subviews.count == 2 else {
+            subviews.first?.place(at: bounds.origin, proposal: proposal)
+            return
+        }
+        if fitted.beside {
+            subviews[0].place(
+                at: CGPoint(x: bounds.minX, y: bounds.midY - fitted.first.height / 2),
+                proposal: ProposedViewSize(width: fitted.first.width, height: fitted.first.height)
+            )
+            subviews[1].place(
+                at: CGPoint(x: bounds.maxX - fitted.second.width, y: bounds.midY - fitted.second.height / 2),
+                proposal: ProposedViewSize(width: fitted.second.width, height: fitted.second.height)
+            )
+        } else {
+            subviews[0].place(
+                at: bounds.origin,
+                proposal: ProposedViewSize(width: fitted.first.width, height: fitted.first.height)
+            )
+            subviews[1].place(
+                at: CGPoint(x: bounds.minX, y: bounds.minY + fitted.first.height + spacing),
+                proposal: ProposedViewSize(width: fitted.second.width, height: fitted.second.height)
+            )
+        }
+    }
+
+    private func fit(_ subviews: Subviews, width: CGFloat) -> (beside: Bool, width: CGFloat, height: CGFloat, first: CGSize, second: CGSize) {
+        guard subviews.count == 2 else {
+            let only = subviews.first?.sizeThatFits(ProposedViewSize(width: width, height: nil)) ?? .zero
+            return (false, only.width, only.height, only, .zero)
+        }
+        let first = subviews[0].sizeThatFits(.unspecified)
+        let secondIdeal = subviews[1].sizeThatFits(.unspecified)
+        let beside = first.width + spacing + secondIdeal.width <= width
+        if beside {
+            let row = width.isFinite ? width : first.width + spacing + secondIdeal.width
+            let secondWidth = max(secondIdeal.width, row - first.width - spacing)
+            let second = subviews[1].sizeThatFits(ProposedViewSize(width: secondWidth, height: nil))
+            return (true, row, max(first.height, second.height), first, CGSize(width: secondWidth, height: second.height))
+        }
+        let row = width.isFinite ? width : max(first.width, secondIdeal.width)
+        let second = subviews[1].sizeThatFits(ProposedViewSize(width: row, height: nil))
+        return (false, row, first.height + spacing + second.height, first, CGSize(width: row, height: second.height))
     }
 }
 

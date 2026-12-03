@@ -14,8 +14,7 @@ struct TrackpadAskBanner: View {
                     .font(Theme.body)
                     .foregroundStyle(Theme.text)
                 HStack(spacing: Theme.s12) {
-                    AppKitTextButton(title: TrackpadAsk.allow, access: TrackpadAsk.allow, accent: true) { MacTrackpad.allow(model) }
-                        .frame(minWidth: 72, minHeight: 32)
+                    ThemeButton(TrackpadAsk.allow, kind: .accent, expands: false) { MacTrackpad.allow(model) }
                         .help("Allow the phone to move the pointer")
                     ThemeButton(TrackpadAsk.notNow, expands: false) { MacTrackpad.notNow(model) }
                         .help("Leave the trackpad off")
