@@ -242,28 +242,28 @@ private fun BridgeBar(model: PhoneModel) {
                 modifier = Modifier.testTag("nav-" + page.name.lowercase()),
             )
         }
-        Box {
-            NavigationBarItem(
-                selected = extra.contains(model.page),
-                onClick = { moreOpen = true },
-                icon = { Icon(Icons.Filled.MoreHoriz, contentDescription = "More") },
-                label = { Text("More") },
-                modifier = Modifier.testTag("nav-more"),
-            )
-            DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
-                extra.forEach { page ->
-                    DropdownMenuItem(
-                        text = { Text(page.label) },
-                        leadingIcon = { Icon(page.icon(), contentDescription = page.title) },
-                        onClick = {
-                            model.page = page
-                            moreOpen = false
-                        },
-                        modifier = Modifier.testTag("nav-" + page.name.lowercase()),
-                    )
+        NavigationBarItem(
+            selected = extra.contains(model.page),
+            onClick = { moreOpen = true },
+            icon = {
+                Icon(Icons.Filled.MoreHoriz, contentDescription = "More")
+                DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
+                    extra.forEach { page ->
+                        DropdownMenuItem(
+                            text = { Text(page.label) },
+                            leadingIcon = { Icon(page.icon(), contentDescription = page.title) },
+                            onClick = {
+                                model.page = page
+                                moreOpen = false
+                            },
+                            modifier = Modifier.testTag("nav-" + page.name.lowercase()),
+                        )
+                    }
                 }
-            }
-        }
+            },
+            label = { Text("More") },
+            modifier = Modifier.testTag("nav-more"),
+        )
     }
 }
 
