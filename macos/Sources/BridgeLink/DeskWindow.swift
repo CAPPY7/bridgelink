@@ -203,11 +203,16 @@ struct LinkToolbar: View {
     @ObservedObject var session: LinkSessionStore
 
     var body: some View {
-        Text(MacLinkFace.line(session.phase, host: session.chosenAddress, port: session.listenPort))
+        label
+    }
+
+    private var label: some View {
+        let line = MacLinkFace.line(session.phase, host: session.chosenAddress, port: session.listenPort)
+        return Text(line)
             .font(Theme.caption)
             .foregroundStyle(Theme.secondary)
             .lineLimit(1)
             .accessibilityAddTraits(.updatesFrequently)
-            .accessibilityLabel(MacLinkFace.line(session.phase, host: session.chosenAddress, port: session.listenPort))
+            .accessibilityLabel(line)
     }
 }

@@ -268,7 +268,7 @@ struct DeskDetail: View {
             value: $inboxFilter,
             access: "Inbox filter"
         )
-        .frame(minWidth: 440, maxWidth: 460)
+        .frame(minWidth: 280, maxWidth: 460)
     }
 
     private var inboxSearch: some View {
@@ -310,7 +310,7 @@ struct DeskDetail: View {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: Theme.s12) {
                     inboxFilterChoices
-                    inboxSearch.frame(minWidth: 280)
+                    inboxSearch.frame(minWidth: 200)
                 }
                 VStack(alignment: .leading, spacing: Theme.s12) {
                     inboxFilterChoices
