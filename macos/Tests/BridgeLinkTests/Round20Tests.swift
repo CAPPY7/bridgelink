@@ -232,14 +232,15 @@ final class Round20Tests: XCTestCase {
         if seen.contains(id) { return false }
         seen.insert(id)
         var names: [String] = []
-        if let access = obj.accessibilityLabel(), !access.isEmpty { names.append(access) }
+        let access = axLabel(obj)
+        if !access.isEmpty { names.append(access) }
         if let button = obj as? NSButton, !button.title.isEmpty { names.append(button.title) }
         found.append(contentsOf: names)
         if names.contains(label) {
             if let button = obj as? NSButton {
                 button.performClick(nil)
             } else {
-                _ = obj.accessibilityPerformPress()
+                _ = axPress(obj)
             }
             return true
         }
@@ -248,11 +249,31 @@ final class Round20Tests: XCTestCase {
                 return true
             }
         }
-        for child in obj.accessibilityChildren() ?? [] {
-            guard let next = child as? NSObject else { continue }
-            if clickAny(label, next, &found, &seen, depth + 1) { return true }
+        for child in axChildren(obj) where clickAny(label, child, &found, &seen, depth + 1) {
+            return true
         }
         return false
+    }
+
+    /// SwiftUI buttons are not always NSView. These selectors are the AppKit accessibility methods.
+    private func axLabel(_ obj: NSObject) -> String {
+        let sel = NSSelectorFromString("accessibilityLabel")
+        guard obj.responds(to: sel) else { return "" }
+        return obj.perform(sel)?.takeUnretainedValue() as? String ?? ""
+    }
+
+    private func axPress(_ obj: NSObject) -> Bool {
+        let sel = NSSelectorFromString("accessibilityPerformPress")
+        guard obj.responds(to: sel) else { return false }
+        _ = obj.perform(sel)
+        return true
+    }
+
+    private func axChildren(_ obj: NSObject) -> [NSObject] {
+        let sel = NSSelectorFromString("accessibilityChildren")
+        guard obj.responds(to: sel), let raw = obj.perform(sel)?.takeUnretainedValue() else { return [] }
+        let list = raw as? [Any] ?? (raw as? NSArray).map { Array($0) } ?? []
+        return list.compactMap { $0 as? NSObject }
     }
 }
 
