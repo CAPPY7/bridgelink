@@ -14,7 +14,7 @@ Android 8 through 15 can install the APK. Android 13 and newer may also need All
 
 ## Mac
 
-1. Download `BridgeLink.dmg`. `BridgeLink-mac.zip` is the backup if the disk image will not open.
+1. Download `BridgeLink.dmg` from the GitHub release. Open that disk image. There is no zip backup.
 2. Open the disk image. Drag BridgeLink onto Applications.
 3. Eject the disk image.
 4. First open, macOS 13 or 14: in Applications, right-click BridgeLink, choose Open, then Open again.

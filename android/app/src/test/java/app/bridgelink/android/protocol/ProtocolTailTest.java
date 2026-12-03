@@ -18,16 +18,6 @@ import static org.junit.Assert.assertTrue;
 /** Protocol tests moved out of ProtocolTest so that file stays under 900 lines. */
 public class ProtocolTailTest {
     @Test
-    public void releaseCompare() {
-        assertEquals(1, ReleaseCheck.compare("0.13.0", "1.0.0"));
-        assertEquals(0, ReleaseCheck.compare("1.0.0", "1.0.0"));
-        assertEquals(-1, ReleaseCheck.compare("1.1.0", "1.0.0"));
-        assertEquals(0, ReleaseCheck.compare("1.0", "1.0.0"));
-        assertEquals("1.0.0", ReleaseCheck.shortVersion("<item sparkle:shortVersionString=\"1.0.0\" sparkle:version=\"13\">"));
-        assertEquals("", ReleaseCheck.shortVersion("nope"));
-    }
-
-    @Test
     public void newFingerprintNeverSendsTheOldToken() {
         String oldToken = "tokentokentoken1";
         PairGate changed = PairGate.offer("aa11aa11aa11aa11", oldToken, "bb22bb22bb22bb22", "192.168.1.9");

@@ -721,7 +721,6 @@ struct DeskDetail: View {
             ThemeCard {
                 HStack(alignment: .center, spacing: 12) {
                     ThemeButton("Send diagnostics") { model.saveDiagnostics() }
-                    ThemeButton("Check for update") { model.checkForUpdate() }
                     ThemeButton("Show setup again") { model.replaySetup() }
                     Spacer(minLength: 8)
                     ResetBridgeButton(model: model)

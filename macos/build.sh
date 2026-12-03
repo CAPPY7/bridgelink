@@ -37,7 +37,6 @@ fi
 # extension cannot write Application Support. Use Finder Services, the Dock
 # drop, or the drop zone instead.
 bash sign.sh BridgeLink.app
-ditto -c -k --keepParent BridgeLink.app BridgeLink-mac.zip
 bash make-dmg.sh
 SHOTS="$(cd .. && pwd)/docs/screenshots"
 mkdir -p "$SHOTS"
@@ -55,7 +54,7 @@ if result.returncode != 0:
     sys.exit(result.returncode)
 print("screenshots ok")
 PY
-echo "Built universal BridgeLink-mac.zip and BridgeLink.dmg"
+echo "Built universal BridgeLink.dmg"
 if [ -n "${APPLE_TEAM_ID:-}" ]; then
   echo "APPLE_TEAM_ID is set, but the camera extension is not built into this app. Zoom needs a paid Apple Developer ID."
 else

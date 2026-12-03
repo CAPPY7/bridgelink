@@ -6,59 +6,6 @@ import ServiceManagement
 import SwiftUI
 
 extension LinkModel {
-    func checkForUpdate() {
-        note("Checking for an update. There is no Sparkle signature.")
-        let local = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
-        Task.detached {
-            let remote = await ReleaseCheck.fetchShortVersion()
-            if remote.isEmpty {
-                await MainActor.run { self.note("Could not reach the update list. Open the BridgeLink releases page.") }
-                return
-            }
-            if ReleaseCheck.compare(local, remote) <= 0 {
-                await MainActor.run { self.note("BridgeLink \(local) is the latest.") }
-                return
-            }
-            let dmgAddress = "https://github.com/CAPPY7/bridgelink/releases/latest/download/BridgeLink.dmg"
-            let sumsAddress = "https://github.com/CAPPY7/bridgelink/releases/latest/download/SHA256SUMS"
-            let sumsData = await ReleaseCheck.fetchBytes(sumsAddress)
-            guard let sumsData, let text = String(data: sumsData, encoding: .utf8) else {
-                await MainActor.run { self.note("Could not download the update.") }
-                return
-            }
-            let folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
-                ?? URL(fileURLWithPath: NSTemporaryDirectory())
-            let part = folder.appendingPathComponent(".bridgelink-update.part")
-            let saved = await ReleaseCheck.downloadFile(dmgAddress, to: part)
-            guard saved, let digest = ReleaseCheck.sha256File(part) else {
-                try? FileManager.default.removeItem(at: part)
-                await MainActor.run { self.note("Could not download the update.") }
-                return
-            }
-            let verdict = ReleaseCheck.checkSum(text, "BridgeLink.dmg", digest)
-            if verdict != .match {
-                try? FileManager.default.removeItem(at: part)
-                await MainActor.run { self.note("The update did not match its checksum. It was not kept.") }
-                return
-            }
-            let dest = folder.appendingPathComponent(ReleaseCheck.updateFileName(remote))
-            do {
-                if FileManager.default.fileExists(atPath: dest.path) {
-                    try FileManager.default.removeItem(at: dest)
-                }
-                try FileManager.default.moveItem(at: part, to: dest)
-            } catch {
-                try? FileManager.default.removeItem(at: part)
-                await MainActor.run { self.note("Could not save the update in Downloads.") }
-                return
-            }
-            await MainActor.run {
-                self.note("BridgeLink \(remote) matched its checksum. It is in Downloads. The check is the file hash only. There is no paid signature.")
-                NSWorkspace.shared.activateFileViewerSelecting([dest])
-            }
-        }
-    }
-
     func finishSetup() {
         UserDefaults.standard.set(true, forKey: "didFinishSetup")
         note("Setup finished. Scan the QR with the phone.")

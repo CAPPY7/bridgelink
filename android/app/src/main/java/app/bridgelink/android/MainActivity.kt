@@ -273,7 +273,6 @@ class MainActivity : AppCompatActivity(), PhoneActions {
     override fun startCamera() = six.startCamera()
     override fun stopCamera() = six.stopCamera()
     override fun controlSteps() = six.controlSteps()
-    override fun checkUpdate() = polish.checkUpdate()
     override fun finishSetup() = polish.finishSetup()
     override fun showSetup() = polish.showSetup()
     override fun resetApp() = polish.reset()

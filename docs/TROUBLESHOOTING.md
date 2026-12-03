@@ -18,9 +18,9 @@
 - Huawei: App launch, manage manually, allow all three toggles.
 - After a reboot the phone reconnects only if a token was saved.
 
-## Check for update does nothing
+## Installing a newer version
 
-The phone or the Mac could not read the release list. Open the GitHub releases page and download the APK or the disk image yourself. The app does not install the update in the background.
+There is no in-app update check. Download the APK or the DMG from the GitHub release and install it yourself.
 
 ## Reset did not change the Mac key
 

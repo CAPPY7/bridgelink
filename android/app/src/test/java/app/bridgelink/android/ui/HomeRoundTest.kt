@@ -126,7 +126,6 @@ internal object QuietActions : PhoneActions {
     override fun startCamera() {}
     override fun stopCamera() {}
     override fun controlSteps() {}
-    override fun checkUpdate() {}
     override fun finishSetup() {}
     override fun showSetup() {}
     override fun resetApp() {}

@@ -141,13 +141,11 @@ jobs:
           else
             echo "Skipping notarization. No paid Apple account is configured."
           fi
-          cp macos/BridgeLink-mac.zip macos/BridgeLink.dmg "$GITHUB_WORKSPACE/"
+          cp macos/BridgeLink.dmg "$GITHUB_WORKSPACE/"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: mac-app
-          path: |
-            BridgeLink-mac.zip
-            BridgeLink.dmg
+          path: BridgeLink.dmg
 
   publish:
     needs: [android, mac]
@@ -172,16 +170,11 @@ jobs:
           fi
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
           SHA=$(git rev-parse HEAD)
-          python3 scripts/make-appcast.py mac-app/BridgeLink.dmg appcast.xml "$TAG"
           gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1 \
             && gh release edit "$TAG" --repo "${GITHUB_REPOSITORY}" --target "$SHA" \
             || gh release create "$TAG" --repo "${GITHUB_REPOSITORY}" --target "$SHA" --title "$TAG" --generate-notes
           files=()
           if [ -f android-apk/BridgeLink-android.apk ]; then files+=(android-apk/BridgeLink-android.apk); fi
-          if [ -f mac-app/BridgeLink-mac.zip ]; then files+=(mac-app/BridgeLink-mac.zip); fi
           if [ -f mac-app/BridgeLink.dmg ]; then files+=(mac-app/BridgeLink.dmg); fi
-          if [ -f appcast.xml ]; then files+=(appcast.xml); fi
-          if [ "${#files[@]}" -ne 4 ]; then echo "Need the signed APK, the zip, the disk image, and appcast.xml"; exit 1; fi
-          sha256sum "${files[@]}" > SHA256SUMS
-          files+=(SHA256SUMS)
+          if [ "${#files[@]}" -ne 2 ]; then echo "Need the signed APK and the disk image"; exit 1; fi
           gh release upload "$TAG" "${files[@]}" --repo "${GITHUB_REPOSITORY}" --clobber

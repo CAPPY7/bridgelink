@@ -37,7 +37,7 @@ On the Mac, the setup window also explains Finder. Right-click a file, then Quic
 
 ## Updates and reset
 
-Settings, Check for update, reads the release list. If a newer version exists, it downloads the disk image, checks the hash, and opens it. You install the APK over the old one, or replace the Mac app in Applications.
+There is no Check for update button. Download the APK or the DMG from the GitHub release and install it yourself. The apps do not fetch an update list.
 
 Reset BridgeLink forgets paired devices and saved history. On the Mac it also drops the Mac key. Quit, open BridgeLink again, then pair. Dragging the Mac app to the Trash is enough to uninstall. Reset does not remove the app.
 

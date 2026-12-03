@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.9
+
+- A GitHub release attaches only BridgeLink-android.apk and BridgeLink.dmg. The Mac zip, appcast.xml, and SHA256SUMS are no longer built.
+- The Mac and the phone no longer have Check for update. Download the APK or the DMG from the GitHub release.
+- Already published releases are left as they are.
+- Not tested on a real device.
+
 ## 1.1.8
 
 Fixes from the owner's device test of 1.1.7 (OnePlus phone and MacBook Air).

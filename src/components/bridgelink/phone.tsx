@@ -1028,7 +1028,7 @@ function SettingsPage() {
       <Btn variant="danger" onClick={() => s.resetDesk()}>
         Reset BridgeLink
       </Btn>
-      <p className="text-xs text-subtle">BridgeLink 1.1.8</p>
+      <p className="text-xs text-subtle">BridgeLink 1.1.9</p>
       <Btn variant="danger" onClick={() => setConfirm("clear")}>
         Clear history
       </Btn>

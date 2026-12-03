@@ -463,12 +463,6 @@ final class CoreTests: XCTestCase {
         XCTAssertFalse(StageFive.folderAccept(true, false, false))
         XCTAssertFalse(StageFive.folderAccept(true, true, true))
         XCTAssertTrue(StageFive.folderAccept(true, true, false))
-        let sums = "abc123  BridgeLink.dmg\nabc123  other.txt\n"
-        XCTAssertEqual(ReleaseCheck.checkSum(sums, "BridgeLink.dmg", "abc123"), .match)
-        XCTAssertEqual(ReleaseCheck.checkSum(sums, "BridgeLink.dmg", "nope"), .mismatch)
-        XCTAssertEqual(ReleaseCheck.checkSum(sums, "missing.dmg", "abc123"), .missing)
-        XCTAssertEqual(ReleaseCheck.checkSum("abc123 *BridgeLink.dmg\n", "BridgeLink.dmg", "ABC123"), .match)
-        XCTAssertEqual(ReleaseCheck.checkSum("abc123  mac-app/BridgeLink.dmg\n", "BridgeLink.dmg", "abc123"), .match)
         XCTAssertTrue(StageFive.smsSteps.contains("Allow restricted settings"))
         XCTAssertTrue(StageFive.smsSteps.contains("SMS"))
         XCTAssertTrue(StageFive.pointerSteps.contains("Accessibility"))
@@ -555,20 +549,6 @@ final class CoreTests: XCTestCase {
         let avcc = try XCTUnwrap(StageSix.toAvcc(nal))
         XCTAssertEqual(avcc[avcc.startIndex], 0)
         XCTAssertEqual(avcc[avcc.index(avcc.startIndex, offsetBy: 3)], 3)
-    }
-
-    func testReleaseCompare() {
-        XCTAssertEqual(ReleaseCheck.compare("0.13.0", "1.0.0"), 1)
-        XCTAssertEqual(ReleaseCheck.compare("1.0.0", "1.0.0"), 0)
-        XCTAssertEqual(ReleaseCheck.compare("1.1.0", "1.0.0"), -1)
-        XCTAssertEqual(ReleaseCheck.compare("1.0", "1.0.0"), 0)
-        XCTAssertEqual(ReleaseCheck.shortVersion("<item sparkle:shortVersionString=\"1.0.0\" sparkle:version=\"13\">"), "1.0.0")
-        XCTAssertEqual(ReleaseCheck.shortVersion("nope"), "")
-        XCTAssertTrue(ReleaseCheck.tagMatches("v1.0.0", "1.0.0"))
-        XCTAssertFalse(ReleaseCheck.tagMatches("v0.13.0", "1.0.0"))
-        XCTAssertEqual(ReleaseCheck.updateFileName("1.0.1"), "BridgeLink-1.0.1.dmg")
-        XCTAssertEqual(ReleaseCheck.updateFileName("../x"), "BridgeLink-update.dmg")
-        XCTAssertEqual(ReleaseCheck.updateFileName(""), "BridgeLink-update.dmg")
     }
 
     func testPhaseTwoMessagesStayKnown() {

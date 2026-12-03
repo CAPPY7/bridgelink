@@ -24,16 +24,14 @@ If any of them is missing, the Release workflow stops. It does not upload a debu
 
 Without them, the Mac app is ad-hoc signed and macOS can forget Accessibility and Bluetooth after an update. Notarization runs only when APPLE_ID, APPLE_APP_PASSWORD, and APPLE_TEAM_ID are all set. They are optional.
 
-## 3. Publish 1.0.0
+## 3. Publish
 
-Push a tag `v1.0.0`, or run the Release workflow and type that tag. The release gets four files:
+Run the Release workflow with a version tag, or push that tag. A new release attaches exactly two files:
 
 - BridgeLink-android.apk
 - BridgeLink.dmg
-- BridgeLink-mac.zip
-- appcast.xml
 
-Check for update reads appcast.xml from the latest release. The Sparkle app framework is not linked. The button downloads BridgeLink.dmg and SHA256SUMS, checks the hash, and opens the disk image. It does not install the update by itself. A Sparkle EdDSA key was not created here.
+Download the APK or the DMG from the GitHub release. There is no in-app update check. Releases that are already published keep the files they already have. Do not delete those.
 
 ## 4. Remote path
 
