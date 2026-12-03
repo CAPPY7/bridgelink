@@ -105,3 +105,20 @@ Level is primary (always on that page), secondary (one tap), or advanced (Settin
 | trackpad Allow | Home banner, and Settings. Was the banner | Remote explains it | secondary | Pointer moves before Allow | track |
 
 Old place and new place are the same pages. What changed is the Mac sidebar grouping (Phone, Media, Files, Messages, Settings) and the toolbar. No feature was removed and none was added.
+
+## Shortcuts and tab order
+
+Mac menu shortcuts, existing features only. `ShortcutMap.command` in `macos/Sources/BridgeLinkCore/ShortcutMap.swift` is the list the menu calls.
+
+| Keys | Action |
+|---|---|
+| Command-1 … Command-9 | Sidebar pages in `ShortcutMap.order`: Home, Notifications, Messages, Files, Clipboard, Shared Folder, Mirror, Webcam, Photos |
+| Command-F | Search |
+| Command-Return | Send the note |
+| Command-comma | Settings |
+| Command-W | Close the window |
+
+Tab order in the sidebar is `DeskTab.sidebarOrder` in `DeskWindow.swift`: Home, Devices, Notifications, Mirror, Webcam, Photos, Files, Clipboard, Shared Folder, Messages, Settings. Up and down move that list. Buttons draw a focus ring (`ThemeButton`, accent stroke when focused).
+
+Android destinations, same on every page: Home, Send, Alerts, Texts, Files, then More (Remote, Mirror, History, Settings). At 600 dp and wider the rail lists every destination. The top bar shows the page title and the link state. Back is the system back control. There is no second home for a feature. See the table above.
+

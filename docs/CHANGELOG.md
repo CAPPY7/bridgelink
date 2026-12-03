@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.3
+
+- Android uses a Material 3 NavigationBar (Home, Send, Alerts, Texts, Files, and More) and a NavigationRail at 600 dp and wider. Every page has a top bar. Colours stay the fixed BridgeLink light and dark schemes. Dynamic colour stays off (`BridgeScheme.DYNAMIC` is false).
+- Empty, loading, and error sentences go through `PageStateCopy` on Android and `MacPageState` on Mac Photos. Try again stays on the existing load line. Call alerts and phone photos on Android Settings are switches with a supporting line.
+- Android History and Messages scroll with LazyColumn. File rows truncate long names in the middle, show KB/MB/GB, and show Sending, Done, or Failed as an icon plus a word.
+- The link state on the Android top bar and Settings, and on the Mac toolbar and Home connection stat, comes from one mapper each (`LinkFace`, `MacLinkFace`): Connecting, Connected, Disconnected, Failed.
+- Mac Recent activity has Delete and Clear. Delete calls `deleteActivity` with the raw history line. Clear calls `clearActivity`.
+- Mac menu shortcuts: Command-1 through Command-9, Command-F, Command-Return, Command-comma for Settings, and Command-W to close. They go through `ShortcutMap.command`.
+- Reduced motion skips the Android page fade and the Mac toast slide. Buttons keep the focus ring. Contrast of the token pairs is computed by `Contrast.ratio`.
+- Screenshot tests use Roborazzi on Android (light, dark, font scale 1.3) and the existing Mac screenshot script, including an 800×500 window and a 1920×1200 window.
+- Build 28.
+- Not tested on a real device.
+
 ## 1.2.2
 
 - Mac Home, Mac Settings, and the menu-bar panel build one phone volume control, `PhoneVolume(model:)`. The − and + buttons call `PhoneVolumeActions.quieter` and `louder`, the same functions the tests call. There is no typed volume field.

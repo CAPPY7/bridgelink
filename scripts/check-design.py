@@ -146,6 +146,68 @@ if android_ui.is_dir():
             if hex_colour.search(line):
                 errors.append(f"{rel}:{index} hard-coded colour")
 
+android_main = root / "android/app/src/main"
+if android_main.is_dir():
+    blob = "\n".join(
+        path.read_text(errors="replace")
+        for path in android_main.rglob("*")
+        if path.suffix in {".kt", ".java"}
+    )
+    for banned in ("dynamicDarkColorScheme", "dynamicLightColorScheme"):
+        if banned in blob:
+            errors.append(f"Android source mentions {banned}")
+
+if android_ui.is_dir():
+    history = (android_ui / "HistoryPage.kt").read_text(errors="replace")
+    home = (android_ui / "HomePage.kt").read_text(errors="replace")
+    theme = (android_ui / "BridgeTheme.kt").read_text(errors="replace")
+    if "LazyColumn" not in history:
+        errors.append("HistoryPage long list is not LazyColumn")
+    if "LazyColumn" not in home:
+        errors.append("Messages page long list is not LazyColumn")
+    if "NavigationBar" not in theme or "NavigationRail" not in theme or "NavigationBarItem(" not in theme or "NavigationRailItem(" not in theme:
+        errors.append("Android shell is missing NavigationBar or NavigationRail")
+    if "BridgeScheme.DYNAMIC" not in theme:
+        errors.append("BridgeApp does not read BridgeScheme.DYNAMIC")
+    if "MotionGate.allows" not in theme:
+        errors.append("Android shell does not call MotionGate.allows")
+    if "LinkStrip" not in theme or "LinkStrip" not in (android_ui / "SettingsPage.kt").read_text(errors="replace"):
+        errors.append("Link state is not on the top bar and Settings")
+    if "PageStateCopy.empty" not in home:
+        errors.append("Messages empty state does not use PageStateCopy")
+    icon_call = re.compile(r"(?<![\w.])Icon\(")
+    for path in sorted(android_ui.rglob("*.kt")):
+        lines = path.read_text(errors="replace").splitlines()
+        for index, line in enumerate(lines):
+            if not icon_call.search(line):
+                continue
+            window = " ".join(lines[index:index + 3])
+            if "contentDescription" not in window:
+                errors.append(f"{path.relative_to(root)}:{index + 1} icon missing contentDescription")
+
+if mac_root.is_dir():
+    activity = mac_root / "ActivityRows.swift"
+    activity_text = activity.read_text(errors="replace") if activity.is_file() else ""
+    if "deleteActivity" not in activity_text or "clearActivity" not in activity_text:
+        errors.append("Mac activity row does not call deleteActivity and clearActivity")
+    desk_pages = (mac_root / "DeskPages.swift").read_text(errors="replace")
+    if "ActivityLine" not in desk_pages or "ActivityClear" not in desk_pages:
+        errors.append("DeskPages recent activity does not show Delete and Clear")
+    if "FileNameFit.middle" not in desk_pages or "MacLinkFace" not in desk_pages:
+        errors.append("DeskPages does not use FileNameFit and MacLinkFace")
+    photos = (mac_root / "PhotosPane.swift").read_text(errors="replace")
+    if "MacPageState.empty" not in photos:
+        errors.append("PhotosPane empty state does not use MacPageState")
+    toast = (mac_root / "ToastView.swift").read_text(errors="replace")
+    if "MotionGate.allows" not in toast:
+        errors.append("Toast does not call MotionGate.allows")
+    shortcut = root / "macos/Sources/BridgeLinkCore/ShortcutMap.swift"
+    if "func command" not in shortcut.read_text(errors="replace"):
+        errors.append("ShortcutMap has no command")
+    app_main = (mac_root / "AppMain.swift").read_text(errors="replace")
+    if 'ShortcutMap.command(",")' not in app_main or 'ShortcutMap.command("w")' not in app_main:
+        errors.append("Pages menu does not call ShortcutMap.command for Settings and Close")
+
 if errors:
     print("\n".join(errors))
     sys.exit(1)

@@ -51,6 +51,7 @@ enum ShotBook {
         }
         try saveWindow(model, .home, "mac-home-dark.png", folder, .dark)
         try saveDesignShots(model, folder)
+        try saveRound23(model, folder)
     }
 
     @MainActor
@@ -214,6 +215,49 @@ enum ShotBook {
         model.accessTrusted = false
         try saveWindow(model, .home, "mac-trackpad-ask.png", folder, .dark, width: 1280, height: 860, scale: 2)
         model.trackpadAsk = false
+    }
+
+    /// Round 2 sizes, dark pages, activity delete, and the four link states.
+    @MainActor
+    private static func saveRound23(_ model: LinkModel, _ folder: URL) throws {
+        for tab in DeskTab.allCases {
+            try saveWindow(model, tab, "mac-\(tab.rawValue)-dark.png", folder, .dark)
+        }
+        try saveWindow(model, .home, "mac-window-min.png", folder, .light, width: Theme.windowMinW, height: Theme.windowMinH)
+        try saveWindow(model, .home, "mac-window-max.png", folder, .light, width: Theme.windowMaxW, height: Theme.windowMaxH)
+        let stamp = Date().timeIntervalSince1970
+        model.phase = .paired("Pixel")
+        model.activity = [HistoryFile.Entry(at: stamp, line: "Sent quarterly-report-final-version-very-long-name.pdf")]
+        model.shown = model.activity.map { HistoryWords.row(line: $0.line, at: $0.at) }
+        try saveWindow(model, .home, "mac-activity-delete.png", folder, .light)
+        model.activity = []
+        model.shown = []
+        model.lines = ["Nothing yet."]
+        try saveWindow(model, .home, "mac-activity-clear.png", folder, .light)
+        model.phase = .listening
+        try saveWindow(model, .home, "mac-link-connecting.png", folder, .light)
+        model.phase = .paired("Pixel")
+        try saveWindow(model, .home, "mac-link-connected.png", folder, .light)
+        model.phase = .idle
+        try saveWindow(model, .home, "mac-link-disconnected.png", folder, .light)
+        model.phase = .failed("Could not reach the phone")
+        try saveWindow(model, .home, "mac-link-failed.png", folder, .light)
+        model.phase = .paired("Pixel")
+        model.loads.fail("photos")
+        model.phonePhotos = []
+        try saveWindow(model, .photos, "mac-photos-error.png", folder, .light)
+        model.loads.ready("photos")
+        model.phonePhotos = []
+        try saveWindow(model, .photos, "mac-photos-empty.png", folder, .light)
+        model.loads.fail("messages")
+        try saveWindow(model, .messages, "mac-messages-error.png", folder, .light)
+        model.loads.begin("messages")
+        try saveWindow(model, .messages, "mac-messages-loading.png", folder, .dark)
+        model.loads.ready("messages")
+        model.activity = [
+            HistoryFile.Entry(at: stamp, line: "Received file quarterly-report-final-version-very-long-name.pdf · 2.4 MB"),
+        ]
+        try saveWindow(model, .files, "mac-file-long.png", folder, .light)
     }
 
     private static func tile() -> Data {

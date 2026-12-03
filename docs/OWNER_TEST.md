@@ -424,6 +424,20 @@ The web demo is gone. There is nothing to open in a browser.
 7. Mac Home Recent activity and the menu-bar recent list: a received file shows its name, that it came from the phone, a size when we know it, and a time. No "in" or "out" code.
 8. Leave-lock stays off until you turn it on. After it locks, coming back does not unlock the Mac. Quick Settings tile or a drop on the Mac icon sends the file. History search, resend, open, delete, and clear still do what they say.
 
+## 19. Version 1.2.3 device checks
+
+Not tested on a real device. Notes:
+
+1. Phone: the bottom bar shows Home, Send, Alerts, Texts, Files, and More. More opens Remote, Mirror, History, and Settings. Turn the phone sideways or use a wide window. The destinations move to a rail. The top bar names the page and the link.
+2. Phone History, Texts, and Received: with nothing there, a sentence. While loading, a loading sentence. After a failure, the failure sentence and Try again.
+3. Phone: turn call alerts on. The row is a switch, and the line under it stays. Send a file. The row shows a word and an icon, not only a colour. A very long file name keeps the start and the end.
+4. Phone and Mac, same moment: connecting, connected, disconnected, and failed each show an icon, a short label, and one line. A failure shows the reason. Retry is the existing connect or refresh control.
+5. Mac Home, Recent activity: Delete removes that row. Clear empties the list. Search, resend, and open stay as they were.
+6. Mac: Command-1 through Command-9 change pages. Command-F focuses search. Command-Return sends the note. Command-comma opens Settings. Command-W closes the window. The window will not go under 800×500 or over 1920×1200.
+7. Turn on the system setting that reduces motion. The phone does not fade between pages. The Mac toast does not slide.
+8. TalkBack on the phone and VoiceOver on the Mac: icon buttons have names. The link change is spoken. A finished or failed transfer is spoken on the phone.
+9. Owner rows still open from 1.2.2: volume, shared folder with the system picker, Wi-Fi drop, history wording, photos, battery and the menu bar, Home not saying connected and not connected together, auto-connect, 24 hour history, leave-lock walk, Quick Settings tile, and a real drag.
+
 ## 18. Version 1.2.2 device checks
 
 Not tested on a real device. Notes:

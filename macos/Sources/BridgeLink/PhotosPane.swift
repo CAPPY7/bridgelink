@@ -36,7 +36,7 @@ struct PhotosPane: View {
                 Spacer(minLength: Theme.s8)
             }
             if model.phonePhotos.isEmpty {
-                ThemeEmpty(title: EmptyCopy.photos, line: "Turn on phone photos, then tap Refresh.", height: 160)
+                ThemeEmpty(title: MacPageState.empty("photos"), line: "Turn on phone photos, then tap Refresh.", height: 160)
             } else {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: Theme.s12)], spacing: Theme.s12) {
                     ForEach(Array(model.phonePhotos.prefix(model.photoGrid.visibleCount(model.phonePhotos.count)))) { photo in

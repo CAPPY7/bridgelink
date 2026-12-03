@@ -3,6 +3,7 @@ import SwiftUI
 /// The pop-up line at the bottom of the window and the menu-bar panel.
 struct ToastView: View {
     @ObservedObject var store: ToastStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {
@@ -20,6 +21,6 @@ struct ToastView: View {
                     .allowsHitTesting(false)
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: store.text)
+        .animation(MotionGate.allows(reduceMotion) ? .easeInOut(duration: 0.2) : nil, value: store.text)
     }
 }

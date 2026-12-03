@@ -43,6 +43,13 @@ jobs:
             -PRELEASE_STORE_PASSWORD=android \
             -PRELEASE_KEY_ALIAS=bridgelink \
             -PRELEASE_KEY_PASSWORD=android
+      - name: Upload Android screenshot tests
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: android-roborazzi
+          path: android/app/build/outputs/roborazzi/*.png
+          if-no-files-found: warn
 
   mac:
     runs-on: macos-15

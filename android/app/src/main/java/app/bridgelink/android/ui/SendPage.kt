@@ -135,6 +135,10 @@ fun FilesPage(model: PhoneModel, actions: PhoneActions) {
         BigButton("Send files", "files-send", actions::pickFile)
         BigButton("Scan to Mac", "scan-doc", actions::scanDoc)
         TransferLine(model.transferDetail)
+        if (model.transferDetail.isNotEmpty()) {
+            val word = FileRowText.word(if (model.failed == "files") "failed" else "sending")
+            Text(word + " · " + Announce.transfer(word), modifier = Modifier.testTag("transfer-word"))
+        }
         LoadLine(model, "files") { actions.pickFile() }
         BigButton("Cancel send", "files-cancel", actions::cancelFile, tonal = true)
         Text("Shared folder", style = MaterialTheme.typography.titleMedium)
@@ -159,9 +163,9 @@ fun FilesPage(model: PhoneModel, actions: PhoneActions) {
             text.contains("file") || text.contains("download")
         }
         Text("File activity", style = MaterialTheme.typography.titleMedium)
-        if (files.isEmpty()) {
+        if (files.isEmpty() && model.loading != "files" && model.failed != "files") {
             Text(
-                "Files you send and receive will show here.",
+                PageStateCopy.empty("files"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {

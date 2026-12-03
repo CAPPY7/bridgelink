@@ -125,6 +125,8 @@ enum Theme {
     static let radiusS: CGFloat = 8
     static let radiusM: CGFloat = 10
     static let radiusL: CGFloat = 14
+    /// True when the token pairs this file wraps are at least WCAG AA for text.
+    static let textContrastOK: Bool = Contrast.lowestText() >= 4.5
     static let windowMinW: CGFloat = 800
     static let windowMinH: CGFloat = 500
     static let windowMaxW: CGFloat = 1920
@@ -524,7 +526,7 @@ func clipWhen(_ at: Int64, now: Date = Date()) -> String {
 
 func bridgeVersionLine() -> String {
     let bundled = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-    if bundled.isEmpty { return "BridgeLink 1.2.2" }
+    if bundled.isEmpty { return "BridgeLink 1.2.3" }
     return "BridgeLink \(bundled)"
 }
 
@@ -533,6 +535,9 @@ struct ComponentBoard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.s16) {
             Text("Components").font(Theme.pageTitle).foregroundStyle(Theme.text)
+            Text(Theme.textContrastOK ? "Contrast AA" : "Contrast low")
+                .font(Theme.caption)
+                .foregroundStyle(Theme.secondary)
             HStack(spacing: Theme.s8) {
                 ThemeButton("Primary", kind: .accent) {}
                 ThemeButton("Hover", kind: .accent, preview: .hover) {}

@@ -141,8 +141,7 @@ struct DeskDetail: View {
     }
 
     private var statusCaption: String {
-        if case .paired = model.phase { return "Connected" }
-        return "Open BridgeLink on your Android phone on the same Wi-Fi. This Mac is listening at \(listenHost):\(model.listenPort)."
+        MacLinkFace.explain(model.phase, host: listenHost, port: model.listenPort)
     }
 
     private var listenHost: String {
@@ -171,11 +170,14 @@ struct DeskDetail: View {
     }
 
     private var connectionValue: (String, Color) {
-        switch model.phase {
-        case .paired: return ("Connected", Theme.connected)
-        case .failed: return ("Needs attention", Theme.failed)
-        default: return ("Waiting", Theme.warning)
+        let look = MacLinkFace.look(model.phase)
+        let color: Color
+        switch look {
+        case .connected: color = Theme.connected
+        case .failed: color = Theme.failed
+        default: color = Theme.warning
         }
+        return (MacLinkFace.label(look), color)
     }
 
     private func statCard(_ title: String, _ value: String, _ color: Color) -> some View {
@@ -208,13 +210,18 @@ struct DeskDetail: View {
 
     private var recentCard: some View {
         ThemeCard {
-            Text("Recent activity").font(Theme.caption).foregroundStyle(Theme.secondary)
-            let lines = Array(model.shown.prefix(3))
+            HStack(spacing: Theme.s8) {
+                Text("Recent activity").font(Theme.caption).foregroundStyle(Theme.secondary)
+                Spacer(minLength: Theme.s8)
+                ActivityClear { ActivityActions.onClear(model) }
+            }
             if model.activity.isEmpty {
                 Text(model.lines.first ?? "Nothing yet.").font(Theme.body).foregroundStyle(Theme.secondary)
             } else {
-                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                    Text(line).font(Theme.body).foregroundStyle(Theme.text).lineLimit(3)
+                ForEach(Array(model.activity.prefix(3).enumerated()), id: \.offset) { _, entry in
+                    ActivityLine(shown: HistoryWords.row(line: entry.line, at: entry.at)) {
+                        ActivityActions.onRow(model, line: entry.line)
+                    }
                 }
             }
         }
@@ -452,7 +459,14 @@ struct DeskDetail: View {
                 ThemeCard {
                     LazyVStack(alignment: .leading, spacing: Theme.s8) {
                         ForEach(Array(lines.prefix(8).enumerated()), id: \.offset) { _, line in
-                            Text(line).font(Theme.body).foregroundStyle(Theme.text).lineLimit(2)
+                            HStack(spacing: Theme.s8) {
+                                Image(systemName: FileNameFit.symbol(line))
+                                    .accessibilityLabel(FileNameFit.symbol(line))
+                                Text(FileNameFit.middle(line, max: 64))
+                                    .font(Theme.body)
+                                    .foregroundStyle(Theme.text)
+                                    .lineLimit(2)
+                            }
                         }
                     }
                 }

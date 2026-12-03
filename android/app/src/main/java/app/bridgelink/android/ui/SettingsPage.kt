@@ -3,6 +3,7 @@ package app.bridgelink.android.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -16,6 +17,7 @@ import androidx.compose.ui.platform.testTag
 fun SettingsPage(model: PhoneModel, actions: PhoneActions) {
     PageScroll {
         Text("Settings", style = MaterialTheme.typography.headlineMedium)
+        LinkStrip(model, "link-settings")
         Text(
             StatusText.detail(model.linked, model.linkPhase, model.status),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -67,9 +69,20 @@ fun SettingsPage(model: PhoneModel, actions: PhoneActions) {
         Text("Sharing", style = MaterialTheme.typography.titleMedium)
         BigButton("Clipboard sync on or off", "clip-sync", actions::toggleClipboard, tonal = true)
         BigButton("Always open links", "links-always", actions::toggleLinks, tonal = true)
-        BigButton(if (model.callsOn) "Call alerts are on" else "Call alerts are off", "calls-toggle", actions::toggleCalls, tonal = true)
-        Text("Off until you turn it on. A ringing call shows on the Mac with Decline.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        BigButton(if (model.photosOn) "Phone photos are on" else "Phone photos are off", "photos-toggle", actions::togglePhotos, tonal = true)
+        SwitchRow(
+            if (model.callsOn) "Call alerts are on" else "Call alerts are off",
+            "Off until you turn it on. A ringing call shows on the Mac with Decline.",
+            model.callsOn,
+            "calls-toggle",
+            actions::toggleCalls,
+        )
+        SwitchRow(
+            if (model.photosOn) "Phone photos are on" else "Phone photos are off",
+            "Off until you turn it on. The Mac Photos page stays empty while this is off.",
+            model.photosOn,
+            "photos-toggle",
+            actions::togglePhotos,
+        )
         if (model.partialPhotos) {
             Text("Only the photos you picked are visible.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             BigButton("Choose more photos", "photos-more", actions::chooseMorePhotos, tonal = true)
@@ -142,6 +155,20 @@ fun SettingsPage(model: PhoneModel, actions: PhoneActions) {
         }
         Text("Recent", style = MaterialTheme.typography.titleMedium)
         RecentList(model.lines)
+    }
+}
+
+@Composable
+private fun SwitchRow(title: String, support: String, on: Boolean, tag: String, toggle: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = BridgeTokens.buttonMin),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title)
+            Text(support, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = on, onCheckedChange = { toggle() }, modifier = Modifier.testTag(tag))
     }
 }
 

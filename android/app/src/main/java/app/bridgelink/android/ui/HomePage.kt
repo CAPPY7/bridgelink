@@ -3,7 +3,10 @@ package app.bridgelink.android.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.FolderOpen
@@ -53,7 +56,7 @@ fun HomePage(model: PhoneModel, actions: PhoneActions) {
             Text("Received from the Mac", style = MaterialTheme.typography.titleMedium)
             LoadLine(model, "received") { actions.searchHistory() }
             if (model.received.isEmpty() && model.failed != "received" && model.loading != "received") {
-                Text("No files from the Mac yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(PageStateCopy.empty("received"), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             model.received.take(5).forEach { row ->
                 Text(row.name, style = MaterialTheme.typography.titleSmall)
@@ -105,48 +108,56 @@ fun HomePage(model: PhoneModel, actions: PhoneActions) {
 
 @Composable
 fun MessagesPage(model: PhoneModel, actions: PhoneActions) {
-    PageScroll {
-        Text("Messages", style = MaterialTheme.typography.headlineMedium)
-        Text(
-            "Read and reply from the Mac, or from this phone. Android may ask you to allow restricted settings before SMS works on a sideloaded app.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        BigButton(if (model.smsOn) "Texts are on" else "Turn texts on", "sms-on", actions::enableSms)
-        BigButton("Refresh texts", "sms-refresh", actions::refreshSms, tonal = true)
-        BigButton("Show SMS steps", "sms-steps", actions::smsSteps, tonal = true)
-        LoadLine(model, "messages") { actions.refreshSms() }
-        if (model.simCount > 1) {
-            OutlinedTextField(
-                value = model.sim,
-                onValueChange = { model.sim = it },
-                modifier = Modifier.fillMaxWidth().testTag("sms-sim"),
-                label = { Text("SIM, 0 or 1") },
-                singleLine = true,
-            )
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(BridgeTokens.s24),
+        verticalArrangement = Arrangement.spacedBy(BridgeTokens.s12),
+    ) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(BridgeTokens.s12)) {
+                Text("Messages", style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    "Read and reply from the Mac, or from this phone. Android may ask you to allow restricted settings before SMS works on a sideloaded app.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                BigButton(if (model.smsOn) "Texts are on" else "Turn texts on", "sms-on", actions::enableSms)
+                BigButton("Refresh texts", "sms-refresh", actions::refreshSms, tonal = true)
+                BigButton("Show SMS steps", "sms-steps", actions::smsSteps, tonal = true)
+                LoadLine(model, "messages") { actions.refreshSms() }
+                if (model.simCount > 1) {
+                    OutlinedTextField(
+                        value = model.sim,
+                        onValueChange = { model.sim = it },
+                        modifier = Modifier.fillMaxWidth().testTag("sms-sim"),
+                        label = { Text("SIM, 0 or 1") },
+                        singleLine = true,
+                    )
+                }
+                OutlinedTextField(
+                    value = model.smsTo,
+                    onValueChange = { model.smsTo = it },
+                    modifier = Modifier.fillMaxWidth().testTag("sms-to"),
+                    label = { Text("Phone number") },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = model.smsBody,
+                    onValueChange = { model.smsBody = it },
+                    modifier = Modifier.fillMaxWidth().testTag("sms-body"),
+                    label = { Text("Message") },
+                    minLines = 2,
+                )
+                BigButton("Send text", "sms-send", actions::sendSms)
+                if (model.messages.isEmpty() && model.loading != "messages" && model.failed != "messages") {
+                    EmptyState(
+                        Icons.Filled.Email,
+                        PageStateCopy.empty("messages"),
+                        "Turn texts on, allow SMS, then tap Refresh. New texts also show on the Mac.",
+                    )
+                }
+            }
         }
-        OutlinedTextField(
-            value = model.smsTo,
-            onValueChange = { model.smsTo = it },
-            modifier = Modifier.fillMaxWidth().testTag("sms-to"),
-            label = { Text("Phone number") },
-            singleLine = true,
-        )
-        OutlinedTextField(
-            value = model.smsBody,
-            onValueChange = { model.smsBody = it },
-            modifier = Modifier.fillMaxWidth().testTag("sms-body"),
-            label = { Text("Message") },
-            minLines = 2,
-        )
-        BigButton("Send text", "sms-send", actions::sendSms)
-        if (model.messages.isEmpty()) {
-            EmptyState(
-                Icons.Filled.Email,
-                "No texts yet.",
-                "Turn texts on, allow SMS, then tap Refresh. New texts also show on the Mac.",
-            )
-        } else {
-            model.messages.take(30).forEach { sms ->
+        items(model.messages.take(30), key = { it.id }) { sms ->
+            Column {
                 Text((if (sms.incoming) "From " else "To ") + sms.address, style = MaterialTheme.typography.titleSmall)
                 Text(sms.body, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

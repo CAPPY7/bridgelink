@@ -21,6 +21,12 @@ struct BridgeLinkApp: App {
                 .frame(width: 320)
         }
         .commands {
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings") {
+                    NotificationCenter.default.post(name: .bridgePage, object: ShortcutMap.command(","))
+                }
+                .keyboardShortcut(KeyEquivalent(","), modifiers: .command)
+            }
             CommandMenu("Pages") {
                 pageButton("1")
                 pageButton("2")
@@ -39,6 +45,10 @@ struct BridgeLinkApp: App {
                     NotificationCenter.default.post(name: .bridgeSend, object: nil)
                 }
                 .keyboardShortcut(.return, modifiers: .command)
+                Button("Close") {
+                    NotificationCenter.default.post(name: .bridgeClose, object: ShortcutMap.command("w"))
+                }
+                .keyboardShortcut("w", modifiers: .command)
             }
         }
     }

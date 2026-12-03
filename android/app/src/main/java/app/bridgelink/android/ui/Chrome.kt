@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -65,6 +66,7 @@ fun BigButton(
     tag: String = "",
     onClick: () -> Unit,
     tonal: Boolean = false,
+    outlined: Boolean = false,
     enabled: Boolean = true,
     loading: Boolean = false,
 ) {
@@ -85,10 +87,10 @@ fun BigButton(
             }
         }
     }
-    if (tonal) {
-        FilledTonalButton(onClick = onClick, enabled = enabled && !loading, modifier = modifier) { label() }
-    } else {
-        Button(onClick = onClick, enabled = enabled && !loading, modifier = modifier) { label() }
+    when {
+        outlined -> OutlinedButton(onClick = onClick, enabled = enabled && !loading, modifier = modifier) { label() }
+        tonal -> FilledTonalButton(onClick = onClick, enabled = enabled && !loading, modifier = modifier) { label() }
+        else -> Button(onClick = onClick, enabled = enabled && !loading, modifier = modifier) { label() }
     }
 }
 
@@ -134,7 +136,7 @@ fun EmptyState(icon: ImageVector, title: String, line: String) {
 
 @Composable
 fun LoadLine(model: PhoneModel, page: String, retry: () -> Unit) {
-    val sentence = app.bridgelink.android.protocol.PageCopy.sentence(model.loading == page, model.failed == page)
+    val sentence = PageStateCopy.sentence(model.loading == page, model.failed == page)
     if (sentence.isNotEmpty()) {
         Text(sentence, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("state-$page"))
         if (model.failed == page) {

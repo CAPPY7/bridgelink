@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import BridgeLinkCore
 
 enum DeskTab: String, CaseIterable, Identifiable, Equatable {
@@ -118,9 +119,15 @@ struct DeskWindow: View {
         .onReceive(NotificationCenter.default.publisher(for: .bridgeSend)) { _ in
             model.sendNoteOrLink()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .bridgeClose)) { _ in
+            NSApp.keyWindow?.close()
+        }
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .principal) {
+            LinkToolbar(session: model.session)
+        }
         ToolbarItem(placement: .primaryAction) {
             switch page {
             case .messages:
@@ -188,4 +195,19 @@ extension Notification.Name {
     static let bridgePage = Notification.Name("app.bridgelink.page")
     static let bridgeFind = Notification.Name("app.bridgelink.find")
     static let bridgeSend = Notification.Name("app.bridgelink.send")
+    static let bridgeClose = Notification.Name("app.bridgelink.close")
+}
+
+/// Link line on every page. Observes the session store, not the whole model.
+struct LinkToolbar: View {
+    @ObservedObject var session: LinkSessionStore
+
+    var body: some View {
+        Text(MacLinkFace.line(session.phase, host: session.chosenAddress, port: session.listenPort))
+            .font(Theme.caption)
+            .foregroundStyle(Theme.secondary)
+            .lineLimit(1)
+            .accessibilityAddTraits(.updatesFrequently)
+            .accessibilityLabel(MacLinkFace.line(session.phase, host: session.chosenAddress, port: session.listenPort))
+    }
 }
