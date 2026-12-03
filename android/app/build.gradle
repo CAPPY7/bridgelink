@@ -70,6 +70,7 @@ android {
                 exceptionFormat = "full"
                 showCauses = true
                 showStackTraces = true
+                showStandardStreams = true
             }
         }
     }

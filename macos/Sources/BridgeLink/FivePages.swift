@@ -47,7 +47,7 @@ private struct MessagesList: View {
                     }
                 }
             }
-            if board.messages.isEmpty {
+            if board.messages.isEmpty && !model.loads.failed("messages") && !model.loads.loading("messages") {
                 ThemeEmpty(
                     title: "No texts yet",
                     line: "Turn texts on from the phone Messages page, then tap Refresh.",

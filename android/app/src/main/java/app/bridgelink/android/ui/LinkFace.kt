@@ -69,7 +69,7 @@ object LinkFace {
 }
 
 @Composable
-fun LinkStrip(model: PhoneModel, tag: String) {
+fun LinkStrip(model: PhoneModel, tag: String, compact: Boolean = false) {
     val look = LinkFace.look(model.linked, model.linkPhase, model.status)
     val spoken = Announce.link(look)
     Row(
@@ -85,11 +85,13 @@ fun LinkStrip(model: PhoneModel, tag: String) {
         Icon(LinkFace.icon(look), contentDescription = LinkFace.label(look))
         Column {
             Text(LinkFace.label(look), style = MaterialTheme.typography.titleSmall)
-            Text(
-                LinkFace.explain(look, model.status),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (!compact) {
+                Text(
+                    LinkFace.explain(look, model.status),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

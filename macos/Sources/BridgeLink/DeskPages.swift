@@ -112,7 +112,7 @@ struct DeskDetail: View {
                 Circle()
                     .fill(pairedNow ? Theme.connected : Theme.warning)
                     .frame(width: 12, height: 12)
-                    .accessibilityLabel(pairedNow ? "Connected" : "Waiting")
+                    .accessibilityLabel(MacLinkFace.label(MacLinkFace.look(model.phase)))
                 VStack(alignment: .leading, spacing: Theme.s4) {
                     Text(statusTitle).font(Theme.statusTitle).foregroundStyle(Theme.text)
                     Text(statusCaption)
@@ -137,7 +137,7 @@ struct DeskDetail: View {
 
     private var statusTitle: String {
         if case .paired(let name) = model.phase { return name }
-        return "No phone connected"
+        return MacLinkFace.label(MacLinkFace.look(model.phase))
     }
 
     private var statusCaption: String {
@@ -338,7 +338,7 @@ struct DeskDetail: View {
     private var inboxList: some View {
         let rows = inboxLines()
         return Group {
-            if rows.isEmpty {
+            if rows.isEmpty && !model.loads.failed("notifications") && !model.loads.loading("notifications") {
                 ThemeEmpty(
                     title: "Nothing in the inbox yet",
                     line: "Notifications, texts and received files show up here.",
@@ -453,7 +453,7 @@ struct DeskDetail: View {
             return lower.contains("file") && !Features.sensitiveText(entry.line) && !looksSensitive(entry.line)
         }.map { HistoryWords.row(line: $0.line, at: $0.at) }
         return Group {
-            if lines.isEmpty {
+            if lines.isEmpty && !model.loads.failed("files") && !model.loads.loading("files") {
                 ThemeEmpty(title: "No files yet", line: "Files you send and receive will show here.", height: 178)
             } else {
                 ThemeCard {

@@ -35,7 +35,7 @@ struct PhotosPane: View {
                     .help("Save the selected photos")
                 Spacer(minLength: Theme.s8)
             }
-            if model.phonePhotos.isEmpty {
+            if model.phonePhotos.isEmpty && !model.loads.failed("photos") && !model.loads.loading("photos") {
                 ThemeEmpty(title: MacPageState.empty("photos"), line: "Turn on phone photos, then tap Refresh.", height: 160)
             } else {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: Theme.s12)], spacing: Theme.s12) {

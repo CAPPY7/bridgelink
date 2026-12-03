@@ -32,7 +32,7 @@ enum MacLinkFace {
         case .listening:
             return "Open BridgeLink on your Android phone on the same Wi-Fi. This Mac is listening at \(host):\(port)."
         case .idle:
-            return "Open BridgeLink on the Mac, on the same Wi-Fi."
+            return "Open BridgeLink on your Android phone on the same Wi-Fi."
         }
     }
 

@@ -76,7 +76,8 @@ enum ShotBook {
         _ scheme: ColorScheme,
         width: CGFloat = 980,
         height: CGFloat = 640,
-        scale: CGFloat = 1
+        scale: CGFloat = 1,
+        settle: (() -> Void)? = nil
     ) throws {
         let view = DeskWindow(model: model, tab: tab)
             .environment(\.colorScheme, scheme)
@@ -99,7 +100,14 @@ enum ShotBook {
         for _ in 0..<8 {
             RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.05))
         }
+        settle?()
         host.layoutSubtreeIfNeeded()
+        if settle != nil {
+            for _ in 0..<4 {
+                RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.05))
+            }
+            host.layoutSubtreeIfNeeded()
+        }
         defer { window.close() }
         guard let rep = NSBitmapImageRep(
             bitmapDataPlanes: nil,
@@ -243,12 +251,15 @@ enum ShotBook {
         model.phase = .failed("Could not reach the phone")
         try saveWindow(model, .home, "mac-link-failed.png", folder, .light)
         model.phase = .paired("Pixel")
-        model.loads.fail("photos")
-        model.phonePhotos = []
-        try saveWindow(model, .photos, "mac-photos-error.png", folder, .light)
-        model.loads.ready("photos")
-        model.phonePhotos = []
-        try saveWindow(model, .photos, "mac-photos-empty.png", folder, .light)
+        model.photosOn = true
+        try saveWindow(model, .photos, "mac-photos-error.png", folder, .light) {
+            model.loads.fail("photos")
+            model.phonePhotos = []
+        }
+        try saveWindow(model, .photos, "mac-photos-empty.png", folder, .light) {
+            model.loads.ready("photos")
+            model.phonePhotos = []
+        }
         model.loads.fail("messages")
         try saveWindow(model, .messages, "mac-messages-error.png", folder, .light)
         model.loads.begin("messages")

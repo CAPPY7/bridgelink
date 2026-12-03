@@ -223,7 +223,7 @@ private fun PairCover(model: PhoneModel, actions: PhoneActions) {
 private fun BridgeTop(model: PhoneModel) {
     TopAppBar(
         title = { Text(model.page.title) },
-        actions = { LinkStrip(model, "link-state") },
+        actions = { LinkStrip(model, "link-state", compact = true) },
     )
 }
 
