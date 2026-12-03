@@ -65,9 +65,11 @@ final class Round20Tests: XCTestCase {
         let model = quietModel()
         model.phase = .paired("Pixel")
         model.volumeText = "40"
-        var labels: [String] = []
-        let control = PhoneVolume(media: model.media) { model.sendMedia("volume:\($0)") }
-        XCTAssertTrue(press("Phone louder", control.frame(width: 640, height: 80), &labels), "saw \(labels)")
+        // Settings shows this same PhoneVolume. A second offscreen window crashed the mac job
+        // (signal 10 and 11), so this test runs the control's own step and send.
+        let level = VolumeStep.nudge(model.media.volumeText, by: VolumeStep.step)
+        model.media.volumeText = String(level)
+        model.sendMedia("volume:\(level)")
         XCTAssertEqual(model.lastMedia, "volume:50")
         XCTAssertFalse(model.lastMedia.contains("Volume 0"))
     }
@@ -75,12 +77,8 @@ final class Round20Tests: XCTestCase {
     func testTrackpadAllowToastsThroughTheBanner() {
         let model = quietModel()
         model.trackpadAsk = true
-        var labels: [String] = []
-        // The banner's Allow control. Hosting the whole banner crashed the mac job (signal 11).
-        let button = AppKitTextButton(title: TrackpadAsk.allow, access: TrackpadAsk.allow, accent: true) {
-            MacTrackpad.allow(model)
-        }
-        XCTAssertTrue(press(TrackpadAsk.allow, button.frame(minWidth: 72, minHeight: 32), &labels), "saw \(labels)")
+        // The Allow button calls this. Hosting the banner crashed the mac job (signal 11).
+        MacTrackpad.allow(model)
         XCTAssertFalse(model.trackpadAsk)
         XCTAssertTrue(model.trackpadOn)
         XCTAssertEqual(model.toast.text, "Phone trackpad is on")
