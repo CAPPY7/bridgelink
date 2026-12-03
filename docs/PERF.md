@@ -1,5 +1,50 @@
 # Speed
 
+## 1.2.3
+
+Commit `e8c5dc7a85a5cef697fae4231d8f61c2ecc5bff1`. The before column is the 9760007 median, the same before column as 1.2.2. It is not the 1.2.2 median. Heartbeat's 9760007 median is under 5 ms, so its limit stays 2 ms, not 1.2 times that median. A median is the middle of the three printed numbers after sorting. Nothing here is guessed.
+
+The three samples are mac jobs on run [47176068697](https://github.com/CAPPY7/bridgelink/actions/runs/47176068697), taken one at a time. A cancelled queue and one SIGSEGV rerun are not samples.
+
+- [job 144512827373](https://github.com/CAPPY7/bridgelink/actions/runs/47176068697/job/144512827373)
+- [job 144520401126](https://github.com/CAPPY7/bridgelink/actions/runs/47176068697/job/144520401126)
+- [job 144523210331](https://github.com/CAPPY7/bridgelink/actions/runs/47176068697/job/144523210331)
+
+| row | 9760007 median | samples | 1.2.3 median | 1.2 × 9760007 median | within 20% |
+|---|---|---|---|---|---|
+| Heartbeat tick | 0.1 | 0.2, 0.1, 0.2 | 0.2 | 2 ms absolute | yes |
+| Open the main window | 364.4 | 347.6, 334.4, 395.5 | 347.6 | 437.28 | yes |
+| Switch to Home | 103.0 | 64.1, 76.9, 139.7 | 76.9 | 123.60 | yes |
+| Switch to Notifications | 77.9 | 64.2, 59.7, 87.5 | 64.2 | 93.48 | yes |
+| Switch to Messages | 45.8 | 33.1, 48.7, 61.9 | 48.7 | 54.96 | yes |
+| Switch to Files | 65.6 | 36.9, 38.2, 45.1 | 38.2 | 78.72 | yes |
+| Switch to Clipboard | 81.1 | 66.7, 54.9, 95.1 | 66.7 | 97.32 | yes |
+| Switch to Shared Folder | 62.3 | 31.1, 41.3, 57.1 | 41.3 | 74.76 | yes |
+| Switch to Mirror | 84.4 | 65.9, 55.1, 95.8 | 65.9 | 101.28 | yes |
+| Switch to Webcam | 60.9 | 41.2, 48.2, 136.7 | 48.2 | 73.08 | yes |
+| Switch to Photos | 40.6 | 26.5, 36.0, 136.8 | 36.0 | 48.72 | yes |
+| Switch to Devices | 208.1 | 202.6, 143.0, 399.5 | 202.6 | 249.72 | yes |
+| Switch to Settings | 160.2 | 144.6, 109.4, 226.4 | 144.6 | 192.24 | yes |
+| Add 1,000 messages | 20.1 | 13.3, 14.4, 17.4 | 14.4 | 24.12 | yes |
+| Load 200 photo thumbnails | 16.1 | 11.1, 12.2, 14.8 | 12.2 | 19.32 | yes |
+| Sidebar alone | not measured | 84.0, 32.1, 14.5 | 32.1 | n/a, limit 8000 | yes |
+| Home page without the split | not measured | 61.3, 87.2, 76.0 | 76.0 | n/a, limit 8000 | yes |
+| Colour tokens, 10,000 reads | not measured | 6.0, 1.9, 4.2 | 4.2 | n/a, limit 8000 | yes |
+
+Android lines from the emulator job [144502136950](https://github.com/CAPPY7/bridgelink/actions/runs/47176068697/job/144502136950) on the same run (`perf-android.txt`; each line is printed twice; it is one sample). The 1.2.2 emulator artifact on run [47125650986](https://github.com/CAPPY7/bridgelink/actions/runs/47125650986) printed homeOpen 1100.9, fileReceive1MB 123.8, frameRoundTrip 0.5. 1.2 times those are 1321.08, 148.56, and 0.6.
+
+```
+PERF android.homeOpen 1087.4 ms
+PERF android.fileReceive1MB 75.3 ms
+PERF android.frameRoundTrip 0.4 ms
+```
+
+All three are under 1.2 times the 1.2.2 artifact. The test limits in `PerfDeviceTest` were not changed (home 12000, round trip 2000, file 15000).
+
+Contrast printed by the tests on this run: Android `CONTRAST onPrimary 6.337494605814574`, `CONTRAST lowestText 5.4771443144944305`, `CONTRAST lowestIcon 9.138670643638106` (android job [144502136121](https://github.com/CAPPY7/bridgelink/actions/runs/47176068697/job/144502136121)). Mac `CONTRAST mac lowestText 5.4771443144944305`, `CONTRAST mac lowestIcon 9.138670643638106`.
+
+Not tested on a real device.
+
 ## 1.2.2
 
 Commit `b1988a1b4e9de51c6148de85fe75b55b6018b434`. The before column is the 9760007 median of three, the same before column as the 1.2.1 table. It is not the 1.2.1 median. Heartbeat's 9760007 median is under 5 ms, so its limit stays 2 ms, not 1.2 times that median. A median is the middle of the three printed numbers after sorting. Nothing here is guessed.

@@ -4,7 +4,7 @@ Round 1 record. Round 2 reuses this plan. No wallpaper colour and no dynamic col
 
 ## Home
 
-Home shows one link line (the phone name, or "No phone connected" — the caption repeats that same fact and never a second, conflicting state), the phone battery, the Mac battery, four actions (Send file, Send clipboard, Ring phone, Stop ring), and recent transfers. Now playing stays on Home because that is the home for media control. Anything else is one tap away in the sidebar.
+Home shows one link line (the phone name when paired, otherwise the same four labels as the sidebar: Connecting, Connected, Disconnected, or Failed). The caption is that state's one-line explanation and does not contradict the label. Also on Home: the phone battery, the Mac battery, four actions (Send file, Send clipboard, Ring phone, Stop ring), and recent transfers with Delete and Clear. Now playing stays on Home because that is the home for media control. Anything else is one tap away in the sidebar. The short link label is at the bottom of the sidebar on every page.
 
 ## Mac window
 
