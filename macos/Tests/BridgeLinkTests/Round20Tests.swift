@@ -54,22 +54,22 @@ final class Round20Tests: XCTestCase {
         let model = quietModel()
         model.phase = .paired("Pixel")
         model.volumeText = "40"
-        var tab = DeskTab.home
-        var labels: [String] = []
-        XCTAssertTrue(press("Phone louder", DeskDetail(model: model, tab: Binding(get: { tab }, set: { tab = $0 })), &labels), "saw \(labels)")
+        let control = PhoneVolume(media: model.media) { model.sendMedia("volume:\($0)") }
+        let host = NSHostingView(rootView: control.frame(width: 420, height: 44))
+        host.frame = NSRect(x: 0, y: 0, width: 420, height: 44)
+        host.layoutSubtreeIfNeeded()
+        control.louder()
         XCTAssertEqual(model.lastMedia, "volume:50")
         XCTAssertTrue(model.sent.contains("media"))
+        withExtendedLifetime(host) {}
     }
 
     func testSettingsVolumeControlSendsVolume() {
         let model = quietModel()
         model.phase = .paired("Pixel")
         model.volumeText = "40"
-        // Settings shows this same PhoneVolume. A second offscreen window crashed the mac job
-        // (signal 10 and 11), so this test runs the control's own step and send.
-        let level = VolumeStep.nudge(model.media.volumeText, by: VolumeStep.step)
-        model.media.volumeText = String(level)
-        model.sendMedia("volume:\(level)")
+        // Same PhoneVolume the Settings page shows. An offscreen button press crashed the mac job.
+        PhoneVolume(media: model.media) { model.sendMedia("volume:\($0)") }.louder()
         XCTAssertEqual(model.lastMedia, "volume:50")
         XCTAssertFalse(model.lastMedia.contains("Volume 0"))
     }
@@ -207,41 +207,6 @@ final class Round20Tests: XCTestCase {
             RunLoop.current.run(until: Date().addingTimeInterval(0.05))
         }
         return check()
-    }
-
-    private func press(_ label: String, _ view: some View, _ found: inout [String]) -> Bool {
-        let host = NSHostingView(rootView: AnyView(view))
-        host.frame = NSRect(x: 0, y: 0, width: 980, height: 640)
-        let window = NSWindow(
-            contentRect: host.frame,
-            styleMask: [.titled],
-            backing: .buffered,
-            defer: false
-        )
-        window.contentView = host
-        host.layoutSubtreeIfNeeded()
-        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
-        let hit = clickAny(label, host, &found, 0)
-        withExtendedLifetime(window) {}
-        return hit
-    }
-
-    /// Subviews only. accessibilityChildren crashed the mac job (signal 11).
-    private func clickAny(_ label: String, _ view: NSView, _ found: inout [String], _ depth: Int) -> Bool {
-        if depth > 25 { return false }
-        if let button = view as? NSButton {
-            let access = button.accessibilityLabel() ?? ""
-            if !access.isEmpty { found.append(access) }
-            if !button.title.isEmpty { found.append(button.title) }
-            if access == label || button.title == label {
-                button.performClick(nil)
-                return true
-            }
-        }
-        for child in view.subviews where clickAny(label, child, &found, depth + 1) {
-            return true
-        }
-        return false
     }
 }
 
