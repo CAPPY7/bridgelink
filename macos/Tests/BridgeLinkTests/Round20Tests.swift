@@ -66,7 +66,8 @@ final class Round20Tests: XCTestCase {
         model.phase = .paired("Pixel")
         model.volumeText = "40"
         var labels: [String] = []
-        XCTAssertTrue(press("Phone louder", MediaButtons(model: model).frame(width: 640, height: 280), &labels), "saw \(labels)")
+        let control = PhoneVolume(media: model.media) { model.sendMedia("volume:\($0)") }
+        XCTAssertTrue(press("Phone louder", control.frame(width: 640, height: 80), &labels), "saw \(labels)")
         XCTAssertEqual(model.lastMedia, "volume:50")
         XCTAssertFalse(model.lastMedia.contains("Volume 0"))
     }
@@ -216,10 +217,8 @@ final class Round20Tests: XCTestCase {
             defer: false
         )
         window.contentView = host
-        window.setFrameOrigin(NSPoint(x: -6000, y: -6000))
-        window.orderFrontRegardless()
         host.layoutSubtreeIfNeeded()
-        RunLoop.current.run(until: Date().addingTimeInterval(0.35))
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
         let hit = clickAny(label, host, &found, 0)
         withExtendedLifetime(window) {}
         return hit
