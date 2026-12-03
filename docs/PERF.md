@@ -1,5 +1,38 @@
 # Speed
 
+## 1.2.2
+
+Commit `b1988a1b4e9de51c6148de85fe75b55b6018b434`. The before column is the 9760007 median of three, the same before column as the 1.2.1 table. It is not the 1.2.1 median. Heartbeat's 9760007 median is under 5 ms, so its limit stays 2 ms, not 1.2 times that median. A median is the middle of the three printed numbers after sorting. Nothing here is guessed.
+
+The three samples are mac jobs on run [47122668287](https://github.com/CAPPY7/bridgelink/actions/runs/47122668287), taken one at a time:
+
+- [job 144310526078](https://github.com/CAPPY7/bridgelink/actions/runs/47122668287/job/144310526078) (the push)
+- [job 144314585863](https://github.com/CAPPY7/bridgelink/actions/runs/47122668287/job/144314585863)
+- [job 144318622460](https://github.com/CAPPY7/bridgelink/actions/runs/47122668287/job/144318622460)
+
+| row | 9760007 median | samples | 1.2.2 median | 1.2 × 9760007 median | within 20% |
+|---|---|---|---|---|---|
+| Heartbeat tick | 0.1 | 0.0, 0.3, 0.1 | 0.1 | 2 ms absolute | yes |
+| Open the main window | 364.4 | 200.4, 693.3, 291.1 | 291.1 | 437.28 | yes |
+| Switch to Home | 103.0 | 56.2, 133.2, 86.3 | 86.3 | 123.60 | yes |
+| Switch to Notifications | 77.9 | 44.8, 132.1, 80.3 | 80.3 | 93.48 | yes |
+| Switch to Messages | 45.8 | 28.7, 60.7, 32.3 | 32.3 | 54.96 | yes |
+| Switch to Files | 65.6 | 27.5, 43.3, 30.3 | 30.3 | 78.72 | yes |
+| Switch to Clipboard | 81.1 | 44.3, 60.7, 47.5 | 47.5 | 97.32 | yes |
+| Switch to Shared Folder | 62.3 | 25.5, 57.8, 31.1 | 31.1 | 74.76 | yes |
+| Switch to Mirror | 84.4 | 37.8, 99.2, 42.1 | 42.1 | 101.28 | yes |
+| Switch to Webcam | 60.9 | 28.8, 63.8, 32.7 | 32.7 | 73.08 | yes |
+| Switch to Photos | 40.6 | 25.1, 86.3, 28.5 | 28.5 | 48.72 | yes |
+| Switch to Devices | 208.1 | 80.0, 227.2, 93.4 | 93.4 | 249.72 | yes |
+| Switch to Settings | 160.2 | 79.9, 226.5, 99.4 | 99.4 | 192.24 | yes |
+| Add 1,000 messages | 20.1 | 13.3, 24.2, 14.8 | 14.8 | 24.12 | yes |
+| Load 200 photo thumbnails | 16.1 | 9.5, 22.1, 10.7 | 10.7 | 19.32 | yes |
+| Sidebar alone | not measured | 9.8, 23.1, 11.4 | 11.4 | n/a, limit 8000 | yes |
+| Home page without the split | not measured | 32.9, 46.1, 35.1 | 35.1 | n/a, limit 8000 | yes |
+| Colour tokens, 10,000 reads | not measured | 1.9, 2.0, 2.6 | 2.0 | n/a, limit 8000 | yes |
+
+Not tested on a real device.
+
 ## 1.2.1
 
 Commit `8e5bfbde3c40f3bc5bd60a6d14113373c0c62a55`. The 20 percent check uses the median of three `9760007` samples (1.1.9), not the single 1.1.7 sample further down. Heartbeat tick's 9760007 median is under 5 ms, so its limit is 2 ms, not 1.2 times that median. A median is the middle of the three printed numbers after sorting. Nothing here is guessed.
