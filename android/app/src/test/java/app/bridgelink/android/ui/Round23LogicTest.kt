@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -70,15 +71,19 @@ class Round23LogicTest {
         assertEquals("No texts yet.", PageStateCopy.empty("messages"))
         val model = PhoneModel()
         compose.setContent { MessagesPage(model, QuietActions) }
-        compose.onNodeWithText(PageStateCopy.empty("messages")).assertIsDisplayed()
+        compose.onNodeWithText(PageStateCopy.empty("messages")).performScrollTo().assertIsDisplayed()
     }
 
     @Test
-    fun historyLoadingAndErrorUseTheRealPage() {
+    fun historyLoadingUsesTheRealPage() {
         val loading = PhoneModel()
         loading.loading = "history"
         compose.setContent { HistoryPage(loading, QuietActions) }
         compose.onNodeWithText(PageStateCopy.sentence(true, false)).assertIsDisplayed()
+    }
+
+    @Test
+    fun historyErrorUsesTheRealPage() {
         val failed = PhoneModel()
         failed.failed = "history"
         compose.setContent { HistoryPage(failed, QuietActions) }

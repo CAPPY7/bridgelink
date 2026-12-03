@@ -115,14 +115,21 @@ fun MessagesPage(model: PhoneModel, actions: PhoneActions) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(BridgeTokens.s12)) {
                 Text("Messages", style = MaterialTheme.typography.headlineMedium)
+                if (model.messages.isEmpty() && model.loading != "messages" && model.failed != "messages") {
+                    EmptyState(
+                        Icons.Filled.Email,
+                        PageStateCopy.empty("messages"),
+                        "Turn texts on, allow SMS, then tap Refresh. New texts also show on the Mac.",
+                    )
+                }
                 Text(
                     "Read and reply from the Mac, or from this phone. Android may ask you to allow restricted settings before SMS works on a sideloaded app.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                LoadLine(model, "messages") { actions.refreshSms() }
                 BigButton(if (model.smsOn) "Texts are on" else "Turn texts on", "sms-on", actions::enableSms)
                 BigButton("Refresh texts", "sms-refresh", actions::refreshSms, tonal = true)
                 BigButton("Show SMS steps", "sms-steps", actions::smsSteps, tonal = true)
-                LoadLine(model, "messages") { actions.refreshSms() }
                 if (model.simCount > 1) {
                     OutlinedTextField(
                         value = model.sim,
@@ -147,13 +154,6 @@ fun MessagesPage(model: PhoneModel, actions: PhoneActions) {
                     minLines = 2,
                 )
                 BigButton("Send text", "sms-send", actions::sendSms)
-                if (model.messages.isEmpty() && model.loading != "messages" && model.failed != "messages") {
-                    EmptyState(
-                        Icons.Filled.Email,
-                        PageStateCopy.empty("messages"),
-                        "Turn texts on, allow SMS, then tap Refresh. New texts also show on the Mac.",
-                    )
-                }
             }
         }
         items(model.messages.take(30), key = { it.id }) { sms ->
