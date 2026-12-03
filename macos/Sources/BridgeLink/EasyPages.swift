@@ -28,7 +28,7 @@ struct MediaButtons: View {
                 ThemeButton("Next", height: 32) { model.sendMedia("next") }
                 ThemeButton("Previous", height: 32) { model.sendMedia("previous") }
             }
-            PhoneVolume(media: model.media) { model.sendMedia("volume:\($0)") }
+            PhoneVolume(model: model)
             Text("If the media keys do nothing, allow BridgeLink in Accessibility.")
                 .font(Theme.caption).foregroundStyle(Theme.secondary)
         }

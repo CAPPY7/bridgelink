@@ -120,8 +120,7 @@ class MainActivity : AppCompatActivity(), PhoneActions {
                 // The Mac battery belongs on its card. It must not replace the connection line.
                 refreshMacBattery()
             } else if (next != null) {
-                model.status = next
-                app.bridgelink.android.protocol.ToastWords.fromStatus(next)?.let { model.showToast(it) }
+                model.onStatus(next)
                 six.onAsk(next)
                 if (next.startsWith("Playing ") || next.startsWith("Paused ") || next == "Nothing is playing") {
                     model.nowPlaying = next

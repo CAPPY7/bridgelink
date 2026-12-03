@@ -49,7 +49,7 @@ public final class PhotoShelf {
 
     private static void listNow(LinkCore core, String offsetText) {
         if (!allowed(core)) {
-            sendPage(core, 0, List.of(), false);
+            sendPage(core, 0, listed(false, List.of(), 0), false);
             core.publish("Turn on phone photos, then try again.", null);
             return;
         }
@@ -90,12 +90,18 @@ public final class PhotoShelf {
             return;
         }
         List<PhotoRules.Shot> ordered = PhotoRules.newestFirst(shots);
-        List<PhotoRules.Shot> page = PhotoRules.page(ordered, offset, PhotoRules.PAGE);
+        List<PhotoRules.Shot> page = listed(true, shots, offset);
         boolean more = ordered.size() > offset + page.size();
         sendPage(core, offset, page, more);
         for (PhotoRules.Shot shot : page) {
             sendThumb(core, resolver, shot.id, nameFor(shots, names, shot.id));
         }
+    }
+
+    /** Newest first, at most PhotoRules.PAGE (30). Off returns nothing. listNow uses this. */
+    public static List<PhotoRules.Shot> listed(boolean on, List<PhotoRules.Shot> shots, int offset) {
+        if (!on) return List.of();
+        return PhotoRules.page(PhotoRules.newestFirst(shots), offset, PhotoRules.PAGE);
     }
 
     private static String nameFor(List<PhotoRules.Shot> shots, List<String> names, String id) {

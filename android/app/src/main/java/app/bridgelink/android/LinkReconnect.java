@@ -97,9 +97,12 @@ final class LinkReconnect {
             @Override
             public void onAvailable(Network network) {
                 SharedPreferences prefs = Prefs.open(core);
-                String host = prefs.getString("host", "");
+                String saved = prefs.getString("host", "");
                 String token = prefs.getString("token", "");
-                if (host == null || host.isEmpty() || token == null || token.length() < 16) return;
+                if (token == null || token.length() < 16) return;
+                java.util.List<String> targets = dialAfterWifiLoss(saved, "");
+                if (targets.isEmpty()) return;
+                String host = targets.get(0);
                 int port = portOf(prefs);
                 core.main.post(() -> {
                     if (!LinkState.networkShouldConnect(core.linkState.phase, core.paired)) return;
@@ -107,8 +110,37 @@ final class LinkReconnect {
                     core.connect(host, port, "");
                 });
             }
+
+            @Override
+            public void onLost(Network network) {
+                core.main.post(() -> onWifiLost());
+            }
         };
         manager.registerDefaultNetworkCallback(networkCallback);
+    }
+
+    /** Wi-Fi gone. Drop the link. Dial only the saved Mac host and a Bonjour result, never another server. */
+    void onWifiLost() {
+        core.paired = false;
+        core.publish(statusAfterWifiLoss(), null);
+    }
+
+    static String statusAfterWifiLoss() {
+        return "Not connected. The Mac's Wi-Fi is off.";
+    }
+
+    static java.util.List<String> dialAfterWifiLoss(String savedHost, String bonjourHost) {
+        java.util.ArrayList<String> targets = new java.util.ArrayList<>();
+        addDial(targets, savedHost);
+        addDial(targets, bonjourHost);
+        return targets;
+    }
+
+    private static void addDial(java.util.List<String> targets, String host) {
+        if (host == null) return;
+        String trimmed = host.trim();
+        if (trimmed.isEmpty() || targets.contains(trimmed)) return;
+        targets.add(trimmed);
     }
 
     void unregister() {

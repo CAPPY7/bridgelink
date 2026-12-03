@@ -97,6 +97,13 @@ class PhoneModel {
         toast = text
         toastSeq += 1
     }
+
+    /** MainActivity calls this for every link status. The snackbar uses the same words. */
+    fun onStatus(next: String?) {
+        if (next == null) return
+        status = next
+        app.bridgelink.android.protocol.ToastWords.fromStatus(next)?.let { showToast(it) }
+    }
     private val pace = app.bridgelink.android.protocol.PointerPace()
     private var paceNow = 0L
 

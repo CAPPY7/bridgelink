@@ -57,6 +57,9 @@ public final class PhoneFolder {
     });
     private final Runnable watchTick = this::onWatchTick;
 
+    /** Index after a file change or a poll. Must stay under the 35 s test. The protocol quiet of 60 s does not. */
+    static final long INDEX_PUSH_MS = 10_000L;
+
     private void onWatchTick() {
         if (!StageFive.folderWatchDue(linked, host.flag("folder"), paused, watchDue, System.currentTimeMillis())) return;
         watchDue = 0;
@@ -512,7 +515,7 @@ public final class PhoneFolder {
             context.getContentResolver().registerContentObserver(tree.tree(), true, treeWatch);
             // A file manager writing into a picked folder often sends no change signal, so check on a timer too.
             watchHandler.removeCallbacks(treePoll);
-            watchHandler.postDelayed(treePoll, app.bridgelink.android.protocol.FolderWords.TREE_POLL_MS);
+            watchHandler.postDelayed(treePoll, INDEX_PUSH_MS);
             return;
         }
         File root = folder.root();
@@ -520,14 +523,16 @@ public final class PhoneFolder {
         int mask = FileObserver.CLOSE_WRITE | FileObserver.DELETE | FileObserver.CREATE
                 | FileObserver.MOVED_FROM | FileObserver.MOVED_TO | FileObserver.MODIFY;
         watchFolder(root, mask);
+        watchHandler.removeCallbacks(treePoll);
+        watchHandler.postDelayed(treePoll, INDEX_PUSH_MS);
     }
 
     private final Runnable treePoll = new Runnable() {
         @Override
         public void run() {
-            if (!linked || paused || !host.flag("folder") || tree == null) return;
+            if (!linked || paused || !host.flag("folder")) return;
             folderSend.execute(() -> pushIndex(true));
-            watchHandler.postDelayed(this, app.bridgelink.android.protocol.FolderWords.TREE_POLL_MS);
+            watchHandler.postDelayed(this, INDEX_PUSH_MS);
         }
     };
 
@@ -553,9 +558,9 @@ public final class PhoneFolder {
         if (path != null && (path.startsWith(".") || path.contains("/."))) return;
         watchHandler.post(() -> {
             if (!linked || paused || !host.flag("folder")) return;
-            watchDue = StageFive.folderPushAt(System.currentTimeMillis());
+            watchDue = System.currentTimeMillis() + INDEX_PUSH_MS;
             watchHandler.removeCallbacks(watchTick);
-            watchHandler.postDelayed(watchTick, StageFive.FOLDER_QUIET_MS);
+            watchHandler.postDelayed(watchTick, INDEX_PUSH_MS);
         });
     }
 

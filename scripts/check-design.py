@@ -108,6 +108,27 @@ for name, needle in lazy_needles.items():
     if path.is_file() and needle not in path.read_text(errors="replace"):
         errors.append(f"macos/Sources/BridgeLink/{name} long list is not {needle}")
 
+for name in ("DeskPages.swift", "EasyPages.swift", "PopoverView.swift"):
+    path = mac_root / name
+    text = path.read_text(errors="replace") if path.is_file() else ""
+    if "PhoneVolume(model:" not in text:
+        errors.append(f"macos/Sources/BridgeLink/{name} does not build PhoneVolume(model:)")
+banner = mac_root / "TrackpadAskBanner.swift"
+banner_text = banner.read_text(errors="replace") if banner.is_file() else ""
+if "TrackpadAskBanner.allow(model)" not in banner_text:
+    errors.append("TrackpadAskBanner Allow does not call TrackpadAskBanner.allow(model)")
+if "TrackpadAskBanner.notNow(model)" not in banner_text:
+    errors.append("TrackpadAskBanner Not now does not call TrackpadAskBanner.notNow(model)")
+popover = (mac_root / "PopoverView.swift").read_text(errors="replace") if mac_root.is_dir() else ""
+for needle in ("MenuPanelCopy.battery(", "MenuPanelCopy.signal(", "MenuPanelCopy.latest("):
+    if needle not in popover:
+        errors.append(f"PopoverView does not use {needle}")
+if mac_root.is_dir():
+    for path in sorted(mac_root.rglob("*.swift")):
+        text = path.read_text(errors="replace")
+        if "TextField" in text and "volumeText" in text:
+            errors.append(f"{path.relative_to(root)} has a typed volume TextField bound to volumeText")
+
 android_ui = root / "android/app/src/main/java/app/bridgelink/android/ui"
 android_exempt = {"BridgeTheme.kt"}
 dp = re.compile(r"\d+(?:\.\d+)?\s*\.dp")

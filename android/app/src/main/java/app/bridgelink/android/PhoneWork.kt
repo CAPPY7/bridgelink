@@ -674,21 +674,21 @@ class PhoneWork(private val activity: MainActivity) {
                 intent.action = LinkService.ACTION_SEND
                 when (row.kind) {
                     "file" -> {
-                        val body = row.body ?: ""
+                        val body = HistoryResend.body(row.kind, row.body, row.title)
                         if (!usable) {
                             model.status = app.bridgelink.android.protocol.HistoryReplay.GONE
                             return@run
                         }
-                        intent.putExtra(LinkService.EXTRA_KIND, "file")
+                        intent.putExtra(LinkService.EXTRA_KIND, HistoryResend.kind(row.kind))
                         intent.putExtra(LinkService.EXTRA_BODY, body)
                     }
                     "link" -> {
-                        intent.putExtra(LinkService.EXTRA_KIND, "link")
-                        intent.putExtra(LinkService.EXTRA_BODY, row.body)
+                        intent.putExtra(LinkService.EXTRA_KIND, HistoryResend.kind(row.kind))
+                        intent.putExtra(LinkService.EXTRA_BODY, HistoryResend.body(row.kind, row.body, row.title))
                     }
                     else -> {
-                        intent.putExtra(LinkService.EXTRA_KIND, "text")
-                        intent.putExtra(LinkService.EXTRA_BODY, row.body.ifEmpty { row.title })
+                        intent.putExtra(LinkService.EXTRA_KIND, HistoryResend.kind(row.kind))
+                        intent.putExtra(LinkService.EXTRA_BODY, HistoryResend.body(row.kind, row.body, row.title))
                     }
                 }
                 ContextCompat.startForegroundService(activity, intent)

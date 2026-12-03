@@ -98,6 +98,26 @@ class Round18UiTest {
         compose.onNodeWithTag("toast").assertIsDisplayed()
     }
 
+    @Test
+    fun dismissStatusGoesThroughOnStatus() {
+        val model = PhoneModel()
+        compose.setContent { BridgeApp(model, QuietActions) }
+        model.onStatus("Dismissed a notification")
+        compose.waitForIdle()
+        compose.onNodeWithTag("toast").assertIsDisplayed()
+        compose.onNodeWithText("Notification dismissed").assertIsDisplayed()
+    }
+
+    @Test
+    fun sharedFolderPermissionGoesThroughOnStatus() {
+        val model = PhoneModel()
+        compose.setContent { BridgeApp(model, QuietActions) }
+        model.onStatus("Turn on Shared folder on the phone, then try again.")
+        compose.waitForIdle()
+        compose.onNodeWithTag("toast").assertIsDisplayed()
+        compose.onNodeWithText("Turn on Shared folder on the phone, then try again.").assertIsDisplayed()
+    }
+
     private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTextCount(text: String): Int =
         onAllNodes(androidx.compose.ui.test.hasText(text, substring = false)).fetchSemanticsNodes().size
 }

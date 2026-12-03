@@ -424,5 +424,46 @@ The web demo is gone. There is nothing to open in a browser.
 7. Mac Home Recent activity and the menu-bar recent list: a received file shows its name, that it came from the phone, a size when we know it, and a time. No "in" or "out" code.
 8. Leave-lock stays off until you turn it on. After it locks, coming back does not unlock the Mac. Quick Settings tile or a drop on the Mac icon sends the file. History search, resend, open, delete, and clear still do what they say.
 
+## 18. Version 1.2.2 device checks
+
+Not tested on a real device. Notes:
+
+After each step write Pass or Fail. The bot did not run these on a phone or a Mac.
+
+1. Mac Home, Now playing: press − and +. The phone volume changes. Do the same on Mac Settings and in the menu-bar panel. There is no box to type a volume.
+2. Phone asks for the trackpad. Press Allow. A pop-up says the trackpad is on. Ask again and press Not now. A pop-up says it stays off.
+3. Dismiss a mirrored notification on the phone. A snackbar says "Notification dismissed". A shared-folder permission line also shows as a snackbar.
+4. Turn the shared folder on. Put a small file in the phone's default BridgeLink folder (no system picker). It shows up on the Mac within 35 seconds. Then pick a folder with the system picker and repeat. That picker step has no CI test.
+5. Mac Photos: newest photos first, about 30. Select two and save. Both files are in Downloads/BridgeLink. Turn photos off. The list clears.
+6. Pair on Wi-Fi. Turn the Mac's Wi-Fi off. The link drops. The status is not only an IP address. It does not switch to a remote server.
+7. Leave-lock: leave it off after install. Turn it on, walk away, the Mac locks. Coming back does not unlock it. No CI test for the walk; the decision functions are tested.
+8. Quick Settings tile opens the app. It does not send a file by itself. Drop a file on the Mac window or menu-bar icon. It is sent. No CI test for a real drag or a tile click.
+9. History: search, resend, open, delete one row, clear the list. Rows read as a name, direction in words, size, and time.
+10. Menu-bar panel while paired: battery, signal, and the latest notification title. Phone Home shows the Mac battery and does not say connected and not connected together.
+11. Swipe the phone app away and open it. It connects again with no tap.
+12. History older than 24 hours is gone on both apps.
+
+Owner re-test list from 1.1.7 (none of these is marked passed):
+
+- 3.4 volume. Mac `PhoneVolume` in `macos/Sources/BridgeLink/PhoneVolume.swift`. Tests `testHomeVolumeControlSendsVolume`, `testSettingsVolumeControlSendsVolume`, `testMenuVolumeControlSendsVolume`. Owner re-test needed.
+- 3.15 shared folder. Phone `PhoneFolder` index at 10 seconds (`INDEX_PUSH_MS` in `PhoneFolder.java`). Emulator test `folderIndexWithTheNewFileLeavesWithin35Seconds`. Owner re-test needed. System folder picker is not in CI.
+- 3.24 Wi-Fi off. Mac `LinkListen.networkPath` and phone `LinkReconnect.onWifiLost`. Tests `testWifiOffDropsTheLiveLink` and `wifiLossDialsOnlyTheSavedMacAndBonjour`. Owner re-test needed.
+- 4.2 history wording, resend, open, delete, clear. Mac `HistoryFile.delete` / `clear`. Phone `HistoryDatabase.delete` / `clear` and `HistoryResend`. Tests `testActivityDeleteAndClearRemoveTheRow`, `historyDeleteAndClearRemoveTheRowAndResendKeepsTheItem`, `testActivityRowTheUserSeesHasATimeAndNoDirectionCode`. Owner re-test needed.
+- 4.3 photos. Phone `PhotoShelf.listed` (page size 30 in `PhotoRules.java`). Mac save is `photo_get` then a file write in `MacFiles.finish`. Tests `listedIsNewestFirstAtMostThirtyAndOffIsEmpty` and `testTwoPhotosLandInTheBridgeLinkFolder`. Owner re-test needed.
+- 4.5 battery on Android, and the Mac menu-bar panel. Mac sends battery from `LinkExtras` (the `battery` message). Menu panel text is `MenuPanelCopy`. Test `testMenuPanelShowsBatterySignalAndNotification`. The phone showing the Mac battery still needs an owner re-test.
+- Home said connected and not connected together. Phone Home uses `StatusText` and `HomePage`. Test `homeNeverSaysConnectedAndNotConnectedTogether`. Owner re-test needed.
+- Auto-connect after reopening the phone app. `PhoneWork` calls `AutoConnect.should` before it starts the link. Existing reconnect tests cover the decision. Owner re-test needed.
+- History 24 h auto-delete. Mac `HistoryFile` keeps 24 hours. Phone `HistoryDatabase.prune`. Existing tests `testHistoryOlderThanADayDeletesItself`. Owner re-test needed.
+
+What 3.16, 3.22, 4.2, and 4.5 mean in this build:
+
+- 3.16 Leave-lock means the Mac locks after the phone has been gone, and coming back does not unlock it. Decision: `MacLeave.shouldLock` in `macos/Sources/BridgeLinkCore/MacLeave.swift` (it never unlocks) and `StageFour.shouldLock` / `StageFour.lockRequest("unlock")` which is false. Tests: `testMacLocksAfterTheLinkIsGone` and `CoreTests` stage-four lock. The walk itself is owner device step 7. Not described as fixed.
+- 3.22 Quick drop means the phone tile or a Mac drop sends a file. `QuickTile.onClick` only opens the app (`QuickTile.java`). Mac drop is `Chrome.bridgeDrop`, which calls `model.sendFile`. No CI test for a real drag or a tile click. Owner device step 8. Not described as fixed.
+- 4.2 Transfer history means search, resend, open, delete, clear, and a readable row. Production: `HistoryFile.delete` / `clear`, `LinkModel.deleteActivity` / `clearActivity`, `HistoryDatabase.delete` / `clear`, `PhoneWork.resendHistory` via `HistoryResend`. Tests named above. Owner device step 9. Not described as fixed.
+- 4.5 Menu-bar status means battery, signal bars, and the latest notification title. Production: `MenuPanelCopy` used by `PopoverView`. Test `testMenuPanelShowsBatterySignalAndNotification`. The Android home-screen battery is the Mac `battery` message, not this panel. Owner device step 10. Not described as fixed.
+
+Pass / Fail / Notes:
+
+
 
 

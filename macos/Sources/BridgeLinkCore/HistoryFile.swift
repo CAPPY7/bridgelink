@@ -56,6 +56,22 @@ public enum HistoryFile {
         return kept.map(\.line)
     }
 
+    /// Drops one line and saves the rest. Newest-first order stays.
+    @discardableResult
+    public static func delete(line: String, url: URL, now: Date = Date()) -> [String] {
+        var next = entries(from: url, now: now)
+        next.removeAll { $0.line == line }
+        write(next, to: url)
+        return next.map(\.line)
+    }
+
+    /// Removes every activity line.
+    @discardableResult
+    public static func clear(url: URL) -> [String] {
+        write([], to: url)
+        return []
+    }
+
     private static func write(_ entries: [Entry], to url: URL) {
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         if let data = try? JSONEncoder().encode(entries) {

@@ -32,6 +32,16 @@ extension LinkModel {
         publishHistory()
     }
 
+    func deleteActivity(_ line: String) {
+        lines = HistoryFile.delete(line: line, url: historyURL())
+        publishHistory()
+    }
+
+    func clearActivity() {
+        lines = HistoryFile.clear(url: historyURL())
+        publishHistory()
+    }
+
     /// History older than 24 hours deletes itself, also while the app just sits in the menu bar.
     func startHistoryPrune() {
         Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { [weak self] _ in

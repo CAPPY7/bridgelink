@@ -235,7 +235,7 @@ struct DeskDetail: View {
             // One of each control. ViewThatFits built both arrangements, so the slider existed twice.
             BesideOrBelow(spacing: Theme.s8) {
                 HStack(spacing: Theme.s8) { mediaButtons(playing) }
-                PhoneVolume(media: model.media) { model.sendMedia("volume:\($0)") }
+                PhoneVolume(model: model)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

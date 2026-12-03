@@ -260,8 +260,20 @@ final class MacFiles {
         }
     }
 
+    /// Tests point this at a temp folder. Production leaves it nil and uses Downloads.
+    var saveRoot: URL?
+
+    /// Photo bytes and finished file transfers both land in this BridgeLink folder.
+    func placeInDownloads(name: String, bytes: Data) throws -> URL {
+        let folder = try downloadsFolder()
+        let dest = folder.appendingPathComponent(name)
+        try bytes.write(to: dest)
+        return dest
+    }
+
     private func downloadsFolder() throws -> URL {
-        let base = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+        let base = saveRoot
+            ?? FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
         let folder = base.appendingPathComponent("BridgeLink", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

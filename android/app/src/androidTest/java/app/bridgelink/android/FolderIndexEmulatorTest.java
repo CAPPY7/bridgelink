@@ -30,7 +30,7 @@ public class FolderIndexEmulatorTest {
         Prefs.open(context).edit().clear().commit();
         File dir = FolderPlace.defaultDir(context);
         File note = new File(dir, "round20-sync.txt");
-        Files.write(note.toPath(), "hello from the phone".getBytes(StandardCharsets.UTF_8));
+        if (note.exists()) note.delete();
         List<String> bodies = Collections.synchronizedList(new ArrayList<>());
         Out out = new Out() {
             @Override
@@ -55,9 +55,20 @@ public class FolderIndexEmulatorTest {
             }
         });
         folder.onLinked();
-        folder.pushIndex();
-        Assert.assertFalse(bodies.isEmpty());
-        Assert.assertTrue(bodies.get(0).contains("round20-sync.txt"));
+        Files.write(note.toPath(), "hello from the phone".getBytes(StandardCharsets.UTF_8));
+        boolean found = false;
+        while (System.currentTimeMillis() - start < 35_000) {
+            synchronized (bodies) {
+                for (String body : bodies) {
+                    if (body.contains("round20-sync.txt")) found = true;
+                }
+            }
+            if (found) break;
+            Thread.sleep(200);
+        }
+        double seconds = (System.currentTimeMillis() - start) / 1000.0;
+        System.out.println("FOLDER_INDEX_SECONDS " + seconds);
+        Assert.assertTrue("folder_index did not name the new file", found);
         Assert.assertTrue(System.currentTimeMillis() - start < 35_000);
         note.delete();
     }

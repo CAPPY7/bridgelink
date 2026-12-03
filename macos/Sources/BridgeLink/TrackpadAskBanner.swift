@@ -14,9 +14,9 @@ struct TrackpadAskBanner: View {
                     .font(Theme.body)
                     .foregroundStyle(Theme.text)
                 HStack(spacing: Theme.s12) {
-                    ThemeButton(TrackpadAsk.allow, kind: .accent, expands: false) { MacTrackpad.allow(model) }
+                    ThemeButton(TrackpadAsk.allow, kind: .accent, expands: false) { TrackpadAskBanner.allow(model) }
                         .help("Allow the phone to move the pointer")
-                    ThemeButton(TrackpadAsk.notNow, expands: false) { MacTrackpad.notNow(model) }
+                    ThemeButton(TrackpadAsk.notNow, expands: false) { TrackpadAskBanner.notNow(model) }
                         .help("Leave the trackpad off")
                     if !model.accessTrusted {
                         ThemeButton(TrackpadAsk.accessibility, expands: false) { model.explainPointer() }
@@ -29,5 +29,15 @@ struct TrackpadAskBanner: View {
                 model.accessTrusted = MacInput.trusted()
             }
         }
+    }
+
+    /// Allow on the banner. The button calls this. It only turns the trackpad on.
+    static func allow(_ model: LinkModel) {
+        MacTrackpad.allow(model)
+    }
+
+    /// Not now on the banner. The button calls this.
+    static func notNow(_ model: LinkModel) {
+        MacTrackpad.notNow(model)
     }
 }

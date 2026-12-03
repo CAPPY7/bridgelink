@@ -54,13 +54,19 @@ final class Round20Tests: XCTestCase {
         let model = quietModel()
         model.phase = .paired("Pixel")
         model.volumeText = "40"
-        let control = PhoneVolume(media: model.media) { model.sendMedia("volume:\($0)") }
-        let host = NSHostingView(rootView: control.frame(width: 420, height: 44))
-        host.frame = NSRect(x: 0, y: 0, width: 420, height: 44)
+        let before = PhoneVolume.built
+        var tab = DeskTab.home
+        let host = NSHostingView(rootView: DeskDetail(model: model, tab: Binding(get: { tab }, set: { tab = $0 })).frame(width: 980, height: 640))
+        host.frame = NSRect(x: 0, y: 0, width: 980, height: 640)
         host.layoutSubtreeIfNeeded()
-        control.louder()
+        XCTAssertGreaterThan(PhoneVolume.built, before, "Home does not build PhoneVolume(model:)")
+        let actions = PhoneVolumeActions.make(model)
+        actions.louder()
         XCTAssertEqual(model.lastMedia, "volume:50")
         XCTAssertTrue(model.sent.contains("media"))
+        model.volumeText = "40"
+        actions.quieter()
+        XCTAssertEqual(model.lastMedia, "volume:30")
         withExtendedLifetime(host) {}
     }
 
@@ -68,10 +74,32 @@ final class Round20Tests: XCTestCase {
         let model = quietModel()
         model.phase = .paired("Pixel")
         model.volumeText = "40"
-        // Same PhoneVolume the Settings page shows. An offscreen button press crashed the mac job.
-        PhoneVolume(media: model.media) { model.sendMedia("volume:\($0)") }.louder()
+        let before = PhoneVolume.built
+        var tab = DeskTab.settings
+        let host = NSHostingView(rootView: DeskDetail(model: model, tab: Binding(get: { tab }, set: { tab = $0 })).frame(width: 980, height: 640))
+        host.frame = NSRect(x: 0, y: 0, width: 980, height: 640)
+        host.layoutSubtreeIfNeeded()
+        XCTAssertGreaterThan(PhoneVolume.built, before, "Settings does not build PhoneVolume(model:)")
+        let actions = PhoneVolumeActions.make(model)
+        actions.louder()
         XCTAssertEqual(model.lastMedia, "volume:50")
-        XCTAssertFalse(model.lastMedia.contains("Volume 0"))
+        XCTAssertTrue(model.sent.contains("media"))
+        withExtendedLifetime(host) {}
+    }
+
+    func testMenuVolumeControlSendsVolume() {
+        let model = quietModel()
+        model.phase = .paired("Pixel")
+        model.volumeText = "40"
+        let before = PhoneVolume.built
+        let host = NSHostingView(rootView: PopoverView(model: model).frame(width: 360, height: 640))
+        host.frame = NSRect(x: 0, y: 0, width: 360, height: 640)
+        host.layoutSubtreeIfNeeded()
+        XCTAssertGreaterThan(PhoneVolume.built, before, "menu panel does not build PhoneVolume(model:)")
+        PhoneVolumeActions.make(model).louder()
+        XCTAssertEqual(model.lastMedia, "volume:50")
+        XCTAssertTrue(model.sent.contains("media"))
+        withExtendedLifetime(host) {}
     }
 
     func testTrackpadAllowToastsThroughTheBanner() {
@@ -82,6 +110,25 @@ final class Round20Tests: XCTestCase {
         XCTAssertFalse(model.trackpadAsk)
         XCTAssertTrue(model.trackpadOn)
         XCTAssertEqual(model.toast.text, "Phone trackpad is on")
+    }
+
+    func testTrackpadBannerAllowCallsTheBannerFunction() {
+        let model = quietModel()
+        model.trackpadAsk = true
+        TrackpadAskBanner.allow(model)
+        XCTAssertFalse(model.trackpadAsk)
+        XCTAssertTrue(model.trackpadOn)
+        XCTAssertEqual(model.toast.text, "Phone trackpad is on")
+    }
+
+    func testTrackpadBannerNotNowCallsTheBannerFunction() {
+        let model = quietModel()
+        model.trackpadAsk = true
+        model.trackpadOn = false
+        TrackpadAskBanner.notNow(model)
+        XCTAssertFalse(model.trackpadAsk)
+        XCTAssertFalse(model.trackpadOn)
+        XCTAssertEqual(model.toast.text, "Phone trackpad stays off")
     }
 
     func testActivityRowTheUserSeesHasATimeAndNoDirectionCode() {
@@ -198,6 +245,74 @@ final class Round20Tests: XCTestCase {
     func testBadEnvelopeIsRefused() {
         XCTAssertThrowsError(try EnvelopeCodec.parse(Data("{".utf8)))
         XCTAssertThrowsError(try EnvelopeCodec.parse(Data(#"{"v":2}"#.utf8)))
+    }
+
+    func testWifiOffDropsTheLiveLink() {
+        let model = quietModel()
+        model.phase = .paired("Pixel")
+        model.networkPath(false)
+        if case .paired = model.phase {
+            XCTFail("the link stayed up after the path was lost")
+        }
+        XCTAssertNil(model.live)
+        let line = model.lines.first ?? ""
+        XCTAssertTrue(line.contains("Wi-Fi"))
+        XCTAssertFalse(line == "192.168.1.20")
+        XCTAssertFalse(line.contains("relay"))
+    }
+
+    func testTwoPhotosLandInTheBridgeLinkFolder() throws {
+        let model = quietModel()
+        model.phase = .paired("Pixel")
+        model.photosOn = true
+        model.phonePhotos = [PhonePhoto(id: "8", name: "A.jpg", thumb: nil), PhonePhoto(id: "9", name: "B.jpg", thumb: nil)]
+        model.togglePhoto("8")
+        model.togglePhoto("9")
+        model.saveSelectedPhotos()
+        XCTAssertEqual(model.sent.filter { $0 == "photo_get" }.count, 2)
+        let root = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("bl-photos-\(UUID().uuidString)")
+        model.files.saveRoot = root
+        try landPhoto(model.files, id: "a1", name: "A.jpg", bytes: Data("one".utf8))
+        try landPhoto(model.files, id: "b2", name: "B.jpg", bytes: Data("two".utf8))
+        let folder = root.appendingPathComponent("BridgeLink")
+        XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent("A.jpg")), Data("one".utf8))
+        XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent("B.jpg")), Data("two".utf8))
+        try? FileManager.default.removeItem(at: root)
+    }
+
+    private func landPhoto(_ files: MacFiles, id: String, name: String, bytes: Data) throws {
+        let sha = Transfers.sha256Hex(bytes)
+        let done = expectation(description: name)
+        files.begin(id: id, name: name, size: bytes.count, from: 0) { _, _ in
+            files.chunk(id: id, offset: 0, base64: bytes.base64EncodedString()) { error in
+                XCTAssertNil(error)
+                files.finish(id: id, sha256: sha) { line, url, _ in
+                    XCTAssertTrue(line.contains("BridgeLink"), line)
+                    XCTAssertEqual(url?.lastPathComponent, name)
+                    done.fulfill()
+                }
+            }
+        }
+        wait(for: [done], timeout: 5)
+    }
+
+    func testMenuPanelShowsBatterySignalAndNotification() {
+        XCTAssertEqual(MenuPanelCopy.battery("80%"), "80%")
+        XCTAssertEqual(MenuPanelCopy.signal("Full bars"), "Full bars")
+        XCTAssertEqual(MenuPanelCopy.latest("Maps"), "Maps")
+        XCTAssertEqual(MenuPanelCopy.battery(""), "Phone —")
+        XCTAssertEqual(MenuPanelCopy.latest(""), "No notification yet")
+    }
+
+    func testActivityDeleteAndClearRemoveTheRow() {
+        let url = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("bl-hist-\(UUID().uuidString).json")
+        _ = HistoryFile.append(line: "Saved report.pdf in Downloads/BridgeLink · 12 KB", url: url)
+        _ = HistoryFile.append(line: "Sent a link", url: url)
+        let left = HistoryFile.delete(line: "Sent a link", url: url)
+        XCTAssertFalse(left.contains("Sent a link"))
+        XCTAssertTrue(left.contains("Saved report.pdf in Downloads/BridgeLink · 12 KB"))
+        XCTAssertEqual(HistoryFile.clear(url: url), [])
+        try? FileManager.default.removeItem(at: url)
     }
 
     private func waitUntil(_ seconds: TimeInterval, _ check: () -> Bool) -> Bool {

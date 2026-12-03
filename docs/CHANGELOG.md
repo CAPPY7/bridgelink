@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.2
+
+- Mac Home, Mac Settings, and the menu-bar panel build one phone volume control, `PhoneVolume(model:)`. The − and + buttons call `PhoneVolumeActions.quieter` and `louder`, the same functions the tests call. There is no typed volume field.
+- The trackpad banner's Allow and Not now buttons call `TrackpadAskBanner.allow` and `TrackpadAskBanner.notNow`.
+- A phone link status goes through `PhoneModel.onStatus`. "Dismissed a notification" shows the snackbar "Notification dismissed". A "Turn on Shared folder…" status shows that same line.
+- The shared-folder index is sent from the file watcher and from a poll, both at 10 seconds, including the app-private default folder. The protocol quiet time stays 60 seconds. Picking a folder with the system picker is an owner device step.
+- Phone photo listing is newest first and at most 30 (`PhotoRules.PAGE`). Off returns an empty list. Saving selected photos on the Mac sends `photo_get` for each one. The photo bytes arrive as a normal file and are written under Downloads/BridgeLink. There is no `photo_data` message.
+- When the Mac network path is unsatisfied, the live link is dropped and the status says the Wi-Fi link dropped. When the phone loses the network, it is not connected and the dial list is only the saved Mac host and a Bonjour host.
+- Mac activity delete and clear remove that row from the history file. Phone history delete and clear remove the database row. Resend queues the same kind and body.
+- The menu-bar panel takes battery, signal, and the latest notification title from `MenuPanelCopy`.
+- Build 27.
+- Not tested on a real device.
+
 ## 1.2.1
 
 - Every Mac PERF row is within 20 percent of the 1.1.9 median of three samples, or under the 2 ms heartbeat limit. The numbers and job links are in docs/PERF.md.

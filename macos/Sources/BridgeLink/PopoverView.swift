@@ -24,13 +24,13 @@ struct PopoverView: View {
                 Spacer()
             }
             HStack {
-                Label(model.phoneBattery.isEmpty ? "Phone —" : model.phoneBattery, systemImage: "iphone")
+                Label(MenuPanelCopy.battery(model.phoneBattery), systemImage: "iphone")
                 Spacer()
-                Text(model.phoneSignal).font(Theme.caption)
+                Text(MenuPanelCopy.signal(model.phoneSignal)).font(Theme.caption)
             }
             .font(Theme.caption)
             .foregroundStyle(Theme.text)
-            Text(model.latestNote.isEmpty ? "No notification yet" : model.latestNote)
+            Text(MenuPanelCopy.latest(model.latestNote))
                 .font(Theme.caption)
                 .foregroundStyle(Theme.secondary)
                 .lineLimit(2)
@@ -50,7 +50,7 @@ struct PopoverView: View {
                 ThemeButton("Pause", height: 32, expands: true) { model.sendMedia("pause") }
                 ThemeButton("Next", height: 32, expands: true) { model.sendMedia("next") }
             }
-            PhoneVolume(media: model.media) { model.sendMedia("volume:\($0)") }
+            PhoneVolume(model: model)
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: Theme.s8) {
                 ThemeButton("Send file", height: 32, expands: true) { model.pickFile() }
                 ThemeButton("Send clipboard", height: 32, expands: true) { model.sendClipboard() }

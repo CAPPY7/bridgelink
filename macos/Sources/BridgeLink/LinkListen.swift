@@ -121,15 +121,28 @@ extension LinkModel {
         pathMonitor = monitor
         monitor.pathUpdateHandler = { [weak self] path in
             Task { @MainActor in
-                guard let self else { return }
-                self.refreshAddresses()
-                if path.status == .satisfied && !self.listenerReady {
-                    self.retryFailures = 0
-                    self.openListener()
-                }
+                self?.networkPath(path.status == .satisfied)
             }
         }
         monitor.start(queue: queue)
+    }
+
+    /// The path monitor calls this. Unsatisfied drops the live link and does not dial another host.
+    func networkPath(_ satisfied: Bool) {
+        refreshAddresses()
+        if satisfied {
+            if !listenerReady {
+                retryFailures = 0
+                openListener()
+            }
+            return
+        }
+        live?.cancel()
+        live = nil
+        liveDeviceId = ""
+        MacInput.releaseHeld()
+        if case .paired = phase { phase = .listening }
+        note("The Wi-Fi link dropped. Stay on the same Wi-Fi.")
     }
 
     func refreshAddresses() {
