@@ -208,7 +208,7 @@ struct LinkToolbar: View {
 
     private var label: some View {
         let line = MacLinkFace.line(session.phase, host: session.chosenAddress, port: session.listenPort)
-        return Text(line)
+        return Text(MacLinkFace.label(MacLinkFace.look(session.phase)))
             .font(Theme.caption)
             .foregroundStyle(Theme.secondary)
             .lineLimit(1)

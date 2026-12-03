@@ -26,14 +26,16 @@ struct PhotosPane: View {
                     ThemeButton("Turn phone photos on", kind: .accent, expands: false) { model.setPhotos(true) }
                 }
             }
-            HStack(spacing: Theme.s12) {
-                ThemeButton(model.photoGrid.selectLabel(), expands: false) {
-                    model.selectPhotos(model.phonePhotos.map(\.id))
+            if !model.phonePhotos.isEmpty {
+                HStack(spacing: Theme.s12) {
+                    ThemeButton(model.photoGrid.selectLabel(), expands: false) {
+                        model.selectPhotos(model.phonePhotos.map(\.id))
+                    }
+                    .help(model.photoGrid.selectLabel())
+                    ThemeButton(model.photoGrid.saveTitle(), expands: false) { model.saveSelectedPhotos() }
+                        .help("Save the selected photos")
+                    Spacer(minLength: Theme.s8)
                 }
-                .help(model.photoGrid.selectLabel())
-                ThemeButton(model.photoGrid.saveTitle(), expands: false) { model.saveSelectedPhotos() }
-                    .help("Save the selected photos")
-                Spacer(minLength: Theme.s8)
             }
             if model.phonePhotos.isEmpty && !model.loads.failed("photos") && !model.loads.loading("photos") {
                 ThemeEmpty(title: MacPageState.empty("photos"), line: "Turn on phone photos, then tap Refresh.", height: 160)
