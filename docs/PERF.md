@@ -1,6 +1,61 @@
 # Speed
 
+## 1.2.0
+
+Every millisecond below is one printed `PERF` line from CI run [47061331782](https://github.com/CAPPY7/bridgelink/actions/runs/47061331782) on commit `3fdacc1e36c7b667ea64a2e6f38250443f99873b`. Each action was timed once. The number is that single sample, not an average. Nothing here is guessed.
+
+The before column is the single sample already recorded below from run [46418512388](https://github.com/CAPPY7/bridgelink/actions/runs/46418512388) on `591f43a`. That run is not this window. A row passes the 20% check when the new sample is at most 1.2 times the before sample.
+
+| action | before ms | after ms | 1.2 × before | within 20% |
+|---|---|---|---|---|
+| Open the main window | 142.8 | 315.5 | 171.4 | no |
+| Switch to Home | 38.1 | 160.4 | 45.7 | no |
+| Switch to Notifications | 34.6 | 126.9 | 41.5 | no |
+| Switch to Messages | 25.6 | 70.9 | 30.7 | no |
+| Switch to Files | 24.9 | 84.1 | 29.9 | no |
+| Switch to Clipboard | 36.1 | 102.5 | 43.3 | no |
+| Switch to Shared Folder | 23.2 | 78.3 | 27.8 | no |
+| Switch to Mirror | 28.5 | 109.9 | 34.2 | no |
+| Switch to Webcam | 23.1 | 73.1 | 27.7 | no |
+| Switch to Photos | 21.9 | 209.6 | 26.3 | no |
+| Switch to Devices | 76.3 | 166.3 | 91.6 | no |
+| Switch to Settings | 68.0 | 169.4 | 81.6 | no |
+| Add 1,000 messages | 12.5 | 14.6 | 15.0 | yes |
+| Load 200 photo thumbnails | 9.5 | 12.2 | 11.4 | no |
+| Heartbeat tick | 0.1 | 0.1 | 0.12 | yes |
+
+The page rows build a new `DeskWindow` (`NavigationSplitView`) and lay it out. That is the same test as before (`Round17Tests.testPerfOpenMainWindow`, `Round17Tests.testPerfPageSwitches`). The limits in those tests were not raised. Android limits were not changed. Android lines from the same run, copied from `perf-android.txt` (each line is printed twice in that file; it is one sample):
+
+```
+PERF android.homeOpen 1344.9 ms
+PERF android.fileReceive1MB 150.9 ms
+PERF android.frameRoundTrip 1.5 ms
+```
+
+Mac lines, copied from `perf-mac.txt`:
+
+```
+PERF mac.heartbeatTick 0.1 ms
+PERF mac.openWindow 315.5 ms
+PERF mac.pageSwitch.Home 160.4 ms
+PERF mac.pageSwitch.Notifications 126.9 ms
+PERF mac.pageSwitch.Messages 70.9 ms
+PERF mac.pageSwitch.Files 84.1 ms
+PERF mac.pageSwitch.Clipboard 102.5 ms
+PERF mac.pageSwitch.Shared Folder 78.3 ms
+PERF mac.pageSwitch.Mirror 109.9 ms
+PERF mac.pageSwitch.Webcam 73.1 ms
+PERF mac.pageSwitch.Photos 209.6 ms
+PERF mac.pageSwitch.Devices 166.3 ms
+PERF mac.pageSwitch.Settings 169.4 ms
+PERF mac.messages.1000 14.6 ms
+PERF mac.photoThumbs.200 12.2 ms
+```
+
+## Earlier sample
+
 Every millisecond below is one printed `PERF` line from CI run [46418512388](https://github.com/CAPPY7/bridgelink/actions/runs/46418512388) on commit `591f43a4ff9388e1eddcc639793c4ca9ec0c8a79`. Each action was timed once in that run. The number is that single sample, not an average of several runs. Nothing here is guessed.
+
 
 Before this work (`174cbb3`): not measured. The timing tests call `PerfReport`, `PhotoThumbCache.decodeCount`, `LinkModel.photos` (`PhotoArea`), `TransferPace.advance`, and `LinkModel.heartbeatTick`. Those symbols are not in `174cbb3`, so the tests do not compile there. No Swift compiler was available on the machine that prepared the commit, so there is no compiler transcript, only `git grep` showing the symbols missing.
 
