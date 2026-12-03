@@ -45,7 +45,7 @@ jobs:
             -PRELEASE_KEY_PASSWORD=android
       - name: Upload Android screenshot tests
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-roborazzi
           path: android/app/build/outputs/roborazzi/*.png
@@ -70,7 +70,7 @@ jobs:
       - name: Upload perf results
         if: always()
         run: cp /tmp/bridgelink-perf.txt "$GITHUB_WORKSPACE/perf-mac.txt" || true
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: perf-results
@@ -78,7 +78,7 @@ jobs:
           if-no-files-found: warn
       - name: Upload Mac screenshots
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mac-screenshots
           path: |
@@ -124,7 +124,7 @@ jobs:
           if [ -f perf-android.txt ]; then cat perf-android.txt; else echo "no perf-android.txt"; fi
       - name: Upload Android screenshots
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-screenshots
           path: |
