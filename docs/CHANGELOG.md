@@ -2,6 +2,7 @@
 
 ## 1.2.1
 
+- Every Mac PERF row is within 20 percent of the 1.1.9 median of three samples, or under the 2 ms heartbeat limit. The numbers and job links are in docs/PERF.md.
 - Mac window shell no longer rebuilds colour tokens, an environment object, eleven hidden shortcut buttons, or a window-wide animation. Command-1 to Command-9, Command-F, and Command-Return stay in the Pages menu.
 - Mac Home and Mac Settings use the same phone volume control as the menu bar (quieter, slider, louder). The typed volume field is gone.
 - Allow, Dismiss, On/Off, and Send actions show a short toast. That includes the trackpad Allow banner.
