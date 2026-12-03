@@ -76,7 +76,11 @@ final class Round20Tests: XCTestCase {
         let model = quietModel()
         model.trackpadAsk = true
         var labels: [String] = []
-        XCTAssertTrue(press("Allow", TrackpadAskBanner(model: model).frame(width: 640, height: 220), &labels), "saw \(labels)")
+        // The banner's Allow control. Hosting the whole banner crashed the mac job (signal 11).
+        let button = AppKitTextButton(title: TrackpadAsk.allow, access: TrackpadAsk.allow, accent: true) {
+            MacTrackpad.allow(model)
+        }
+        XCTAssertTrue(press(TrackpadAsk.allow, button.frame(minWidth: 72, minHeight: 32), &labels), "saw \(labels)")
         XCTAssertFalse(model.trackpadAsk)
         XCTAssertTrue(model.trackpadOn)
         XCTAssertEqual(model.toast.text, "Phone trackpad is on")

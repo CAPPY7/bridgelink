@@ -8,12 +8,7 @@ import Foundation
 import Network
 
 enum MacInput {
-    static func trusted() -> Bool {
-        // Screenshot and unit-test runs set this. AXIsProcessTrusted crashed the mac job (signal 11)
-        // when the trackpad Allow banner was hosted.
-        if ProcessInfo.processInfo.environment["BRIDGELINK_SHOTS"] != nil { return false }
-        return AXIsProcessTrusted()
-    }
+    static func trusted() -> Bool { AXIsProcessTrusted() }
 
     static func prompt() {
         let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
