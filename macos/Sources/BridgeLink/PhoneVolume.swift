@@ -3,6 +3,7 @@ import SwiftUI
 
 /// The one volume path. Home, Settings, and the menu panel all build `PhoneVolume(model:)`.
 /// The + and − buttons call `actions.louder()` and `actions.quieter()` from `make`.
+@MainActor
 struct PhoneVolumeActions {
     let quieter: () -> Void
     let louder: () -> Void

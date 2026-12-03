@@ -41,6 +41,7 @@ run_tests() {
   echo "The pairing test waits for the pair screen, then taps Pair."
   ./gradlew connectedDebugAndroidTest --no-daemon
   adb logcat -d | grep -o 'PERF [^ ]* [0-9.][0-9.]* ms' | tee ../perf-android.txt || true
+  adb logcat -d | grep -o 'FOLDER_INDEX_SECONDS [0-9.][0-9.]*' || true
   adb pull /data/local/tmp/bridgelink-perf.txt ../perf-android.txt || true
 }
 

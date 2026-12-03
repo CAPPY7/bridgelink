@@ -67,6 +67,7 @@ public class FolderIndexEmulatorTest {
             Thread.sleep(200);
         }
         double seconds = (System.currentTimeMillis() - start) / 1000.0;
+        android.util.Log.i("BridgeLink", "FOLDER_INDEX_SECONDS " + seconds);
         System.out.println("FOLDER_INDEX_SECONDS " + seconds);
         Assert.assertTrue("folder_index did not name the new file", found);
         Assert.assertTrue(System.currentTimeMillis() - start < 35_000);

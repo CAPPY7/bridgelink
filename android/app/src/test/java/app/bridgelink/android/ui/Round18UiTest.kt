@@ -115,7 +115,8 @@ class Round18UiTest {
         model.onStatus("Turn on Shared folder on the phone, then try again.")
         compose.waitForIdle()
         compose.onNodeWithTag("toast").assertIsDisplayed()
-        compose.onNodeWithText("Turn on Shared folder on the phone, then try again.").assertIsDisplayed()
+        // The status line and the snackbar both show this sentence.
+        assertEquals(2, compose.onAllNodesWithTextCount("Turn on Shared folder on the phone, then try again."))
     }
 
     private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTextCount(text: String): Int =
