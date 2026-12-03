@@ -220,51 +220,25 @@ final class Round20Tests: XCTestCase {
         window.orderFrontRegardless()
         host.layoutSubtreeIfNeeded()
         RunLoop.current.run(until: Date().addingTimeInterval(0.35))
-        var seen = Set<ObjectIdentifier>()
-        let hit = clickAny(label, host, &found, &seen, 0)
+        let hit = clickAny(label, host, &found, 0)
         withExtendedLifetime(window) {}
         return hit
     }
 
-    /// Walk real AppKit views and accessibility elements. Do not message NSObject with perform:
-    /// that crashed the mac job (signal 10) on the first hosting view.
-    private func clickAny(_ label: String, _ obj: AnyObject, _ found: inout [String], _ seen: inout Set<ObjectIdentifier>, _ depth: Int) -> Bool {
+    /// Subviews only. accessibilityChildren crashed the mac job (signal 11).
+    private func clickAny(_ label: String, _ view: NSView, _ found: inout [String], _ depth: Int) -> Bool {
         if depth > 25 { return false }
-        let id = ObjectIdentifier(obj)
-        if seen.contains(id) { return false }
-        seen.insert(id)
-        if let view = obj as? NSView {
-            let access = view.accessibilityLabel() ?? ""
-            let title = (view as? NSButton)?.title ?? ""
+        if let button = view as? NSButton {
+            let access = button.accessibilityLabel() ?? ""
             if !access.isEmpty { found.append(access) }
-            if !title.isEmpty { found.append(title) }
-            if access == label || title == label {
-                if let button = view as? NSButton {
-                    button.performClick(nil)
-                } else {
-                    _ = view.accessibilityPerformPress()
-                }
+            if !button.title.isEmpty { found.append(button.title) }
+            if access == label || button.title == label {
+                button.performClick(nil)
                 return true
             }
-            for child in view.subviews where clickAny(label, child, &found, &seen, depth + 1) {
-                return true
-            }
-            for child in view.accessibilityChildren() ?? [] {
-                guard let next = child as? AnyObject else { continue }
-                if clickAny(label, next, &found, &seen, depth + 1) { return true }
-            }
-            return false
         }
-        if let element = obj as? NSAccessibilityElement {
-            let access = element.accessibilityLabel() ?? ""
-            if !access.isEmpty { found.append(access) }
-            if access == label {
-                return element.accessibilityPerformPress()
-            }
-            for child in element.accessibilityChildren() ?? [] {
-                guard let next = child as? AnyObject else { continue }
-                if clickAny(label, next, &found, &seen, depth + 1) { return true }
-            }
+        for child in view.subviews where clickAny(label, child, &found, depth + 1) {
+            return true
         }
         return false
     }
