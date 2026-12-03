@@ -268,7 +268,7 @@ struct DeskDetail: View {
             value: $inboxFilter,
             access: "Inbox filter"
         )
-        .frame(minWidth: 280, maxWidth: 460)
+        .frame(minWidth: 440, maxWidth: 460)
     }
 
     private var inboxSearch: some View {
@@ -306,16 +306,10 @@ struct DeskDetail: View {
                     .padding(.vertical, Theme.s8)
                 }
             }
-            // At the smallest window the search box moves under the filter, so "Notifications" is never cut to "Notificati…".
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Theme.s12) {
-                    inboxFilterChoices
-                    inboxSearch.frame(minWidth: 200)
-                }
-                VStack(alignment: .leading, spacing: Theme.s12) {
-                    inboxFilterChoices
-                    inboxSearch
-                }
+            // One column. A side-by-side ViewThatFits built the filter twice and pushed the page switch over its limit.
+            VStack(alignment: .leading, spacing: Theme.s12) {
+                inboxFilterChoices
+                inboxSearch
             }
             LoadStatus(sentence: model.loads.sentence("notifications"), failed: model.loads.failed("notifications")) {
                 model.reloadNotes()
