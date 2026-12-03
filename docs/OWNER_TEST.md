@@ -398,3 +398,15 @@ Not tested on a real device. After each step write Pass or Fail.
 8. Shared folder: turn it on on the Mac. On the phone tap Turn shared folder on and pick Documents/BridgeLink Shared. Put a small file in it. It shows up on the Mac within about a minute. A file put in the Mac BridgeLink Shared folder shows up on the phone.
 9. Mac Photos: open it with phone photos on (both the phone switch and the Mac switch). Thumbnails stay on screen. Select two and Save.
 
+## 16. Version 1.2.0 device checks
+
+Not tested on a real device. After each step write Pass or Fail.
+
+1. Open the Mac window. The sidebar groups are Phone, Media, Files, Messages, and Settings. Home is under Phone. Mirror, Webcam, and Photos are under Media. Files, Clipboard, and Shared Folder are under Files.
+2. Resize the window down toward a small size. It does not go under 800×500. Resize it large. It does not go over 1920×1200. Quit and open the window again. It comes back at the size you left.
+3. Collapse the sidebar from the toolbar button, then show it again. The page is still the one you had open.
+4. Click Home, then Messages, then Settings. The first click works. On Messages and Photos, Refresh is in the toolbar.
+5. Switch the Mac between light and dark. BridgeLink follows, with its own colours, not the wallpaper.
+6. Open the menu-bar panel. Link status is at the top. Open BridgeLink is at the bottom. The panel is still a short panel, not the big window.
+
+

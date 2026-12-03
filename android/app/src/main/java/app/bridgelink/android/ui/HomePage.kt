@@ -18,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -37,10 +36,10 @@ fun HomePage(model: PhoneModel, actions: PhoneActions) {
         SectionCard {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(BridgeTokens.s12),
             ) {
                 ConnectionDot(StatusText.dot(model.linked, model.linkPhase))
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(BridgeTokens.s4)) {
                     Text(StatusText.title(model.linked, model.linkPhase, model.macName), style = MaterialTheme.typography.titleMedium)
                     Text(
                         StatusText.detail(model.linked, model.linkPhase, model.status),
@@ -64,7 +63,7 @@ fun HomePage(model: PhoneModel, actions: PhoneActions) {
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(BridgeTokens.s8)) {
                     BigButton("Open", "open-" + row.id, { actions.openHistory(row.id) }, tonal = true)
                     BigButton("Share", "share-" + row.id, { actions.shareHistory(row.id) }, tonal = true)
                 }
@@ -75,7 +74,7 @@ fun HomePage(model: PhoneModel, actions: PhoneActions) {
                 actions.searchHistory()
             }, tonal = true)
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BridgeTokens.s12)) {
             BatteryCard("This phone", model.phoneBattery, Modifier.weight(1f))
             BatteryCard("Mac", model.macBattery, Modifier.weight(1f))
         }
@@ -191,7 +190,7 @@ fun RemotePage(model: PhoneModel, actions: PhoneActions) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(180.dp)
+                .height(BridgeTokens.preview)
                 .testTag("trackpad")
                 .pointerInput(model.trackpadOn, model.dragMode) {
                     if (!model.trackpadOn) return@pointerInput
@@ -233,10 +232,10 @@ fun RemotePage(model: PhoneModel, actions: PhoneActions) {
                         }
                     }
                 },
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(BridgeTokens.s16),
             color = MaterialTheme.colorScheme.surfaceVariant,
         ) {
-            Box(Modifier.fillMaxWidth().height(180.dp).padding(12.dp)) {
+            Box(Modifier.fillMaxWidth().height(BridgeTokens.preview).padding(BridgeTokens.s12)) {
                 Text("Drag here. A short press clicks. Two fingers scroll.")
             }
         }
@@ -263,7 +262,7 @@ fun VolumeControl(model: PhoneModel, actions: PhoneActions) {
     val level = app.bridgelink.android.protocol.VolumeStep.parse(model.volume)?.toInt() ?: 50
     SectionCard {
         Text("Mac volume · $level%", style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("volume-label"))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BridgeTokens.s8)) {
             androidx.compose.material3.FilledTonalIconButton(
                 onClick = {
                     val next = app.bridgelink.android.protocol.VolumeStep.nudge(model.volume, -app.bridgelink.android.protocol.VolumeStep.STEP)

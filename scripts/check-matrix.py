@@ -1,6 +1,7 @@
 """Fail if a finished feature has no real tests, or a named test is missing."""
 import pathlib
 import re
+import subprocess
 import sys
 
 root = pathlib.Path(__file__).resolve().parents[1]
@@ -100,4 +101,7 @@ for kind in types:
 if errors:
     print("\n".join(errors))
     sys.exit(1)
+design = subprocess.run([sys.executable, str(root / "scripts/check-design.py")])
+if design.returncode != 0:
+    sys.exit(design.returncode)
 print(f"matrix ok {len(rows)} features")

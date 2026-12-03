@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0
+
+- The Mac window is a sidebar with Phone, Media, Files, Messages, and Settings, a detail page, and a toolbar. The window stays between 800×500 and 1920×1200 points and remembers its size. The menu-bar panel is unchanged in job: link status, quick actions, volume, then Open BridgeLink.
+- Mac and Android share a fixed light and dark palette. Spacing is 4, 8, 12, 16, 24, 32. There is no wallpaper colour. The plan is docs/DESIGN.md.
+- Mac pages read the area stores they need. They no longer take the whole link model as an environment object.
+- Build 25. The prompt named build 24, which is already 1.1.9.
+- Not tested on a real device.
+
 ## 1.1.9
 
 - A GitHub release attaches only BridgeLink-android.apk and BridgeLink.dmg. The Mac zip, appcast.xml, and SHA256SUMS are no longer built.

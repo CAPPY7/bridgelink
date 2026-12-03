@@ -3,14 +3,14 @@ import BridgeLinkCore
 import SwiftUI
 
 struct MediaButtons: View {
-    @EnvironmentObject private var model: LinkModel
+    var model: LinkModel
     @Environment(\.pageStamp) private var pageStamp
 
     var body: some View {
         let _ = pageStamp
         ThemeCard {
             Text("Music settings").font(Theme.cardTitle).foregroundStyle(Theme.text)
-            HStack(spacing: 10) {
+            HStack(spacing: Theme.s8) {
                 if let data = Data(base64Encoded: model.nowArt), let image = NSImage(data: data) {
                     Image(nsImage: image)
                         .resizable()
@@ -22,13 +22,13 @@ struct MediaButtons: View {
             }
             Text("Phone buttons control this Mac. These buttons control the phone. Song art is sent only when it is small.")
                 .font(Theme.caption).foregroundStyle(Theme.secondary)
-            HStack(spacing: 8) {
+            HStack(spacing: Theme.s8) {
                 ThemeButton("Play", height: 32) { model.sendMedia("play") }
                 ThemeButton("Pause", height: 32) { model.sendMedia("pause") }
                 ThemeButton("Next", height: 32) { model.sendMedia("next") }
                 ThemeButton("Previous", height: 32) { model.sendMedia("previous") }
             }
-            HStack(spacing: 12) {
+            HStack(spacing: Theme.s12) {
                 ThemeField(placeholder: "Volume 0 to 100", text: Binding(get: { model.volumeText }, set: { model.volumeText = $0 }))
                     .frame(maxWidth: 220)
                 ThemeButton("Set phone volume", height: 32) { model.sendMedia("volume:" + model.volumeText) }
@@ -40,7 +40,7 @@ struct MediaButtons: View {
 }
 
 struct ClipHistoryPane: View {
-    @EnvironmentObject private var model: LinkModel
+    var model: LinkModel
     @Environment(\.pageStamp) private var pageStamp
 
     var body: some View {
@@ -53,10 +53,10 @@ struct ClipHistoryPane: View {
                     .foregroundStyle(Theme.secondary)
                     .frame(maxWidth: .infinity, minHeight: 80)
             } else {
-                VStack(alignment: .leading, spacing: 0) {
+                LazyVStack(alignment: .leading, spacing: Theme.s0) {
                     ForEach(Array(rows.prefix(12).enumerated()), id: \.offset) { index, clip in
-                        if index > 0 { ThemeDivider().padding(.vertical, 8) }
-                        HStack(spacing: 8) {
+                        if index > 0 { ThemeDivider().padding(.vertical, Theme.s8) }
+                        HStack(spacing: Theme.s8) {
                             Text(clip.text.replacingOccurrences(of: "\n", with: " "))
                                 .font(Theme.body)
                                 .foregroundStyle(Theme.text)
@@ -79,7 +79,7 @@ struct ClipHistoryPane: View {
 }
 
 struct LockPane: View {
-    @EnvironmentObject private var model: LinkModel
+    var model: LinkModel
     @Environment(\.pageStamp) private var pageStamp
 
     var body: some View {
@@ -98,7 +98,7 @@ struct LockPane: View {
                 caption: "Skips the lock",
                 isOn: Binding(get: { model.atDesk }, set: { model.setDesk($0) })
             )
-            HStack(spacing: 12) {
+            HStack(spacing: Theme.s12) {
                 Text("How far (40 close, 95 far)")
                     .font(Theme.body)
                     .foregroundStyle(Theme.text)
@@ -114,7 +114,7 @@ struct LockPane: View {
                     .foregroundStyle(Theme.text)
                     .frame(minWidth: 28, alignment: .trailing)
             }
-            HStack(spacing: 12) {
+            HStack(spacing: Theme.s12) {
                 Text("Wait before locking")
                     .font(Theme.body)
                     .foregroundStyle(Theme.text)

@@ -44,8 +44,8 @@ enum ShotBook {
         model.six.mirrorStatus = "Waiting for the phone to allow the screen"
         model.six.camStatus = "The phone camera shows here."
         model.six.quality = "medium"
-        try saveImage(PopoverView().environmentObject(model).frame(width: 360), "mac-popover.png", folder, .light)
-        try saveImage(PopoverView().environmentObject(model).frame(width: 360), "mac-popover-dark.png", folder, .dark)
+        try saveImage(PopoverView(model: model).frame(width: 360), "mac-popover.png", folder, .light)
+        try saveImage(PopoverView(model: model).frame(width: 360), "mac-popover-dark.png", folder, .dark)
         for tab in DeskTab.allCases {
             try saveWindow(model, tab, "mac-\(tab.rawValue).png", folder, .light)
         }
@@ -55,6 +55,9 @@ enum ShotBook {
 
     @MainActor
     private static func saveImage<V: View>(_ view: V, _ name: String, _ folder: URL, _ scheme: ColorScheme) throws {
+        let previous = NSApp.appearance
+        NSApp.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
+        defer { NSApp.appearance = previous }
         let renderer = ImageRenderer(content: view.environment(\.colorScheme, scheme))
         renderer.scale = 2
         guard let image = renderer.nsImage else { throw CocoaError(.fileWriteUnknown) }
@@ -87,8 +90,7 @@ enum ShotBook {
             defer: false
         )
         window.title = "BridgeLink"
-        // Same as MenuHost.openDesk: the desk window is always dark, whatever the Mac uses.
-        window.appearance = NSAppearance(named: .darkAqua)
+        window.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
         window.contentView = host
         window.setContentSize(NSSize(width: width, height: height))
         window.setFrameOrigin(NSPoint(x: -6000, y: -6000))
@@ -204,7 +206,11 @@ enum ShotBook {
         ]
         for page in pages {
             try saveWindow(model, page.0, page.1, folder, .dark, width: 1280, height: page.2, scale: 2)
+            let light = page.1.replacingOccurrences(of: "mac-design-", with: "mac-light-")
+            try saveWindow(model, page.0, light, folder, .light, width: 1280, height: page.2, scale: 2)
         }
+        try saveImage(ComponentBoard(), "mac-components.png", folder, .light)
+        try saveImage(ComponentBoard(), "mac-components-dark.png", folder, .dark)
         model.trackpadAsk = true
         model.accessTrusted = false
         try saveWindow(model, .home, "mac-trackpad-ask.png", folder, .dark, width: 1280, height: 860, scale: 2)

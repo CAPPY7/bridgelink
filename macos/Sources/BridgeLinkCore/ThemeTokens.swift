@@ -32,4 +32,36 @@ public enum ThemeTokens {
         public static let failed = "FF8A94"
         public static let knob = "ECEDEF"
     }
+
+    /// Fixed light colours. Dark values stay in `hex` (tests lock those strings).
+    public enum light {
+        public static let window = "F4F5F7"
+        public static let sidebar = "EEEFF3"
+        public static let sidebarDivider = "D5D8E0"
+        public static let card = "FFFFFF"
+        public static let cardBorder = "D9DCE3"
+        public static let rowDivider = "E4E6EC"
+        public static let selected = "D9E4FF"
+        public static let secondaryButton = "F0F2F6"
+        public static let secondaryBorder = "D0D4DE"
+        public static let field = "FFFFFF"
+        public static let fieldBorder = "C9CED8"
+        public static let placeholder = "5C6570"
+        public static let accent = "2F5FE0"
+        public static let onAccent = "FFFFFF"
+        public static let text = "14151A"
+        public static let secondary = "4E5663"
+        public static let sidebarItem = "2A2E38"
+        public static let warning = "8A5A00"
+        public static let dangerBorder = "F0C2C6"
+        public static let dangerText = "9E2B36"
+        public static let toggleOff = "D0D4DE"
+        public static let toggleOn = "2F5FE0"
+        public static let mirror = "000000"
+        public static let qr = "111111"
+        public static let drop = "5C6578"
+        public static let connected = "0E7A45"
+        public static let failed = "C4323E"
+        public static let knob = "FFFFFF"
+    }
 }

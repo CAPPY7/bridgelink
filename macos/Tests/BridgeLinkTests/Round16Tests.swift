@@ -68,7 +68,7 @@ final class Round16Tests: XCTestCase {
         let model = quietModel()
         model.trackpadAsk = true
         model.accessTrusted = false
-        let view = TrackpadAskBanner().environmentObject(model).frame(width: 640, height: 160)
+        let view = TrackpadAskBanner(model: model).frame(width: 640, height: 160)
         let renderer = ImageRenderer(content: view)
         let image = renderer.nsImage
         XCTAssertNotNil(image)

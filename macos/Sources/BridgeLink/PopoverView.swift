@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The menu-bar panel. The full window is a separate button. System scheme, same accent.
 struct PopoverView: View {
-    @EnvironmentObject private var model: LinkModel
+    var model: LinkModel
 
     var body: some View {
         PopoverWatch(
@@ -14,10 +14,10 @@ struct PopoverView: View {
     }
 
     private var popoverBody: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .center, spacing: 10) {
+        VStack(alignment: .leading, spacing: Theme.s12) {
+            HStack(alignment: .center, spacing: Theme.s8) {
                 LinkDot(phase: model.phase)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: Theme.s4) {
                     Text(phoneTitle(model.phase)).font(Theme.cardTitle).foregroundStyle(Theme.text)
                     Text(statusLine(model)).font(Theme.caption).foregroundStyle(Theme.secondary).lineLimit(3)
                 }
@@ -45,13 +45,13 @@ struct PopoverView: View {
             Text("Pause phone notifications follows the phone. Quiet Mac banners while the phone is in Do Not Disturb is a separate switch.")
                 .font(Theme.caption).foregroundStyle(Theme.secondary)
             Text(model.nowPlaying).font(Theme.caption).foregroundStyle(Theme.text).lineLimit(2)
-            HStack(spacing: 8) {
+            HStack(spacing: Theme.s8) {
                 ThemeButton("Play on phone", height: 32, expands: true) { model.sendMedia("play") }
                 ThemeButton("Pause", height: 32, expands: true) { model.sendMedia("pause") }
                 ThemeButton("Next", height: 32, expands: true) { model.sendMedia("next") }
             }
             PhoneVolume(media: model.media) { model.sendMedia("volume:\($0)") }
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: Theme.s8) {
                 ThemeButton("Send file", height: 32, expands: true) { model.pickFile() }
                 ThemeButton("Send clipboard", height: 32, expands: true) { model.sendClipboard() }
                 ThemeButton("Ring phone", height: 32, expands: true) { model.ring() }
@@ -67,7 +67,7 @@ struct PopoverView: View {
                 Text("Command-Shift-D").font(Theme.caption).foregroundStyle(Theme.secondary)
             }
         }
-        .padding(16)
+        .padding(Theme.s16)
         .frame(width: 360)
         .background(Theme.window)
         .tint(Theme.accent)

@@ -2,18 +2,18 @@ import BridgeLinkCore
 import SwiftUI
 
 struct MessagesPane: View {
-    @EnvironmentObject private var model: LinkModel
+    var model: LinkModel
     @Environment(\.pageStamp) private var pageStamp
 
     var body: some View {
         let _ = pageStamp
-        MessagesList(board: model.texts)
+        MessagesList(model: model, board: model.texts)
     }
 }
 
 private struct MessagesList: View {
+    var model: LinkModel
     @ObservedObject var board: InboxBoard
-    @EnvironmentObject private var model: LinkModel
     @Environment(\.pageStamp) private var pageStamp
 
     var body: some View {
@@ -33,9 +33,9 @@ private struct MessagesList: View {
                 Text("New text").font(Theme.cardTitle).foregroundStyle(Theme.text)
                 ThemeField(placeholder: "Phone number", text: Binding(get: { model.smsTo }, set: { model.smsTo = $0 }))
                 ThemeField(placeholder: "Message", text: Binding(get: { model.smsBody }, set: { model.smsBody = $0 }), axis: .vertical)
-                HStack(spacing: 12) {
+                HStack(spacing: Theme.s12) {
                     ThemeButton("Send text", kind: .accent, expands: false) { model.sendSms() }
-                    Spacer(minLength: 8)
+                    Spacer(minLength: Theme.s8)
                     if model.simCount > 1 {
                         Picker("SIM", selection: Binding(get: { model.smsSim }, set: { model.smsSim = $0 })) {
                             Text("SIM 1").tag(0)
@@ -55,10 +55,10 @@ private struct MessagesList: View {
                 )
             } else {
                 ThemeCard {
-                    VStack(alignment: .leading, spacing: 0) {
+                    LazyVStack(alignment: .leading, spacing: Theme.s0) {
                         ForEach(Array(board.messages.prefix(40).enumerated()), id: \.offset) { index, sms in
-                            if index > 0 { ThemeDivider().padding(.vertical, 8) }
-                            VStack(alignment: .leading, spacing: 2) {
+                            if index > 0 { ThemeDivider().padding(.vertical, Theme.s8) }
+                            VStack(alignment: .leading, spacing: Theme.s4) {
                                 Text((sms.incoming ? "From " : "To ") + sms.address)
                                     .font(Theme.cardTitle)
                                     .foregroundStyle(Theme.text)
@@ -76,7 +76,7 @@ private struct MessagesList: View {
 }
 
 struct SharedPane: View {
-    @EnvironmentObject private var model: LinkModel
+    var model: LinkModel
     @Environment(\.pageStamp) private var pageStamp
 
     var body: some View {
@@ -100,7 +100,7 @@ struct SharedPane: View {
                     title: "Pause",
                     isOn: Binding(get: { model.folderPaused }, set: { model.setFolderPaused($0) })
                 )
-                HStack(spacing: 12) {
+                HStack(spacing: Theme.s12) {
                     ThemeButton("Sync now") { model.pushFolder() }
                     ThemeButton("Show in Finder") { model.revealFolder() }
                 }

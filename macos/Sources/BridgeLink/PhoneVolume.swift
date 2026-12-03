@@ -9,7 +9,7 @@ struct PhoneVolume: View {
 
     var body: some View {
         let level = Double(VolumeStep.parse(media.volumeText) ?? 50)
-        HStack(spacing: 8) {
+        HStack(spacing: Theme.s8) {
             Image(systemName: "speaker.wave.1").foregroundStyle(Theme.secondary).accessibilityHidden(true)
             ThemeButton("−", height: 28, access: "Phone quieter") { set(VolumeStep.nudge(media.volumeText, by: -VolumeStep.step)) }
             Slider(

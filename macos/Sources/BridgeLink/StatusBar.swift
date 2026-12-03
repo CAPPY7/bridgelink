@@ -20,7 +20,7 @@ final class MenuHost: NSObject, NSWindowDelegate {
         model.openWindow = { [weak self] in self?.openDesk() }
         model.openSetup = { [weak self] in self?.presentSetup() }
         model.closeSetup = { [weak self] in self?.setup?.close() }
-        let host = FirstClickController(rootView: PopoverView().environmentObject(model))
+        let host = FirstClickController(rootView: PopoverView(model: model))
         popover.contentSize = NSSize(width: 360, height: 560)
         popover.behavior = .transient
         popover.contentViewController = host
@@ -96,7 +96,7 @@ final class MenuHost: NSObject, NSWindowDelegate {
 
     func presentSetup() {
         if setup == nil {
-            let host = FirstClickController(rootView: FirstRunView().environmentObject(model))
+            let host = FirstClickController(rootView: FirstRunView(model: model))
             let window = NSWindow(contentViewController: host)
             window.title = "Set up BridgeLink"
             window.setContentSize(NSSize(width: 480, height: 340))
@@ -116,10 +116,10 @@ final class MenuHost: NSObject, NSWindowDelegate {
             let host = FirstClickController(rootView: DeskWindow().environmentObject(model))
             let window = NSWindow(contentViewController: host)
             window.title = "BridgeLink"
-            // The desk window is always dark. Without this, system controls (the address menu,
-            // scroll bars, text carets) follow a light Mac and draw white on the dark page.
-            window.appearance = NSAppearance(named: .darkAqua)
-            window.setContentSize(NSSize(width: 980, height: 680))
+            let size = WindowMemory.restore()
+            window.contentMinSize = NSSize(width: Theme.windowMinW, height: Theme.windowMinH)
+            window.contentMaxSize = NSSize(width: Theme.windowMaxW, height: Theme.windowMaxH)
+            window.setContentSize(NSSize(width: size.width, height: size.height))
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             window.isReleasedWhenClosed = false
             window.delegate = self
@@ -131,7 +131,17 @@ final class MenuHost: NSObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        if let window = notification.object as? NSWindow, window === desk {
+            let size = window.contentLayoutRect.size
+            WindowMemory.save(width: size.width, height: size.height)
+        }
         NSApp.setActivationPolicy(.accessory)
+    }
+
+    func windowDidEndLiveResize(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow, window === desk else { return }
+        let size = window.contentLayoutRect.size
+        WindowMemory.save(width: size.width, height: size.height)
     }
 
     private static func quickDrop(_ event: NSEvent) -> Bool {

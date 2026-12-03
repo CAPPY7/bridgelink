@@ -3,7 +3,7 @@ import SwiftUI
 import BridgeLinkCore
 
 struct DeskDetail: View {
-    @EnvironmentObject private var model: LinkModel
+    var model: LinkModel
     @Binding var tab: DeskTab
     @State private var inboxFilter = "All"
     @State private var inboxQuery = ""
@@ -30,19 +30,19 @@ struct DeskDetail: View {
         case .notifications:
             NotifyWatch(notify: model.notify, notes: model.notes, loads: model.loads) { notifications }
         case .messages:
-            MessageWatch(sms: model.sms, loads: model.loads, board: model.texts) { MessagesPane() }
+            MessageWatch(sms: model.sms, loads: model.loads, board: model.texts) { MessagesPane(model: model) }
         case .files:
             FileWatch(fileArea: model.fileArea, notes: model.notes, loads: model.loads) { files }
         case .photos:
-            PhotoWatch(photos: model.photos, grid: model.photoGrid, loads: model.loads) { PhotosPane() }
+            PhotoWatch(photos: model.photos, grid: model.photoGrid, loads: model.loads) { PhotosPane(model: model) }
         case .clipboard:
             ClipWatch(clips: model.clipsArea, notify: model.notify) { clipboard }
         case .shared:
-            SharedWatch(fileArea: model.fileArea) { SharedPane() }
+            SharedWatch(fileArea: model.fileArea) { SharedPane(model: model) }
         case .mirror:
-            MirrorPane()
+            MirrorPane(model: model)
         case .webcam:
-            WebcamPane()
+            WebcamPane(model: model)
         case .devices:
             DeviceWatch(session: model.session, settings: model.settings) { devices }
         case .settings:
@@ -61,7 +61,7 @@ struct DeskDetail: View {
             }
             statusCard
             if TrackpadAsk.shows(model.trackpadAsk) {
-                TrackpadAskBanner()
+                TrackpadAskBanner(model: model)
             }
             if !model.autoBanner.isEmpty {
                 ThemeCard {
@@ -98,7 +98,7 @@ struct DeskDetail: View {
             }
             statRow
             quickActions
-            HStack(alignment: .top, spacing: 16) {
+            HStack(alignment: .top, spacing: Theme.s16) {
                 recentCard
                 nowPlayingCard
             }
@@ -108,19 +108,19 @@ struct DeskDetail: View {
 
     private var statusCard: some View {
         ThemeCard(pad: 24, minHeight: 94) {
-            HStack(spacing: 16) {
+            HStack(spacing: Theme.s16) {
                 Circle()
                     .fill(pairedNow ? Theme.connected : Theme.warning)
                     .frame(width: 12, height: 12)
                     .accessibilityLabel(pairedNow ? "Connected" : "Waiting")
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: Theme.s4) {
                     Text(statusTitle).font(Theme.statusTitle).foregroundStyle(Theme.text)
                     Text(statusCaption)
                         .font(Theme.listen)
                         .foregroundStyle(Theme.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: 12)
+                Spacer(minLength: Theme.s12)
                 if case .paired = model.phase {
                     ThemeButton("Devices", kind: .secondary, expands: false) { tab = .devices }
                 } else {
@@ -152,7 +152,7 @@ struct DeskDetail: View {
     }
 
     private var statRow: some View {
-        HStack(spacing: 16) {
+        HStack(spacing: Theme.s16) {
             statCard("Phone battery", phoneBatteryValue, Theme.text)
             if !model.macBattery.isEmpty {
                 statCard("Mac battery", model.macBattery, Theme.text)
@@ -179,11 +179,11 @@ struct DeskDetail: View {
     }
 
     private func statCard(_ title: String, _ value: String, _ color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Theme.s8) {
             Text(title).font(Theme.caption).foregroundStyle(Theme.secondary)
             Text(value).font(Theme.bigNumber).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6)
         }
-        .padding(18)
+        .padding(Theme.s16)
         .frame(maxWidth: .infinity, minHeight: 94, alignment: .leading)
         .background(Theme.card)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -193,13 +193,13 @@ struct DeskDetail: View {
     private var quickActions: some View {
         ThemeCard {
             Text("Quick actions").font(Theme.caption).foregroundStyle(Theme.secondary)
-            HStack(spacing: 12) {
+            HStack(spacing: Theme.s12) {
                 ThemeButton("Send file", expands: true) { model.pickFile() }
                 ThemeButton("Send clipboard", expands: true) { model.sendClipboard() }
                 ThemeButton("Ring phone", expands: true) { model.ring() }
                 ThemeButton("Stop ring", expands: true) { model.stopRing() }
             }
-            HStack(spacing: 12) {
+            HStack(spacing: Theme.s12) {
                 ThemeField(placeholder: "Type a note or paste a link for your phone", text: Binding(get: { model.draft }, set: { model.draft = $0 }), onSubmit: { model.sendNoteOrLink() }, focus: model.searchFocus)
                 ThemeButton("Send", kind: .accent, expands: false) { model.sendNoteOrLink() }
             }
@@ -233,13 +233,13 @@ struct DeskDetail: View {
             // At the smallest window the card is narrow: the volume moves under the buttons
             // instead of squeezing "Previous" and "Pause" into "Pre…" and "Pa…".
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
+                HStack(spacing: Theme.s8) {
                     mediaButtons(playing)
-                    Spacer(minLength: 8)
+                    Spacer(minLength: Theme.s8)
                     volumeLabel
                 }
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 8) { mediaButtons(playing) }
+                VStack(alignment: .leading, spacing: Theme.s8) {
+                    HStack(spacing: Theme.s8) { mediaButtons(playing) }
                     volumeLabel
                 }
             }
@@ -285,41 +285,41 @@ struct DeskDetail: View {
     private var notifications: some View {
         ThemePage {
             ThemeTitle(text: "Notifications") {
-                HStack(spacing: 10) {
+                HStack(spacing: Theme.s8) {
                     ThemeButton("Dismiss on the phone") { model.dismissNotification() }
                     ThemeButton("Allow notifications", kind: .accent) { model.notifications() }
                 }
             }
             ThemeCard {
-                VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: Theme.s0) {
                     FlagToggle(
                         title: "Mirror notifications",
                         caption: "Show phone notifications on this Mac",
                         isOn: Binding(get: { model.mirrorOn }, set: { model.setMirror($0) })
                     )
-                    .padding(.vertical, 6)
+                    .padding(.vertical, Theme.s8)
                     ThemeDivider()
                     FlagToggle(
                         title: "Show notification text",
                         caption: "Only while this Mac is unlocked. Otherwise just the app name shows.",
                         isOn: Binding(get: { model.showNotificationText }, set: { model.setShowNotificationText($0) })
                     )
-                    .padding(.vertical, 6)
+                    .padding(.vertical, Theme.s8)
                     ThemeDivider()
                     FlagToggle(
                         title: "Quiet while the phone is in Do Not Disturb",
                         isOn: Binding(get: { model.dndSync }, set: { model.setDndSync($0) })
                     )
-                    .padding(.vertical, 6)
+                    .padding(.vertical, Theme.s8)
                 }
             }
             // At the smallest window the search box moves under the filter, so "Notifications" is never cut to "Notificati…".
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
+                HStack(spacing: Theme.s12) {
                     inboxFilterChoices
                     inboxSearch.frame(minWidth: 280)
                 }
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: Theme.s12) {
                     inboxFilterChoices
                     inboxSearch
                 }
@@ -353,9 +353,9 @@ struct DeskDetail: View {
                 )
             } else {
                 ThemeCard {
-                    VStack(alignment: .leading, spacing: 0) {
+                    LazyVStack(alignment: .leading, spacing: Theme.s0) {
                         ForEach(Array(rows.prefix(40).enumerated()), id: \.offset) { index, line in
-                            if index > 0 { ThemeDivider().padding(.vertical, 8) }
+                            if index > 0 { ThemeDivider().padding(.vertical, Theme.s8) }
                             Text(line).font(Theme.body).foregroundStyle(Theme.text).lineLimit(3)
                         }
                     }
@@ -423,21 +423,21 @@ struct DeskDetail: View {
     }
 
     private var dropZone: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: Theme.s8) {
             Text("Drop files here")
-                .font(.system(size: 16, weight: .semibold))
+                .font(Theme.rowTitle)
                 .foregroundStyle(Theme.text)
             Text("Anywhere on this window, the menu-bar icon or the drop zone. Folders are sent as a zip. Up to 4 GB per file.")
                 .font(Theme.caption)
                 .foregroundStyle(Theme.secondary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 560)
-            HStack(spacing: 12) {
+            HStack(spacing: Theme.s12) {
                 ThemeButton("Choose files", kind: .accent) { model.pickFile() }
                 ThemeButton("Show drop zone") { model.showDropZone() }
             }
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, Theme.s16)
         .frame(maxWidth: .infinity)
         .frame(height: 160)
         .background(Theme.card)
@@ -461,7 +461,7 @@ struct DeskDetail: View {
                 ThemeEmpty(title: "No files yet", line: "Files you send and receive will show here.", height: 178)
             } else {
                 ThemeCard {
-                    VStack(alignment: .leading, spacing: 8) {
+                    LazyVStack(alignment: .leading, spacing: Theme.s8) {
                         ForEach(Array(lines.prefix(8).enumerated()), id: \.offset) { _, line in
                             Text(line).font(Theme.body).foregroundStyle(Theme.text).lineLimit(2)
                         }
@@ -477,15 +477,15 @@ struct DeskDetail: View {
                 ThemeButton("Send clipboard", kind: .accent) { model.sendClipboard() }
             }
             ThemeCard {
-                HStack(alignment: .center, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .center, spacing: Theme.s16) {
+                    VStack(alignment: .leading, spacing: Theme.s4) {
                         Text("Clipboard from phone").font(Theme.cardTitle).foregroundStyle(Theme.text)
                         Text("Auto sends text and pictures. Passwords and card numbers are skipped.")
                             .font(Theme.caption)
                             .foregroundStyle(Theme.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    Spacer(minLength: 12)
+                    Spacer(minLength: Theme.s12)
                     ThemeChoices(
                         options: [("Off", "off"), ("Auto", "auto"), ("Manual", "ask")],
                         value: Binding(get: { model.clipboardMode }, set: { model.setClipboardMode($0) }),
@@ -514,8 +514,8 @@ struct DeskDetail: View {
                     }
                 }
             }
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .center, spacing: Theme.s12) {
+                VStack(alignment: .leading, spacing: Theme.s4) {
                     Text("History").font(Theme.cardTitle).foregroundStyle(Theme.text)
                     Text("Last 100 copies stay on this Mac")
                         .font(Theme.caption)
@@ -524,7 +524,7 @@ struct DeskDetail: View {
                         .font(Theme.caption)
                         .foregroundStyle(Theme.secondary)
                 }
-                Spacer(minLength: 12)
+                Spacer(minLength: Theme.s12)
                 FlagToggle(
                     title: "Keep clipboard history",
                     isOn: Binding(
@@ -541,7 +541,7 @@ struct DeskDetail: View {
             }
             ThemeField(placeholder: "Search history", text: Binding(get: { model.clipQuery }, set: { model.clipQuery = $0 }), focus: model.searchFocus)
             if model.clipHistoryOn {
-                ClipHistoryPane()
+                ClipHistoryPane(model: model)
             } else {
                 ThemeCard {
                     Text("Clipboard history is off.")
@@ -557,9 +557,9 @@ struct DeskDetail: View {
         ThemePage {
             ThemeTitle(text: "Devices") { EmptyView() }
             ThemeCard(minHeight: 297) {
-                HStack(alignment: .top, spacing: 28) {
+                HStack(alignment: .top, spacing: Theme.s32) {
                     qrTile
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: Theme.s8) {
                         Text("Pairing PIN").font(Theme.caption).foregroundStyle(Theme.secondary)
                         Text(groupedCode(model.pin))
                             .font(Theme.pin)
@@ -578,11 +578,11 @@ struct DeskDetail: View {
                                 .foregroundStyle(Theme.text)
                             ThemeButton("Codes match", kind: .accent, expands: false) { model.confirmMatch() }
                         }
-                        HStack(spacing: 12) {
+                        HStack(spacing: Theme.s12) {
                             ThemeButton("New PIN", kind: .accent, expands: false) { model.newPin() }
                             ThemeButton("Forget phone", kind: .danger, expands: false) { model.forget() }
                         }
-                        .padding(.top, 4)
+                        .padding(.top, Theme.s4)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -598,7 +598,7 @@ struct DeskDetail: View {
                         .font(Theme.body)
                         .foregroundStyle(model.deviceLine(live) == DeviceLine.connected ? Theme.connected : Theme.secondary)
                 }
-                HStack(spacing: 12) {
+                HStack(spacing: Theme.s12) {
                     ThemeField(
                         placeholder: "Rename the paired phone",
                         text: Binding(get: { model.renameDraft }, set: { model.renameDraft = $0 }),
@@ -660,7 +660,7 @@ struct DeskDetail: View {
                     .interpolation(.none)
                     .resizable()
                     .scaledToFit()
-                    .padding(16)
+                    .padding(Theme.s16)
             }
         }
         .frame(width: 240, height: 240)
@@ -674,12 +674,12 @@ struct DeskDetail: View {
         ThemePage {
             ThemeTitle(text: "Settings") { EmptyView() }
             ThemeCard {
-                VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: Theme.s0) {
                     FlagToggle(
                         title: "Launch at login",
                         isOn: Binding(get: { model.launchAtLogin }, set: { _ in model.toggleLogin() })
                     )
-                    .padding(.vertical, 6)
+                    .padding(.vertical, Theme.s8)
                     ThemeDivider()
                     FlagToggle(
                         title: "Open scans automatically",
@@ -692,7 +692,7 @@ struct DeskDetail: View {
                             }
                         )
                     )
-                    .padding(.vertical, 6)
+                    .padding(.vertical, Theme.s8)
                 }
             }
             ThemeSection(text: "Auto-stop")
@@ -707,9 +707,9 @@ struct DeskDetail: View {
                 )
             }
             ThemeSection(text: "Lock the Mac when you leave")
-            LockPane()
+            LockPane(model: model)
             ThemeSection(text: "Phone trackpad")
-            TrackpadAskBanner()
+            TrackpadAskBanner(model: model)
             ThemeCard {
                 FlagToggle(
                     title: "Let the phone move the pointer and type",
@@ -719,10 +719,10 @@ struct DeskDetail: View {
                 ThemeButton("Show the Accessibility steps", expands: false) { model.explainPointer() }
             }
             ThemeCard {
-                HStack(alignment: .center, spacing: 12) {
+                HStack(alignment: .center, spacing: Theme.s12) {
                     ThemeButton("Send diagnostics") { model.saveDiagnostics() }
                     ThemeButton("Show setup again") { model.replaySetup() }
-                    Spacer(minLength: 8)
+                    Spacer(minLength: Theme.s8)
                     ResetBridgeButton(model: model)
                 }
             }
@@ -754,13 +754,13 @@ struct DeskDetail: View {
                     .foregroundStyle(Theme.secondary)
                 ThemeButton("Quit", expands: false) { model.quit() }
             }
-            MediaButtons()
+            MediaButtons(model: model)
         }
     }
 }
 
 private struct ResetBridgeButton: View {
-    @ObservedObject var model: LinkModel
+    var model: LinkModel
     @State private var confirm = false
 
     var body: some View {

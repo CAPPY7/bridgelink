@@ -1,47 +1,61 @@
+import AppKit
 import BridgeLinkCore
 import Foundation
 import SwiftUI
 
 enum Theme {
     static func paint(_ hex: String, opacity: Double = 1) -> Color {
+        let color = nsPaint(hex)
+        return Color(.sRGB, red: Double(color.redComponent), green: Double(color.greenComponent), blue: Double(color.blueComponent), opacity: opacity)
+    }
+
+    static func nsPaint(_ hex: String) -> NSColor {
         var raw = hex.trimmingCharacters(in: .whitespacesAndNewlines)
         if raw.hasPrefix("#") { raw.removeFirst() }
         var value: UInt64 = 0
         Scanner(string: raw).scanHexInt64(&value)
-        let red = Double((value >> 16) & 0xFF) / 255
-        let green = Double((value >> 8) & 0xFF) / 255
-        let blue = Double(value & 0xFF) / 255
-        return Color(.sRGB, red: red, green: green, blue: blue, opacity: opacity)
+        let red = CGFloat((value >> 16) & 0xFF) / 255
+        let green = CGFloat((value >> 8) & 0xFF) / 255
+        let blue = CGFloat(value & 0xFF) / 255
+        return NSColor(srgbRed: red, green: green, blue: blue, alpha: 1)
     }
 
-    static let window = paint(ThemeTokens.hex.window)
-    static let sidebar = paint(ThemeTokens.hex.sidebar)
-    static let sidebarDivider = paint(ThemeTokens.hex.sidebarDivider)
-    static let card = paint(ThemeTokens.hex.card)
-    static let cardBorder = paint(ThemeTokens.hex.cardBorder)
-    static let rowDivider = paint(ThemeTokens.hex.rowDivider)
-    static let selected = paint(ThemeTokens.hex.selected)
-    static let secondaryButton = paint(ThemeTokens.hex.secondaryButton)
-    static let secondaryBorder = paint(ThemeTokens.hex.secondaryBorder)
-    static let fieldBg = paint(ThemeTokens.hex.field)
-    static let fieldBorder = paint(ThemeTokens.hex.fieldBorder)
-    static let placeholder = paint(ThemeTokens.hex.placeholder)
-    static let accent = paint(ThemeTokens.hex.accent)
-    static let onAccent = paint(ThemeTokens.hex.onAccent)
-    static let text = paint(ThemeTokens.hex.text)
-    static let secondary = paint(ThemeTokens.hex.secondary)
-    static let sidebarItem = paint(ThemeTokens.hex.sidebarItem)
-    static let warning = paint(ThemeTokens.hex.warning)
-    static let dangerBorder = paint(ThemeTokens.hex.dangerBorder)
-    static let dangerText = paint(ThemeTokens.hex.dangerText)
-    static let toggleOff = paint(ThemeTokens.hex.toggleOff)
-    static let toggleOn = paint(ThemeTokens.hex.toggleOn)
-    static let mirrorBlack = paint(ThemeTokens.hex.mirror)
-    static let qr = paint(ThemeTokens.hex.qr)
-    static let drop = paint(ThemeTokens.hex.drop)
-    static let connected = paint(ThemeTokens.hex.connected)
-    static let failed = paint(ThemeTokens.hex.failed)
-    static let knob = paint(ThemeTokens.hex.knob)
+    /// Fixed light and dark. The window appearance picks one. No wallpaper colour.
+    static func adaptive(_ dark: String, _ light: String) -> Color {
+        Color(nsColor: NSColor(name: nil, dynamicProvider: { appearance in
+            let darkMode = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return nsPaint(darkMode ? dark : light)
+        }))
+    }
+
+    static let window = adaptive(ThemeTokens.hex.window, ThemeTokens.light.window)
+    static let sidebar = adaptive(ThemeTokens.hex.sidebar, ThemeTokens.light.sidebar)
+    static let sidebarDivider = adaptive(ThemeTokens.hex.sidebarDivider, ThemeTokens.light.sidebarDivider)
+    static let card = adaptive(ThemeTokens.hex.card, ThemeTokens.light.card)
+    static let cardBorder = adaptive(ThemeTokens.hex.cardBorder, ThemeTokens.light.cardBorder)
+    static let rowDivider = adaptive(ThemeTokens.hex.rowDivider, ThemeTokens.light.rowDivider)
+    static let selected = adaptive(ThemeTokens.hex.selected, ThemeTokens.light.selected)
+    static let secondaryButton = adaptive(ThemeTokens.hex.secondaryButton, ThemeTokens.light.secondaryButton)
+    static let secondaryBorder = adaptive(ThemeTokens.hex.secondaryBorder, ThemeTokens.light.secondaryBorder)
+    static let fieldBg = adaptive(ThemeTokens.hex.field, ThemeTokens.light.field)
+    static let fieldBorder = adaptive(ThemeTokens.hex.fieldBorder, ThemeTokens.light.fieldBorder)
+    static let placeholder = adaptive(ThemeTokens.hex.placeholder, ThemeTokens.light.placeholder)
+    static let accent = adaptive(ThemeTokens.hex.accent, ThemeTokens.light.accent)
+    static let onAccent = adaptive(ThemeTokens.hex.onAccent, ThemeTokens.light.onAccent)
+    static let text = adaptive(ThemeTokens.hex.text, ThemeTokens.light.text)
+    static let secondary = adaptive(ThemeTokens.hex.secondary, ThemeTokens.light.secondary)
+    static let sidebarItem = adaptive(ThemeTokens.hex.sidebarItem, ThemeTokens.light.sidebarItem)
+    static let warning = adaptive(ThemeTokens.hex.warning, ThemeTokens.light.warning)
+    static let dangerBorder = adaptive(ThemeTokens.hex.dangerBorder, ThemeTokens.light.dangerBorder)
+    static let dangerText = adaptive(ThemeTokens.hex.dangerText, ThemeTokens.light.dangerText)
+    static let toggleOff = adaptive(ThemeTokens.hex.toggleOff, ThemeTokens.light.toggleOff)
+    static let toggleOn = adaptive(ThemeTokens.hex.toggleOn, ThemeTokens.light.toggleOn)
+    static let mirrorBlack = adaptive(ThemeTokens.hex.mirror, ThemeTokens.light.mirror)
+    static let qr = adaptive(ThemeTokens.hex.qr, ThemeTokens.light.qr)
+    static let drop = adaptive(ThemeTokens.hex.drop, ThemeTokens.light.drop)
+    static let connected = adaptive(ThemeTokens.hex.connected, ThemeTokens.light.connected)
+    static let failed = adaptive(ThemeTokens.hex.failed, ThemeTokens.light.failed)
+    static let knob = adaptive(ThemeTokens.hex.knob, ThemeTokens.light.knob)
 
     static let hexWindow = ThemeTokens.hex.window
     static let hexSidebar = ThemeTokens.hex.sidebar
@@ -84,6 +98,29 @@ enum Theme {
     static let section = Font.system(size: 11, weight: .medium)
     static let brand = Font.system(size: 15, weight: .bold)
     static let listen = Font.system(size: 13, weight: .regular)
+    static let mark = Font.system(size: 13, weight: .bold)
+    static let rowTitle = Font.system(size: 16, weight: .semibold)
+
+    static let s0: CGFloat = 0
+    static let s4: CGFloat = 4
+    static let s8: CGFloat = 8
+    static let s12: CGFloat = 12
+    static let s16: CGFloat = 16
+    static let s24: CGFloat = 24
+    static let s32: CGFloat = 32
+    static let hit: CGFloat = 28
+    static let control: CGFloat = 40
+    static let bodyPoint: CGFloat = 16
+    static let radiusS: CGFloat = 8
+    static let radiusM: CGFloat = 10
+    static let radiusL: CGFloat = 14
+    static let windowMinW: CGFloat = 800
+    static let windowMinH: CGFloat = 500
+    static let windowMaxW: CGFloat = 1920
+    static let windowMaxH: CGFloat = 1200
+    static let sidebarMin: CGFloat = 200
+    static let sidebarIdeal: CGFloat = 232
+    static let sidebarMax: CGFloat = 280
 }
 
 struct ThemePage<Content: View>: View {
@@ -172,22 +209,29 @@ struct ThemeEmpty: View {
 
 struct ThemeButton: View {
     enum Kind { case accent, secondary, danger }
+    enum Preview { case rest, hover, pressed, focused }
 
     let title: String
     var kind: Kind = .secondary
-    var height: CGFloat = 40
+    var height: CGFloat = Theme.control
     var expands: Bool = false
     var dimmed: Bool = false
     var access: String? = nil
+    var enabled: Bool = true
+    var loading: Bool = false
+    var preview: Preview = .rest
     let action: () -> Void
 
     init(
         _ title: String,
         kind: Kind = .secondary,
-        height: CGFloat = 40,
+        height: CGFloat = Theme.control,
         expands: Bool = false,
         dimmed: Bool = false,
         access: String? = nil,
+        enabled: Bool = true,
+        loading: Bool = false,
+        preview: Preview = .rest,
         action: @escaping () -> Void
     ) {
         self.title = title
@@ -196,31 +240,61 @@ struct ThemeButton: View {
         self.expands = expands
         self.dimmed = dimmed
         self.access = access
+        self.enabled = enabled
+        self.loading = loading
+        self.preview = preview
         self.action = action
+    }
+
+    /// Loading keeps the height the caller asked for. The label stays in the layout.
+    static func reservedHeight(asked: CGFloat, loading: Bool) -> CGFloat {
+        _ = loading
+        return asked
     }
 
     var body: some View {
         Button(action: action) {
-            Text(title)
-                .font(Theme.button)
-                .foregroundStyle(foreground)
-                .lineLimit(1)
-                .fixedSize(horizontal: !expands, vertical: false)
-                .padding(.horizontal, 14)
-                .frame(maxWidth: expands ? .infinity : nil)
-                .frame(height: height)
-                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(background))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .stroke(border, lineWidth: kind == .accent ? 0 : 1)
-                )
-                .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            ZStack {
+                Text(title)
+                    .font(Theme.button)
+                    .foregroundStyle(foreground)
+                    .lineLimit(1)
+                    .opacity(loading ? 0 : 1)
+                if loading {
+                    ProgressView().controlSize(.small)
+                }
+            }
+            .fixedSize(horizontal: !expands, vertical: false)
+            .padding(.horizontal, Theme.s16)
+            .frame(maxWidth: expands ? .infinity : nil)
+            .frame(height: Self.reservedHeight(asked: height, loading: loading))
+            .background(RoundedRectangle(cornerRadius: Theme.radiusM, style: .continuous).fill(background))
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.radiusM, style: .continuous)
+                    .stroke(border, lineWidth: kind == .accent ? 0 : 1)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.radiusM, style: .continuous)
+                    .stroke(Theme.accent, lineWidth: showFocus ? 2 : 0)
+            )
+            .overlay(Color.white.opacity(showHover && !showPressed ? 0.10 : 0))
+            .contentShape(RoundedRectangle(cornerRadius: Theme.radiusM, style: .continuous))
         }
-        .buttonStyle(.plain)
-        .opacity(dimmed ? 0.5 : 1)
+        .buttonStyle(ThemePressStyle(force: preview == .pressed))
+        .disabled(!enabled || loading)
+        .opacity((!enabled || dimmed) ? 0.45 : 1)
+        .onHover { hovered = $0 }
+        .focused($focused)
         .accessibilityLabel(access ?? title)
         .help(access ?? title)
     }
+
+    @State private var hovered = false
+    @FocusState private var focused: Bool
+
+    private var showHover: Bool { hovered || preview == .hover }
+    private var showPressed: Bool { preview == .pressed }
+    private var showFocus: Bool { focused || preview == .focused }
 
     private var foreground: Color {
         switch kind {
@@ -243,6 +317,50 @@ struct ThemeButton: View {
         case .secondary: return Theme.secondaryBorder
         case .danger: return Theme.dangerBorder
         }
+    }
+}
+
+private struct ThemePressStyle: ButtonStyle {
+    var force = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .overlay(Color.black.opacity((configuration.isPressed || force) ? 0.12 : 0))
+    }
+}
+
+struct ThemeIconButton: View {
+    let symbol: String
+    let helpText: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(Theme.cardTitle)
+                .frame(width: Theme.hit, height: Theme.hit)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(helpText)
+        .accessibilityLabel(helpText)
+    }
+}
+
+struct ThemeRow: View {
+    let title: String
+    var selected = false
+
+    var body: some View {
+        HStack(spacing: Theme.s8) {
+            Text(title).font(Theme.body).foregroundStyle(Theme.text)
+            Spacer(minLength: Theme.s0)
+        }
+        .padding(.horizontal, Theme.s12)
+        .frame(maxWidth: .infinity, minHeight: Theme.hit, alignment: .leading)
+        .background(selected ? Theme.selected : Color.clear)
+        .contentShape(Rectangle())
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -395,6 +513,44 @@ func clipWhen(_ at: Int64, now: Date = Date()) -> String {
 
 func bridgeVersionLine() -> String {
     let bundled = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-    if bundled.isEmpty { return "BridgeLink 1.1.9" }
+    if bundled.isEmpty { return "BridgeLink 1.2.0" }
     return "BridgeLink \(bundled)"
+}
+
+/// States of the shared components. ShotBook writes this. Not a product page.
+struct ComponentBoard: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.s16) {
+            Text("Components").font(Theme.pageTitle).foregroundStyle(Theme.text)
+            HStack(spacing: Theme.s8) {
+                ThemeButton("Primary", kind: .accent) {}
+                ThemeButton("Hover", kind: .accent, preview: .hover) {}
+                ThemeButton("Pressed", kind: .accent, preview: .pressed) {}
+                ThemeButton("Focused", kind: .accent, preview: .focused) {}
+            }
+            HStack(spacing: Theme.s8) {
+                ThemeButton("Secondary") {}
+                ThemeButton("Disabled", enabled: false) {}
+                ThemeButton("Loading", kind: .accent, loading: true) {}
+                ThemeButton("Danger", kind: .danger) {}
+                ThemeIconButton(symbol: "bell", helpText: "Notifications") {}
+            }
+            ThemeField(placeholder: "Note", text: .constant(""))
+            ThemeCard {
+                ThemeSection(text: "Section")
+                Text("Card").font(Theme.body).foregroundStyle(Theme.text)
+            }
+            ThemeEmpty(title: "Empty", line: "Nothing here yet.", height: 120)
+            ThemeRow(title: "List row", selected: true)
+            ThemeRow(title: "Other row", selected: false)
+            HStack(spacing: Theme.s8) {
+                LinkDot(phase: .paired("Pixel"))
+                LinkDot(phase: .listening)
+                LinkDot(phase: .failed("Off"))
+            }
+        }
+        .padding(Theme.s24)
+        .frame(width: 880, alignment: .leading)
+        .background(Theme.window)
+    }
 }

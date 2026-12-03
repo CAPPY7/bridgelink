@@ -3,7 +3,7 @@ import BridgeLinkCore
 import SwiftUI
 
 struct TrackpadAskBanner: View {
-    @EnvironmentObject private var model: LinkModel
+    var model: LinkModel
     @Environment(\.pageStamp) private var pageStamp
 
     var body: some View {
@@ -13,7 +13,7 @@ struct TrackpadAskBanner: View {
                 Text(model.trackpadBanner().text)
                     .font(Theme.body)
                     .foregroundStyle(Theme.text)
-                HStack(spacing: 12) {
+                HStack(spacing: Theme.s12) {
                     ThemeButton(TrackpadAsk.allow, kind: .accent, expands: false) { MacTrackpad.allow(model) }
                         .help("Allow the phone to move the pointer")
                     ThemeButton(TrackpadAsk.notNow, expands: false) { MacTrackpad.notNow(model) }

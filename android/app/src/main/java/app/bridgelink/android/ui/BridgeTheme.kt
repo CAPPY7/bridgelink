@@ -1,6 +1,5 @@
 package app.bridgelink.android.ui
 
-import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -34,8 +33,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,7 +43,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -79,16 +75,31 @@ private val DarkColors = darkColorScheme(
     onSurfaceVariant = Color(0xFFB7C2BE),
 )
 
+object BridgeTokens {
+    val s0 = 0.dp
+    val s4 = 4.dp
+    val s8 = 8.dp
+    val s12 = 12.dp
+    val s16 = 16.dp
+    val s24 = 24.dp
+    val s32 = 32.dp
+    val buttonMin = 48.dp
+    val icon = 48.dp
+    val preview = 176.dp
+    val dot = 16.dp
+    val radius = 16.dp
+    val label = 12.sp
+    val body = 16.sp
+    val bodySmall = 14.sp
+    val button = 16.sp
+    val connected = Color(0xFF1B8A4A)
+    val waiting = Color(0xFFC47B00)
+    val idle = Color(0xFF8B949E)
+}
+
 @Composable
 fun BridgeApp(model: PhoneModel, actions: PhoneActions) {
-    val dark = isSystemInDarkTheme()
-    val context = LocalContext.current
-    val colors = when {
-        Build.VERSION.SDK_INT >= 31 && dark -> dynamicDarkColorScheme(context)
-        Build.VERSION.SDK_INT >= 31 -> dynamicLightColorScheme(context)
-        dark -> DarkColors
-        else -> LightColors
-    }
+    val colors = if (isSystemInDarkTheme()) DarkColors else LightColors
     MaterialTheme(colorScheme = colors) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             PhoneShell(model, actions)
@@ -134,8 +145,8 @@ private fun PhoneShell(model: PhoneModel, actions: PhoneActions) {
             if (model.askPair) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     Column(
-                        modifier = Modifier.padding(24.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.padding(BridgeTokens.s24),
+                        verticalArrangement = Arrangement.spacedBy(BridgeTokens.s12),
                     ) {
                         Text(model.pairTitle, style = MaterialTheme.typography.headlineMedium)
                         Text(model.pairDetail, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -153,11 +164,11 @@ private fun BottomNav(model: PhoneModel) {
     val primary = listOf(Page.Home, Page.Send, Page.Notifications, Page.Messages, Page.Files)
     val extra = listOf(Page.Remote, Page.Mirror, Page.History, Page.Settings)
     var moreOpen by remember { mutableStateOf(false) }
-    Surface(tonalElevation = 3.dp) {
+    Surface(tonalElevation = BridgeTokens.s4) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 8.dp),
+                .padding(horizontal = BridgeTokens.s4, vertical = BridgeTokens.s8),
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
             primary.forEach { page ->
@@ -189,16 +200,16 @@ private fun NavPill(page: Page, selected: Boolean, onClick: () -> Unit) {
     val content = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(BridgeTokens.radius),
         color = background,
         modifier = Modifier.testTag("nav-" + page.name.lowercase()),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = BridgeTokens.s8, vertical = BridgeTokens.s8),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(page.icon(), contentDescription = page.title, tint = content)
-            Text(page.label, color = content, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Text(page.label, color = content, fontSize = BridgeTokens.label, fontWeight = FontWeight.Medium)
         }
     }
 }
@@ -210,16 +221,16 @@ private fun MorePill(selected: Boolean, onClick: () -> Unit) {
     val content = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(BridgeTokens.radius),
         color = background,
         modifier = Modifier.testTag("nav-more"),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = BridgeTokens.s8, vertical = BridgeTokens.s8),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(Icons.Filled.MoreHoriz, contentDescription = "More", tint = content)
-            Text("More", color = content, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Text("More", color = content, fontSize = BridgeTokens.label, fontWeight = FontWeight.Medium)
         }
     }
 }

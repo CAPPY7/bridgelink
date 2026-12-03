@@ -2,8 +2,15 @@ import SwiftUI
 import BridgeLinkCore
 
 enum DeskTab: String, CaseIterable, Identifiable, Equatable {
-    // Same order as the sidebar, so the arrow keys walk it top to bottom.
+    // Command-1 to Command-9 stay on ShortcutMap. This list is the sidebar, top to bottom.
     case home, notifications, messages, files, clipboard, shared, mirror, webcam, photos, devices, settings
+
+    static let sidebarOrder: [DeskTab] = [
+        .home, .devices, .notifications,
+        .mirror, .webcam, .photos,
+        .files, .clipboard, .shared,
+        .messages, .settings,
+    ]
 
     var id: String { rawValue }
 
@@ -40,25 +47,60 @@ enum DeskTab: String, CaseIterable, Identifiable, Equatable {
     }
 }
 
-/// The main window. Always dark. The menu bar stays a short panel.
+/// Sidebar row used by the split view. The whole row is the hit target.
+struct DeskSideRow: View {
+    static let hit = Theme.hit
+
+    let title: String
+    let symbol: String
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Theme.s8) {
+                Image(systemName: symbol)
+                    .font(Theme.cardTitle)
+                    .frame(width: Theme.s16)
+                Text(title)
+                    .font(Theme.sidebarFont)
+                Spacer(minLength: Theme.s0)
+            }
+            .foregroundStyle(selected ? Theme.text : Theme.sidebarItem)
+            .padding(.horizontal, Theme.s8)
+            .frame(maxWidth: .infinity, minHeight: Self.hit, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(title)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(selected ? AccessibilityTraits.isSelected : [])
+    }
+}
+
+/// The main window. Sidebar sections follow the design record. The menu bar stays a short panel.
 struct DeskWindow: View {
     @EnvironmentObject private var model: LinkModel
-    @State private var tab: DeskTab
+    @State private var tab: DeskTab?
+    @State private var columnVisibility = NavigationSplitViewVisibility.all
     @FocusState private var sidebarFocused: Bool
 
     init(tab: DeskTab = .home) {
         _tab = State(initialValue: tab)
     }
 
+    private var page: DeskTab { tab ?? .home }
+
     var body: some View {
-        HStack(spacing: 0) {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             sidebar
-            DeskDetail(tab: $tab)
+        } detail: {
+            DeskDetail(model: model, tab: Binding(get: { page }, set: { tab = $0 }))
+                .toolbar { toolbar }
         }
-        .frame(minWidth: 980, minHeight: 640)
+        .frame(minWidth: Theme.windowMinW, minHeight: Theme.windowMinH)
         .overlay(alignment: .bottom) { ToastView(store: model.toast) }
         .background(Theme.window)
-        .preferredColorScheme(.dark)
         .tint(Theme.accent)
         .bridgeDrop(model)
         .animation(.easeInOut(duration: 0.18), value: tab)
@@ -74,42 +116,18 @@ struct DeskWindow: View {
     }
 
     private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 10) {
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(Theme.accent)
-                    .frame(width: 26, height: 26)
-                    .overlay(
-                        Image(systemName: "link")
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(Theme.onAccent)
-                    )
-                Text("BridgeLink")
-                    .font(Theme.brand)
-                    .foregroundStyle(Theme.text)
-            }
-            .padding(.horizontal, 10)
-            .padding(.top, 8)
-            .padding(.bottom, 14)
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("BridgeLink")
-
-            // Connect matches the design exactly. Photos is a real feature the design does not show; it sits in
-            // Tools where the design has Automations (not built: there is nothing for it to open yet).
-            sideGroup("Connect", [.home, .notifications, .messages, .files, .clipboard])
-            sideGroup("Tools", [.shared, .mirror, .webcam, .photos])
-            sideGroup("System", [.devices, .settings])
-            Spacer(minLength: 0)
+        List(selection: $tab) {
+            Section("Phone") { rows([.home, .devices, .notifications]) }
+            Section("Media") { rows([.mirror, .webcam, .photos]) }
+            Section("Files") { rows([.files, .clipboard, .shared]) }
+            Section("Messages") { rows([.messages]) }
+            Section("Settings") { rows([.settings]) }
         }
-        .padding(.horizontal, 12)
-        .padding(.top, 18)
-        .padding(.bottom, 12)
-        .frame(width: 232)
-        .frame(maxHeight: .infinity, alignment: .top)
+        .listStyle(.sidebar)
+        .scrollContentBackground(.hidden)
         .background(Theme.sidebar)
-        .overlay(alignment: .trailing) {
-            Rectangle().fill(Theme.sidebarDivider).frame(width: 1)
-        }
+        .navigationSplitViewColumnWidth(min: Theme.sidebarMin, ideal: Theme.sidebarIdeal, max: Theme.sidebarMax)
+        .navigationTitle("BridgeLink")
         .focusable()
         .focused($sidebarFocused)
         .onMoveCommand { direction in
@@ -120,56 +138,36 @@ struct DeskWindow: View {
         .accessibilityElement(children: .contain)
     }
 
-    private func sideGroup(_ title: String, _ tabs: [DeskTab]) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title)
-                .font(Theme.section)
-                .tracking(0.8)
-                .textCase(.uppercase)
-                .foregroundStyle(Theme.secondary)
-                .padding(.leading, 10)
-                .padding(.top, 14)
-                .padding(.bottom, 4)
-                .accessibilityAddTraits(.isHeader)
-            ForEach(tabs) { item in
-                sideRow(item)
+    private func rows(_ tabs: [DeskTab]) -> some View {
+        ForEach(tabs) { item in
+            DeskSideRow(title: item.title, symbol: item.symbol, selected: page == item) {
+                tab = item
             }
+            .tag(item)
+            .listRowBackground(page == item ? Theme.selected : Color.clear)
         }
-    }
-
-    private func sideRow(_ item: DeskTab) -> some View {
-        let on = tab == item
-        return Button {
-            tab = item
-        } label: {
-            HStack(spacing: 10) {
-                Image(systemName: item.symbol)
-                    .font(.system(size: 15))
-                    .frame(width: 18)
-                Text(item.title)
-                    .font(Theme.sidebarFont)
-                Spacer(minLength: 0)
-            }
-            .foregroundStyle(on ? Theme.text : Theme.sidebarItem)
-            .padding(.horizontal, 10)
-            .frame(height: 38)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(on ? Theme.selected : Color.clear)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-            // The whole row is clickable, not only the icon and the words.
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help(item.title)
-        .accessibilityLabel(item.title)
-        .accessibilityAddTraits(on ? AccessibilityTraits.isSelected : [])
     }
 
     private func move(_ delta: Int) {
-        let items = DeskTab.allCases
-        guard let index = items.firstIndex(of: tab) else { return }
+        let items = DeskTab.sidebarOrder
+        guard let index = items.firstIndex(of: page) else { return }
         let next = min(items.count - 1, max(0, index + delta))
         tab = items[next]
+    }
+
+    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            switch page {
+            case .messages:
+                Button("Refresh") { model.askSms() }.help("Refresh messages")
+            case .photos:
+                Button("Refresh") { model.askPhotos(0) }.help("Refresh photos")
+            case .notifications:
+                Button("Refresh") { model.reloadNotes() }.help("Refresh notifications")
+            default:
+                EmptyView()
+            }
+        }
     }
 
     private var shortcutKeys: some View {
@@ -180,7 +178,7 @@ struct DeskWindow: View {
                 }
                 .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
                 .opacity(0)
-                .frame(width: 0, height: 0)
+                .frame(width: Theme.s0, height: Theme.s0)
             }
             Button("Search") {
                 model.searchFocus = false
@@ -188,11 +186,11 @@ struct DeskWindow: View {
             }
                 .keyboardShortcut("f", modifiers: .command)
                 .opacity(0)
-                .frame(width: 0, height: 0)
+                .frame(width: Theme.s0, height: Theme.s0)
             Button("Send note") { model.sendNoteOrLink() }
                 .keyboardShortcut(.return, modifiers: .command)
                 .opacity(0)
-                .frame(width: 0, height: 0)
+                .frame(width: Theme.s0, height: Theme.s0)
         }
     }
 }

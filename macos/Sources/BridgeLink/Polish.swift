@@ -57,11 +57,11 @@ extension LinkModel {
 }
 
 struct FirstRunView: View {
-    @EnvironmentObject private var model: LinkModel
+    var model: LinkModel
     @State private var step = 0
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: Theme.s16) {
             Text("Set up BridgeLink").font(.title2.weight(.semibold))
             Text(stepTitle).font(.headline)
             Text(stepBody).font(.body).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -92,7 +92,7 @@ struct FirstRunView: View {
                 .keyboardShortcut(.defaultAction)
             }
         }
-        .padding(24)
+        .padding(Theme.s24)
         .frame(width: 440)
         .tint(Theme.accent)
     }

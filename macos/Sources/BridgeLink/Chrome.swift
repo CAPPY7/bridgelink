@@ -37,9 +37,9 @@ struct EmptyNote: View {
     let line: String
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: Theme.s8) {
             Image(systemName: symbol)
-                .font(.system(size: 28))
+                .font(Theme.pageTitle)
                 .foregroundStyle(Theme.secondary)
                 .accessibilityLabel(title)
                 .help(title)
@@ -47,7 +47,7 @@ struct EmptyNote: View {
             Text(line).font(Theme.caption).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 12)
+        .padding(.vertical, Theme.s12)
     }
 }
 
@@ -55,8 +55,8 @@ struct CardBox<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8, content: content)
-            .padding(18)
+        VStack(alignment: .leading, spacing: Theme.s8, content: content)
+            .padding(Theme.s16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.cardBorder, lineWidth: 1))

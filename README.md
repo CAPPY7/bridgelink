@@ -1,6 +1,6 @@
 # BridgeLink
 
-Installable link between an Android phone and a Mac menu-bar app. Version 1.1.9.
+Installable link between an Android phone and a Mac menu-bar app. Version 1.2.0.
 
 Downloads, after the release workflow runs: https://github.com/CAPPY7/bridgelink/releases/latest
 
@@ -28,6 +28,8 @@ Light and dark follow the system. A screen that is not built yet says so.
 <img src="docs/screenshots/mac-popover-dark.png" alt="Mac menu bar in dark mode" width="280">
 
 ### Mac window
+
+The window is a sidebar (Phone, Media, Files, Messages, Settings) and the page beside it. Light and dark use the fixed BridgeLink colours, not the wallpaper.
 
 <img src="docs/screenshots/mac-home.png" alt="Mac home" width="320">
 <img src="docs/screenshots/mac-home-dark.png" alt="Mac home in dark mode" width="320">

@@ -40,17 +40,17 @@ final class SixHold: ObservableObject {
 }
 
 struct MirrorPane: View {
-    @EnvironmentObject private var model: LinkModel
+    var model: LinkModel
 
     var body: some View {
-        MirrorBody(six: model.six, live: model.mirrorLive)
+        MirrorBody(model: model, six: model.six, live: model.mirrorLive)
     }
 }
 
 private struct MirrorBody: View {
+    var model: LinkModel
     @ObservedObject var six: SixHold
     @ObservedObject var live: MirrorLive
-    @EnvironmentObject private var model: LinkModel
 
     var body: some View {
         ThemePage {
@@ -59,7 +59,7 @@ private struct MirrorBody: View {
                 .font(Theme.listen)
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 12) {
+            HStack(spacing: Theme.s12) {
                 Text("Quality").font(Theme.caption).foregroundStyle(Theme.secondary)
                 ThemeChoices(
                     options: [("Low", "low"), ("Medium", "medium"), ("High", "high")],
@@ -67,7 +67,7 @@ private struct MirrorBody: View {
                     access: "Quality"
                 )
                 .frame(maxWidth: 320)
-                Spacer(minLength: 8)
+                Spacer(minLength: Theme.s8)
                 ThemeButton("Stop") { model.stopMirror() }
                 ThemeButton("Start mirror", kind: .accent) { model.startMirror() }
             }
@@ -76,7 +76,7 @@ private struct MirrorBody: View {
                 .font(Theme.body)
                 .foregroundStyle(Theme.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: 8) {
+            HStack(spacing: Theme.s8) {
                 ThemeButton("Back", height: 32) { model.sendControl("back", 0, 0, 0, 0, "") }
                 ThemeButton("Home", height: 32) { model.sendControl("home", 0, 0, 0, 0, "") }
                 ThemeButton("Recents", height: 32) { model.sendControl("recents", 0, 0, 0, 0, "") }
@@ -95,61 +95,30 @@ private struct MirrorBody: View {
     }
 
     private var picture: some View {
-        let height = max(400, StageSix.paneHeight(six.picW, six.picH, 711))
-        return GeometryReader { geo in
-            ZStack {
-                Theme.mirrorBlack
-                if let image = six.mirror {
-                    Image(nsImage: image).resizable().scaledToFit()
-                }
-                if six.mirror == nil {
-                    Text(live.line)
-                        .font(Theme.body)
-                        .foregroundStyle(Theme.secondary)
-                        .multilineTextAlignment(.center)
-                        .padding(24)
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.cardBorder, lineWidth: 1))
-            .gesture(DragGesture(minimumDistance: 0).onEnded { value in
-                let viewW = Int(geo.size.width)
-                let viewH = Int(geo.size.height)
-                guard let start = StageSix.picturePoint(
-                    viewW: viewW, viewH: viewH, picW: six.picW, picH: six.picH,
-                    px: Int(value.startLocation.x), py: Int(value.startLocation.y)
-                ), let end = StageSix.picturePoint(
-                    viewW: viewW, viewH: viewH, picW: six.picW, picH: six.picH,
-                    px: Int(value.location.x), py: Int(value.location.y)
-                ) else { return }
-                let moved = abs(start.0 - end.0) + abs(start.1 - end.1) > 80
-                model.sendControl(moved ? "drag" : "tap", start.0, start.1, end.0, end.1, "")
-            })
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(live.line)
+        MirrorPicture(image: six.mirror, line: live.line, picW: six.picW, picH: six.picH) { kind, a, b, c, d in
+            model.sendControl(kind, a, b, c, d, "")
         }
-        .frame(height: CGFloat(height))
     }
 }
 
 struct WebcamPane: View {
-    @EnvironmentObject private var model: LinkModel
+    var model: LinkModel
 
     var body: some View {
-        WebcamBody(six: model.six)
+        WebcamBody(model: model, six: model.six)
     }
 }
 
 private struct WebcamBody: View {
+    var model: LinkModel
     @ObservedObject var six: SixHold
-    @EnvironmentObject private var model: LinkModel
 
     var body: some View {
         ThemePage {
             ThemeTitle(text: "Webcam") { EmptyView() }
             Text(six.camStatus).font(Theme.body).foregroundStyle(Theme.secondary)
             Text(StageSix.camNote).font(Theme.caption).foregroundStyle(Theme.secondary)
-            HStack(spacing: 8) {
+            HStack(spacing: Theme.s8) {
                 ThemeButton(six.facing == "front" ? "Front camera" : "Back camera", height: 32) {
                     six.facing = six.facing == "front" ? "back" : "front"
                     if six.camOn { model.updateCamera() }
@@ -172,7 +141,7 @@ private struct WebcamBody: View {
                     if six.camOn { model.updateCamera() }
                 }
             }
-            HStack(spacing: 8) {
+            HStack(spacing: Theme.s8) {
                 ThemeButton("Start camera", kind: .accent) { model.startCamera() }
                 ThemeButton("Stop") { model.stopCamera() }
             }

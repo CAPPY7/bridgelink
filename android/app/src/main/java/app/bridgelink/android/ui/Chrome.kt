@@ -27,12 +27,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.alpha
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
 
 @Composable
 fun PageScroll(content: @Composable ColumnScope.() -> Unit) {
@@ -41,46 +42,86 @@ fun PageScroll(content: @Composable ColumnScope.() -> Unit) {
             .fillMaxSize()
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(BridgeTokens.s24),
+        verticalArrangement = Arrangement.spacedBy(BridgeTokens.s12),
         content = content,
     )
 }
 
 @Composable
 fun SectionCard(content: @Composable ColumnScope.() -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(BridgeTokens.radius)) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(BridgeTokens.s16),
+            verticalArrangement = Arrangement.spacedBy(BridgeTokens.s8),
             content = content,
         )
     }
 }
 
 @Composable
-fun BigButton(text: String, tag: String = "", onClick: () -> Unit, tonal: Boolean = false) {
-    val base = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+fun BigButton(
+    text: String,
+    tag: String = "",
+    onClick: () -> Unit,
+    tonal: Boolean = false,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+) {
+    val base = Modifier.fillMaxWidth().heightIn(min = BridgeTokens.buttonMin)
     val modifier = if (tag.isEmpty()) base else base.testTag(tag)
-    if (tonal) {
-        FilledTonalButton(onClick = onClick, modifier = modifier) {
-            Text(text, fontSize = 16.sp)
-        }
-    } else {
-        Button(onClick = onClick, modifier = modifier) {
-            Text(text, fontSize = 16.sp)
+    val label: @Composable () -> Unit = {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text,
+                fontSize = BridgeTokens.button,
+                modifier = Modifier.alpha(if (loading) 0f else 1f),
+            )
+            if (loading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(BridgeTokens.s16).testTag(if (tag.isEmpty()) "loading" else "$tag-loading"),
+                    strokeWidth = BridgeTokens.s4,
+                )
+            }
         }
     }
+    if (tonal) {
+        FilledTonalButton(onClick = onClick, enabled = enabled && !loading, modifier = modifier) { label() }
+    } else {
+        Button(onClick = onClick, enabled = enabled && !loading, modifier = modifier) { label() }
+    }
+}
+
+@Composable
+fun BridgeRow(title: String, selected: Boolean = false, onClick: () -> Unit) {
+    TextButton(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = BridgeTokens.buttonMin)) {
+        Text(
+            title,
+            modifier = Modifier.fillMaxWidth(),
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+@Composable
+fun BridgeConfirm(title: String, body: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Text(body) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(confirm) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
 
 @Composable
 fun EmptyState(icon: ImageVector, title: String, line: String) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = BridgeTokens.s32, bottom = BridgeTokens.s12),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(BridgeTokens.s8),
     ) {
-        Icon(icon, contentDescription = title, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
+        Icon(icon, contentDescription = title, modifier = Modifier.size(BridgeTokens.icon), tint = MaterialTheme.colorScheme.primary)
         Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         Text(
             line,
@@ -111,19 +152,19 @@ fun TransferLine(detail: String) {
 @Composable
 fun ConnectionDot(kind: String) {
     val target = when (kind) {
-        "on" -> Color(0xFF1B8A4A)
-        "wait" -> Color(0xFFC47B00)
-        else -> Color(0xFF8B949E)
+        "on" -> BridgeTokens.connected
+        "wait" -> BridgeTokens.waiting
+        else -> BridgeTokens.idle
     }
     val color by animateColorAsState(target, label = "dot")
-    Box(Modifier.size(14.dp).clip(CircleShape).background(color))
+    Box(Modifier.size(BridgeTokens.dot).clip(CircleShape).background(color))
 }
 
 @Composable
 fun BatteryCard(label: String, value: String, modifier: Modifier = Modifier) {
-    Card(modifier = modifier, shape = RoundedCornerShape(20.dp)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+    Card(modifier = modifier, shape = RoundedCornerShape(BridgeTokens.radius)) {
+        Column(Modifier.padding(BridgeTokens.s16), verticalArrangement = Arrangement.spacedBy(BridgeTokens.s4)) {
+            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = BridgeTokens.bodySmall)
             Text(value, style = MaterialTheme.typography.titleLarge)
         }
     }
@@ -138,9 +179,9 @@ fun RecentList(lines: List<String>) {
         )
         return
     }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(BridgeTokens.s8)) {
         lines.take(6).forEach { line ->
-            Text(line, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp)
+            Text(line, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = BridgeTokens.body)
         }
     }
 }

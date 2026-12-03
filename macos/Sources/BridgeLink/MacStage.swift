@@ -200,7 +200,7 @@ final class DropTarget: NSView {
         bounds.fill()
         let text = "Drop files to send" as NSString
         text.draw(at: NSPoint(x: 28, y: 48), withAttributes: [
-            .font: NSFont.systemFont(ofSize: 16, weight: .medium),
+            .font: NSFont.systemFont(ofSize: Theme.bodyPoint, weight: .medium),
         ])
     }
 }
