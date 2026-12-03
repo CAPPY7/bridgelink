@@ -23,8 +23,9 @@ final class Round20Tests: XCTestCase {
 
     func testPerfSidebarAlone() {
         var tab: DeskTab? = .home
+        let session = quietModel().session
         PerfReport.measure("mac.sidebar", limitMs: 8000) {
-            let host = NSHostingView(rootView: DeskSidebar(tab: Binding(get: { tab }, set: { tab = $0 })).frame(width: 240, height: 640))
+            let host = NSHostingView(rootView: DeskSidebar(tab: Binding(get: { tab }, set: { tab = $0 }), session: session).frame(width: 240, height: 640))
             host.frame = NSRect(x: 0, y: 0, width: 240, height: 640)
             host.layoutSubtreeIfNeeded()
         }

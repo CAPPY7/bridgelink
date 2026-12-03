@@ -94,7 +94,7 @@ struct DeskWindow: View {
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
-            DeskSidebar(tab: $tab)
+            DeskSidebar(tab: $tab, session: model.session)
         } detail: {
             DeskDetail(model: model, tab: Binding(get: { page }, set: { tab = $0 }))
                 .toolbar { toolbar }
@@ -125,9 +125,6 @@ struct DeskWindow: View {
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .principal) {
-            LinkToolbar(session: model.session)
-        }
         ToolbarItem(placement: .primaryAction) {
             switch page {
             case .messages:
@@ -146,6 +143,7 @@ struct DeskWindow: View {
 /// Sidebar alone, so a timing test does not also build the detail pane.
 struct DeskSidebar: View {
     @Binding var tab: DeskTab?
+    @ObservedObject var session: LinkSessionStore
     @FocusState private var sidebarFocused: Bool
 
     private var page: DeskTab { tab ?? .home }
@@ -163,6 +161,12 @@ struct DeskSidebar: View {
         .background(Theme.sidebar)
         .navigationSplitViewColumnWidth(min: Theme.sidebarMin, ideal: Theme.sidebarIdeal, max: Theme.sidebarMax)
         .navigationTitle("BridgeLink")
+        .safeAreaInset(edge: .bottom) {
+            LinkToolbar(session: session)
+                .padding(.horizontal, Theme.s12)
+                .padding(.vertical, Theme.s8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
         .focusable()
         .focused($sidebarFocused)
         .onMoveCommand { direction in
