@@ -10,9 +10,13 @@ struct TrackpadAskBanner: View {
         let _ = pageStamp
         if TrackpadAsk.shows(model.trackpadAsk) {
             ThemeCard {
-                Text(model.trackpadBanner().text)
-                    .font(Theme.body)
-                    .foregroundStyle(Theme.text)
+                HStack(spacing: Theme.s12) {
+                    ThemeWell(symbol: "hand.point.up.left")
+                    Text(model.trackpadBanner().text)
+                        .font(Theme.body)
+                        .foregroundStyle(Theme.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 HStack(spacing: Theme.s12) {
                     ThemeButton(TrackpadAsk.allow, kind: .accent, expands: false) { TrackpadAskBanner.allow(model) }
                         .help("Allow the phone to move the pointer")

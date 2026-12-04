@@ -9,12 +9,11 @@ struct ToastView: View {
         Group {
             if !store.text.isEmpty {
                 Text(store.text)
-                    .font(Theme.body)
-                    .foregroundStyle(Theme.text)
+                    .font(Theme.button)
+                    .foregroundStyle(Theme.window)
                     .padding(.horizontal, Theme.s16)
-                    .padding(.vertical, Theme.s8)
-                    .background(Capsule().fill(Theme.selected))
-                    .overlay(Capsule().stroke(Theme.sidebarDivider, lineWidth: 1))
+                    .padding(.vertical, Theme.s10)
+                    .background(Capsule().fill(Theme.text))
                     .padding(.bottom, Theme.s16)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                     .accessibilityAddTraits(.isStaticText)

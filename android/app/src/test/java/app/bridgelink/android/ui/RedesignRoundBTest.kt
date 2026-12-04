@@ -397,11 +397,11 @@ class RedesignRoundBTest {
         model.linkPhase = "PAIRED"
         model.macName = "Studio"
         model.macBattery = "70%"
-        model.version = "1.2.3"
+        model.version = "1.3.0"
         compose.setContent { MorePage(model, recorder()) }
         compose.onNodeWithText("Connected to Studio").assertIsDisplayed()
         compose.onNodeWithText("70%").assertIsDisplayed()
-        compose.onNodeWithText("BridgeLink 1.2.3 · Encrypted link").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("BridgeLink 1.3.0 · Encrypted link").performScrollTo().assertIsDisplayed()
     }
 
     @Test

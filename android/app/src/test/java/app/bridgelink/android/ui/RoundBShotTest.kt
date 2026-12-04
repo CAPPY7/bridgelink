@@ -34,7 +34,7 @@ class RoundBShotTest {
         model.macName = "Kazuto's MacBook Air"
         model.status = "Paired with Kazuto's MacBook Air"
         model.macBattery = "86%"
-        model.version = "1.2.3 (28)"
+        model.version = "1.3.0 (29)"
         model.page = page
         return model
     }

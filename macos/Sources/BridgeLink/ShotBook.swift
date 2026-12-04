@@ -52,6 +52,7 @@ enum ShotBook {
         try saveWindow(model, .home, "mac-home-dark.png", folder, .dark)
         try saveDesignShots(model, folder)
         try saveRound23(model, folder)
+        try saveRoundC(model, folder)
     }
 
     @MainActor
@@ -269,6 +270,54 @@ enum ShotBook {
             HistoryFile.Entry(at: stamp, line: "Received file quarterly-report-final-version-very-long-name.pdf · 2.4 MB"),
         ]
         try saveWindow(model, .files, "mac-file-long.png", folder, .light)
+    }
+
+    /// Round C: every page with a paired phone and real-looking rows, 1280 x 800 at 2x like the mac-* design files.
+    @MainActor
+    private static func saveRoundC(_ model: LinkModel, _ folder: URL) throws {
+        let stamp = Date().timeIntervalSince1970
+        let nowMs = Int64(stamp * 1000)
+        model.loads.ready("photos")
+        model.loads.ready("messages")
+        model.loads.ready("files")
+        model.loads.ready("notifications")
+        model.phase = .paired("Pixel 8")
+        model.phoneBattery = "86%"
+        model.phoneSignal = "Signal good"
+        model.macBattery = "91% charging"
+        model.nowPlaying = "Playing Sunny - Ada"
+        model.volumeText = "60"
+        model.activity = [
+            HistoryFile.Entry(at: stamp - 120, line: "Saved report.pdf in Downloads/BridgeLink · 1.2 MB"),
+            HistoryFile.Entry(at: stamp - 900, line: "Sent holiday-photo.jpg · 3.4 MB"),
+            HistoryFile.Entry(at: stamp - 3_600, line: "Notification from Calendar: Standup in 10 minutes"),
+            HistoryFile.Entry(at: stamp - 7_200, line: "Received file budget.xlsx · 88 KB"),
+        ]
+        model.shown = model.activity.map { HistoryWords.row(line: $0.line, at: $0.at) }
+        model.texts.replace([
+            StageFive.Sms(id: "c1", address: "+15551212", body: "On my way, see you at 7", incoming: true, sim: 0, at: nowMs - 60_000),
+            StageFive.Sms(id: "c2", address: "+15551212", body: "Great, table is booked", incoming: false, sim: 0, at: nowMs - 30_000),
+            StageFive.Sms(id: "c3", address: "+15559876", body: "Your parcel arrives today", incoming: true, sim: 0, at: nowMs - 3_600_000),
+            StageFive.Sms(id: "c4", address: "+15550001", body: "Code for the gate is in the email", incoming: true, sim: 0, at: nowMs - 90_000_000),
+        ])
+        model.clipHistoryOn = true
+        model.clipboardMode = "auto"
+        model.clips = [
+            StageFour.Clip(id: "c-1", text: "https://bridgelink.app/help", pinned: true, at: nowMs - 60_000),
+            StageFour.Clip(id: "c-2", text: "Meeting notes: ship 1.3 on Friday", pinned: false, at: nowMs - 600_000),
+            StageFour.Clip(id: "c-3", text: "+1 555 0100", pinned: false, at: nowMs - 7_200_000),
+        ]
+        model.photosOn = true
+        model.phonePhotos = (1...12).map { PhonePhoto(id: "c\($0)", name: "Photo \($0)", thumb: ShotBook.tile()) }
+        model.folderOn = true
+        model.folderPaused = false
+        model.folderPath = "/Users/you/BridgeLink Shared"
+        for tab in DeskTab.allCases {
+            try saveWindow(model, tab, "mac-c-\(tab.rawValue).png", folder, .light, width: 1280, height: 800, scale: 2)
+        }
+        try saveWindow(model, .home, "mac-c-home-dark.png", folder, .dark, width: 1280, height: 800, scale: 2)
+        try saveWindow(model, .settings, "mac-c-settings-dark.png", folder, .dark, width: 1280, height: 800, scale: 2)
+        try saveImage(PopoverView(model: model).frame(width: 360), "mac-c-popover.png", folder, .light)
     }
 
     private static func tile() -> Data {

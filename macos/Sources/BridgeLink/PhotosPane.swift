@@ -10,29 +10,33 @@ struct PhotosPane: View {
         let _ = pageStamp
         ThemePage {
             ThemeTitle(text: "Photos") {
-                ThemeButton("Refresh") { model.askPhotos(0) }
+                ThemeButton("Refresh", symbol: "arrow.clockwise") { model.askPhotos(0) }
             }
             Text("Recent photos from the phone, newest first. Thirty at a time. Nothing is listed while phone photos are off.")
-                .font(Theme.caption)
+                .font(Theme.listen)
                 .foregroundStyle(Theme.secondary)
             LoadStatus(sentence: model.loads.sentence("photos"), failed: model.loads.failed("photos")) {
                 model.askPhotos(0)
             }
             if !model.photosOn {
                 ThemeCard {
-                    Text("Turn on phone photos in Settings.")
-                        .font(Theme.body)
-                        .foregroundStyle(Theme.text)
-                    ThemeButton("Turn phone photos on", kind: .accent, expands: false) { model.setPhotos(true) }
+                    HStack(spacing: Theme.s12) {
+                        ThemeWell(symbol: "photo")
+                        Text("Turn on phone photos in Settings.")
+                            .font(Theme.body)
+                            .foregroundStyle(Theme.text)
+                        Spacer(minLength: Theme.s8)
+                        ThemeButton("Turn phone photos on", kind: .accent, expands: false) { model.setPhotos(true) }
+                    }
                 }
             }
             if !model.phonePhotos.isEmpty {
                 HStack(spacing: Theme.s12) {
-                    ThemeButton(model.photoGrid.selectLabel(), expands: false) {
+                    ThemeButton(model.photoGrid.selectLabel(), symbol: "checkmark.circle", expands: false) {
                         model.selectPhotos(model.phonePhotos.map(\.id))
                     }
                     .help(model.photoGrid.selectLabel())
-                    ThemeButton(model.photoGrid.saveTitle(), expands: false) { model.saveSelectedPhotos() }
+                    ThemeButton(model.photoGrid.saveTitle(), symbol: "square.and.arrow.down", kind: .accent, expands: false) { model.saveSelectedPhotos() }
                         .help("Save the selected photos")
                     Spacer(minLength: Theme.s8)
                 }
@@ -40,7 +44,7 @@ struct PhotosPane: View {
             if model.phonePhotos.isEmpty && !model.loads.failed("photos") && !model.loads.loading("photos") {
                 ThemeEmpty(title: MacPageState.empty("photos"), line: "Turn on phone photos, then tap Refresh.", height: 160)
             } else {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: Theme.s12)], spacing: Theme.s12) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: Theme.s12)], spacing: Theme.s12) {
                     ForEach(Array(model.phonePhotos.prefix(model.photoGrid.visibleCount(model.phonePhotos.count)))) { photo in
                         tile(photo)
                     }
@@ -71,10 +75,17 @@ struct PhotosPane: View {
                 }
                 .frame(minHeight: 96)
                 .frame(maxWidth: .infinity)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous)
+                        .stroke(on ? Theme.accent : Theme.cardBorder, lineWidth: on ? 3 : 1)
+                )
                 if on {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(Theme.accent)
+                    Image(systemName: "checkmark")
+                        .font(Theme.small)
+                        .foregroundStyle(Theme.onAccent)
+                        .frame(width: 22, height: 22)
+                        .background(Circle().fill(Theme.accent))
                         .padding(Theme.s8)
                         .help("Selected")
                 }

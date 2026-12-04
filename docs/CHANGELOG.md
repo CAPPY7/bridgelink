@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased (1.3 redesign, in progress)
+## 1.3.0
 
-Rounds A and B of 3. Not released, not pushed. Versions stay 1.2.3 (28) until the last round.
+The redesign from the approved mockups, on Android and on the Mac. Build 29.
 
 - New app icon on Android and Mac: the owner's pixel-art mascot (orange creature with coffee and a laptop) on brand teal `#0C6B67`. The white background was removed with a border flood fill, colours were snapped to the art's palette, and every size is nearest-neighbour or a palette majority vote, so edges stay hard. `scripts/make-icons.py` rebuilds all of it from `docs/design/icon/mascot-source.jpg`.
 - Android icon: adaptive icon with a PNG foreground in every mipmap density, the teal background colour, and a monochrome layer for Android 13 themed icons. Legacy square and round mipmaps are included. The Home header logo uses the same art.
@@ -21,7 +21,17 @@ Rounds A and B of 3. Not released, not pushed. Versions stay 1.2.3 (28) until th
 - Android History: search, All / Files / Notes / Links chips, rows grouped by Last hour / Earlier today / Yesterday / Older with a status word and direction badge; tap a row for Open, Send again, and Delete. Clear is in the top bar.
 - Android Settings: grouped cards (Connection, Pairing, Sharing, Notifications, What the Mac may ask, Leave lock, Phone, Permissions, About) with switches only where the app knows the state.
 - Home Recent activity merges the latest sent and received items, newest first.
-- Mac pages are unchanged until round C.
+- Mac: the same palette as Android (light page `#E8F0F0`, ink `#12202A`, teal `#0C6B67`, teal-to-indigo hero; dark `#0B1216` with `#3ECFC4`), cards with 20 pt corners, mint wells, pill switches, segmented choices, and chips. Icons are SF Symbols picked to match the Lucide line look.
+- Mac font: `macos/build.sh` copies the four Plus Jakarta Sans files (and the OFL licence) into `BridgeLink.app/Contents/Resources/Fonts`. `BridgeFonts` registers them with `CTFontManagerRegisterFontsForURL` on first use and falls back to the system font when they are missing (for example under `swift test`).
+- Mac sidebar: brand row, upper-case groups (Phone, Media, Files, Messages, Settings), a mint pill on the chosen page, and the link line at the bottom (dot, Connected · phone name). Arrow keys still move between pages.
+- Every Mac page shows the date over the title.
+- Mac Home: a teal-to-indigo hero with the phone, the locked link, this Mac, the status, the real batteries, and Pair a phone or Devices. Four quick-action tiles, the note field, Recent activity with file badges and a trash button (Delete activity) plus Clear, and Now playing with song art, round Previous / Play-Pause / Next, and the phone volume.
+- Mac Notifications: filter chips, search, the inbox with an icon per row, a Settings card with the three switches, and the reply card.
+- Mac Messages: conversations grouped by number on the left (search, avatar, last line, time), the thread as bubbles on the right with a composer that sends to that number. New text opens the old To / Message card. The SIM picker stays.
+- Mac Files: a dashed drop card (Choose files, Show drop zone), the transfer card, All / Received / Sent, and rows with coloured file badges and names cut in the middle.
+- Mac Clipboard, Shared Folder, Mirror, Webcam, Photos, Devices, and Settings follow the mockups with the controls the app already has. Settings lists the real keyboard shortcuts. The menu-bar panel has a hero header with battery and signal pills, action tiles, the switches, media with volume, Recent, and Open BridgeLink.
+- New Mac round-C screenshots: `mac-c-*.png` (every page, light, 1280×800 at 2x, paired), `mac-c-home-dark.png`, `mac-c-settings-dark.png`, `mac-c-popover.png`. The old screenshot names stay.
+- Mac layouts use a two-column `SplitColumns` layout that stacks under 820 pt. No ViewThatFits, blur, or shadows were added, so the page-switch timings stay under their limits.
 - Not tested on a real device.
 
 ## 1.2.3

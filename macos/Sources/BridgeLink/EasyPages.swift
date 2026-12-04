@@ -8,33 +8,41 @@ struct MediaButtons: View {
 
     var body: some View {
         let _ = pageStamp
+        let parts = DeskWords.nowParts(model.nowPlaying)
         ThemeCard {
-            Text("Music settings").font(Theme.cardTitle).foregroundStyle(Theme.text)
-            HStack(spacing: Theme.s8) {
-                if let data = Data(base64Encoded: model.nowArt), let image = NSImage(data: data) {
-                    Image(nsImage: image)
-                        .resizable()
-                        .frame(width: 48, height: 48)
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        .accessibilityLabel("Song art")
+            ThemeCardHeader(title: "Music settings") { EmptyView() }
+            HStack(spacing: Theme.s12) {
+                SongArt(base64: model.nowArt, size: 48)
+                VStack(alignment: .leading, spacing: Theme.s2) {
+                    Text(parts.title).font(Theme.rowTitle).foregroundStyle(Theme.text).lineLimit(1)
+                    if !parts.artist.isEmpty {
+                        Text(parts.artist).font(Theme.caption).foregroundStyle(Theme.secondary).lineLimit(1)
+                    }
                 }
-                Text(model.nowPlaying).font(Theme.body).foregroundStyle(Theme.text)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(model.nowPlaying)
+                Spacer(minLength: Theme.s0)
             }
             Text("Phone buttons control this Mac. These buttons control the phone. Song art is sent only when it is small.")
                 .font(Theme.caption).foregroundStyle(Theme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: Theme.s8) {
-                ThemeButton("Play", height: 32) { model.sendMedia("play") }
-                ThemeButton("Pause", height: 32) { model.sendMedia("pause") }
-                ThemeButton("Next", height: 32) { model.sendMedia("next") }
-                ThemeButton("Previous", height: 32) { model.sendMedia("previous") }
+                ThemeButton("Play", symbol: "play.fill", height: 32, expands: true) { model.sendMedia("play") }
+                ThemeButton("Pause", symbol: "pause.fill", height: 32, expands: true) { model.sendMedia("pause") }
+            }
+            HStack(spacing: Theme.s8) {
+                ThemeButton("Previous", symbol: "backward.fill", height: 32, expands: true) { model.sendMedia("previous") }
+                ThemeButton("Next", symbol: "forward.fill", height: 32, expands: true) { model.sendMedia("next") }
             }
             PhoneVolume(model: model)
             Text("If the media keys do nothing, allow BridgeLink in Accessibility.")
                 .font(Theme.caption).foregroundStyle(Theme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
 
+/// Clipboard history rows. The page puts them inside its History card.
 struct ClipHistoryPane: View {
     var model: LinkModel
     @Environment(\.pageStamp) private var pageStamp
@@ -42,34 +50,48 @@ struct ClipHistoryPane: View {
     var body: some View {
         let _ = pageStamp
         let rows = StageFour.search(model.clips, model.clipQuery)
-        ThemeCard {
-            if rows.isEmpty {
-                Text("Nothing in clipboard history yet.")
-                    .font(Theme.body)
-                    .foregroundStyle(Theme.secondary)
-                    .frame(maxWidth: .infinity, minHeight: 80)
-            } else {
-                LazyVStack(alignment: .leading, spacing: Theme.s0) {
-                    ForEach(Array(rows.prefix(12).enumerated()), id: \.offset) { index, clip in
-                        if index > 0 { ThemeDivider().padding(.vertical, Theme.s8) }
-                        HStack(spacing: Theme.s8) {
+        if rows.isEmpty {
+            Text("Nothing in clipboard history yet.")
+                .font(Theme.body)
+                .foregroundStyle(Theme.secondary)
+                .frame(maxWidth: .infinity, minHeight: 80)
+        } else {
+            LazyVStack(alignment: .leading, spacing: Theme.s0) {
+                ForEach(Array(rows.prefix(12).enumerated()), id: \.offset) { index, clip in
+                    if index > 0 { ThemeDivider() }
+                    HStack(spacing: Theme.s12) {
+                        ThemeWell(symbol: symbol(DeskWords.clipKind(clip.text)))
+                        VStack(alignment: .leading, spacing: Theme.s2) {
                             Text(clip.text.replacingOccurrences(of: "\n", with: " "))
-                                .font(Theme.body)
+                                .font(Theme.rowTitle)
                                 .foregroundStyle(Theme.text)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            Text(clipWhen(clip.at))
-                                .font(Theme.caption)
-                                .foregroundStyle(Theme.secondary)
-                                .layoutPriority(1)
-                            ThemeButton(clip.pinned ? "Unpin" : "Pin", height: 32) { model.pinClip(clip.id) }
-                            ThemeButton("Use", height: 32) { model.useClip(clip.id) }
-                            ThemeButton("Delete", height: 32) { model.deleteClip(clip.id) }
+                            HStack(spacing: Theme.s6) {
+                                Text(clipWhen(clip.at))
+                                    .font(Theme.caption)
+                                    .foregroundStyle(Theme.secondary)
+                                if clip.pinned {
+                                    ThemeTag(text: "Pinned", symbol: "pin", kind: .mint)
+                                }
+                            }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        ThemeIconButton(symbol: clip.pinned ? "pin.slash" : "pin", helpText: clip.pinned ? "Unpin" : "Pin") { model.pinClip(clip.id) }
+                        ThemeIconButton(symbol: "doc.on.doc", helpText: "Use") { model.useClip(clip.id) }
+                        ThemeIconButton(symbol: "trash", helpText: "Delete", tint: Theme.dangerText) { model.deleteClip(clip.id) }
                     }
+                    .padding(.vertical, Theme.s8)
                 }
             }
+        }
+    }
+
+    private func symbol(_ kind: String) -> String {
+        switch kind {
+        case "link": return "link"
+        case "number": return "number"
+        default: return "text.alignleft"
         }
     }
 }
@@ -86,10 +108,12 @@ struct LockPane: View {
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             FlagToggle(
+                symbol: "lock",
                 title: "Lock when the phone leaves",
                 isOn: Binding(get: { model.lockOn }, set: { model.setLock(on: $0) })
             )
             FlagToggle(
+                symbol: "desktopcomputer",
                 title: "I am at my desk",
                 caption: "Skips the lock",
                 isOn: Binding(get: { model.atDesk }, set: { model.setDesk($0) })
@@ -124,7 +148,7 @@ struct LockPane: View {
                 )
                 .frame(maxWidth: 280)
             }
-            ThemeButton("Save lock settings", expands: false) {
+            ThemeButton("Save lock settings", symbol: "checkmark", kind: .accent, expands: false) {
                 model.lockDelay = LockDelay.snap(model.lockDelay)
                 model.pushLock()
             }

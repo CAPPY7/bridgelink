@@ -38,6 +38,13 @@ elif [ -f AppIcon.png ]; then
   iconutil -c icns "$ICONSET" -o build/AppIcon.icns
   cp build/AppIcon.icns BridgeLink.app/Contents/Resources/AppIcon.icns
 fi
+# Plus Jakarta Sans (SIL OFL 1.1), the same files as the Android app. Theme.swift registers them at start-up
+# with CTFontManagerRegisterFontsForURL and falls back to the system font if they are missing.
+mkdir -p BridgeLink.app/Contents/Resources/Fonts
+for weight in regular medium semibold bold; do
+  cp "../android/app/src/main/res/font/plus_jakarta_sans_${weight}.ttf" BridgeLink.app/Contents/Resources/Fonts/
+done
+cp ../docs/licenses/OFL-PlusJakartaSans.txt BridgeLink.app/Contents/Resources/Fonts/
 # The share menu is not bundled. A dylib is not an app extension, and a free
 # extension cannot write Application Support. Use Finder Services, the Dock
 # drop, or the drop zone instead.

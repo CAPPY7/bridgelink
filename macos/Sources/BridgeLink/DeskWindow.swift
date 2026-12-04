@@ -35,14 +35,14 @@ enum DeskTab: String, CaseIterable, Identifiable, Equatable {
         switch self {
         case .home: return "house"
         case .notifications: return "bell"
-        case .messages: return "bubble.left"
+        case .messages: return "message"
         case .files: return "folder"
         case .photos: return "photo"
-        case .clipboard: return "clipboard"
-        case .shared: return "externaldrive"
-        case .mirror: return "display"
-        case .webcam: return "video"
-        case .devices: return "iphone"
+        case .clipboard: return "list.clipboard"
+        case .shared: return "folder.badge.gearshape"
+        case .mirror: return "rectangle.on.rectangle"
+        case .webcam: return "web.camera"
+        case .devices: return "iphone.gen3"
         case .settings: return "gearshape"
         }
     }
@@ -59,17 +59,22 @@ struct DeskSideRow: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: Theme.s8) {
+            HStack(spacing: Theme.s10) {
                 Image(systemName: symbol)
-                    .font(Theme.cardTitle)
-                    .frame(width: Theme.s16)
+                    .font(Theme.sidebarFont)
+                    .foregroundStyle(selected ? Theme.selectedText : Theme.secondary)
+                    .frame(width: Theme.s20)
                 Text(title)
                     .font(Theme.sidebarFont)
+                    .foregroundStyle(selected ? Theme.selectedText : Theme.sidebarItem)
                 Spacer(minLength: Theme.s0)
             }
-            .foregroundStyle(selected ? Theme.text : Theme.sidebarItem)
-            .padding(.horizontal, Theme.s8)
-            .frame(maxWidth: .infinity, minHeight: Self.hit, alignment: .leading)
+            .padding(.horizontal, Theme.s10)
+            .frame(maxWidth: .infinity, minHeight: Theme.sideRow, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.radiusM, style: .continuous)
+                    .fill(selected ? Theme.selected : Color.clear)
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -141,6 +146,7 @@ struct DeskWindow: View {
 }
 
 /// Sidebar alone, so a timing test does not also build the detail pane.
+/// A plain stack of rows (not a List), so the selected row is the design's mint pill, not the system highlight.
 struct DeskSidebar: View {
     @Binding var tab: DeskTab?
     @ObservedObject var session: LinkSessionStore
@@ -149,24 +155,28 @@ struct DeskSidebar: View {
     private var page: DeskTab { tab ?? .home }
 
     var body: some View {
-        List(selection: $tab) {
-            Section("Phone") { rows([.home, .devices, .notifications]) }
-            Section("Media") { rows([.mirror, .webcam, .photos]) }
-            Section("Files") { rows([.files, .clipboard, .shared]) }
-            Section("Messages") { rows([.messages]) }
-            Section("Settings") { rows([.settings]) }
+        VStack(alignment: .leading, spacing: Theme.s0) {
+            brand
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.s12) {
+                    group("Phone", [.home, .devices, .notifications])
+                    group("Media", [.mirror, .webcam, .photos])
+                    group("Files", [.files, .clipboard, .shared])
+                    group("Messages", [.messages])
+                    group("Settings", [.settings])
+                }
+                .padding(.horizontal, Theme.s10)
+                .padding(.bottom, Theme.s12)
+            }
+            LinkToolbar(session: session)
+                .padding(.horizontal, Theme.s20)
+                .padding(.vertical, Theme.s12)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .listStyle(.sidebar)
-        .scrollContentBackground(.hidden)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Theme.sidebar)
         .navigationSplitViewColumnWidth(min: Theme.sidebarMin, ideal: Theme.sidebarIdeal, max: Theme.sidebarMax)
         .navigationTitle("BridgeLink")
-        .safeAreaInset(edge: .bottom) {
-            LinkToolbar(session: session)
-                .padding(.horizontal, Theme.s12)
-                .padding(.vertical, Theme.s8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
         .focusable()
         .focused($sidebarFocused)
         .onMoveCommand { direction in
@@ -175,15 +185,41 @@ struct DeskSidebar: View {
         }
         .onAppear { sidebarFocused = true }
         .accessibilityElement(children: .contain)
+        .accessibilityLabel("Pages")
     }
 
-    private func rows(_ tabs: [DeskTab]) -> some View {
-        ForEach(tabs) { item in
-            DeskSideRow(title: item.title, symbol: item.symbol, selected: page == item) {
-                tab = item
+    private var brand: some View {
+        HStack(spacing: Theme.s8) {
+            Image(nsImage: NSApplication.shared.applicationIconImage ?? NSImage())
+                .resizable()
+                .interpolation(.none)
+                .frame(width: 26, height: 26)
+                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .accessibilityHidden(true)
+            Text("BridgeLink")
+                .font(Theme.brand)
+                .foregroundStyle(Theme.text)
+        }
+        .padding(.horizontal, Theme.s20)
+        .padding(.top, Theme.s8)
+        .padding(.bottom, Theme.s14)
+    }
+
+    private func group(_ name: String, _ tabs: [DeskTab]) -> some View {
+        VStack(alignment: .leading, spacing: Theme.s2) {
+            Text(name.uppercased())
+                .font(Theme.section)
+                .kerning(0.8)
+                .foregroundStyle(Theme.faint)
+                .padding(.horizontal, Theme.s10)
+                .padding(.bottom, Theme.s4)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityLabel(name)
+            ForEach(tabs) { item in
+                DeskSideRow(title: item.title, symbol: item.symbol, selected: page == item) {
+                    tab = item
+                }
             }
-            .tag(item)
-            .listRowBackground(page == item ? Theme.selected : Color.clear)
         }
     }
 
@@ -212,11 +248,30 @@ struct LinkToolbar: View {
 
     private var label: some View {
         let line = MacLinkFace.line(session.phase, host: session.chosenAddress, port: session.listenPort)
-        return Text(MacLinkFace.label(MacLinkFace.look(session.phase)))
-            .font(Theme.caption)
-            .foregroundStyle(Theme.secondary)
-            .lineLimit(1)
-            .accessibilityAddTraits(.updatesFrequently)
-            .accessibilityLabel(line)
+        let look = MacLinkFace.look(session.phase)
+        var words = MacLinkFace.label(look)
+        if case .paired(let name) = session.phase { words += " · " + name }
+        return HStack(spacing: Theme.s8) {
+            Circle()
+                .fill(color(look))
+                .frame(width: 7, height: 7)
+                .accessibilityHidden(true)
+            Text(words)
+                .font(Theme.caption)
+                .foregroundStyle(color(look))
+                .lineLimit(1)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.updatesFrequently)
+        .accessibilityLabel(line)
+    }
+
+    private func color(_ look: MacLinkFace.Look) -> Color {
+        switch look {
+        case .connected: return Theme.connected
+        case .failed: return Theme.failed
+        case .connecting: return Theme.warning
+        case .disconnected: return Theme.secondary
+        }
     }
 }

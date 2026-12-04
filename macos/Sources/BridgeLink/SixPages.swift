@@ -54,41 +54,64 @@ private struct MirrorBody: View {
 
     var body: some View {
         ThemePage {
-            ThemeTitle(text: "Mirror") { EmptyView() }
+            ThemeTitle(text: "Mirror") {
+                HStack(spacing: Theme.s8) {
+                    ThemeButton("Stop", symbol: "stop.fill") { model.stopMirror() }
+                    ThemeButton("Start mirror", symbol: "play.fill", kind: .accent) { model.startMirror() }
+                }
+            }
             Text(StageSix.mirrorSteps)
                 .font(Theme.listen)
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: Theme.s12) {
-                Text("Quality").font(Theme.caption).foregroundStyle(Theme.secondary)
-                ThemeChoices(
-                    options: [("Low", "low"), ("Medium", "medium"), ("High", "high")],
-                    value: $six.quality,
-                    access: "Quality"
-                )
-                .frame(maxWidth: 320)
-                Spacer(minLength: Theme.s8)
-                ThemeButton("Stop") { model.stopMirror() }
-                ThemeButton("Start mirror", kind: .accent) { model.startMirror() }
-            }
-            picture
-            Text(live.line)
-                .font(Theme.body)
-                .foregroundStyle(Theme.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: Theme.s8) {
-                ThemeButton("Back", height: 32) { model.sendControl("back", 0, 0, 0, 0, "") }
-                ThemeButton("Home", height: 32) { model.sendControl("home", 0, 0, 0, 0, "") }
-                ThemeButton("Recents", height: 32) { model.sendControl("recents", 0, 0, 0, 0, "") }
-                ThemeButton("Scroll", height: 32) { model.sendControl("scroll", 5000, 7000, 5000, 3000, "") }
-                ThemeField(placeholder: "Type on the phone", text: $six.typeText)
-                ThemeButton("Type", height: 32) { model.sendControl("text", 0, 0, 0, 0, six.typeText) }
-            }
-            ThemeCard {
-                Text(StageSix.controlSteps)
-                    .font(Theme.listen)
-                    .foregroundStyle(Theme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+            SplitColumns {
+                VStack(alignment: .leading, spacing: Theme.s12) {
+                    picture
+                    HStack(spacing: Theme.s8) {
+                        Circle()
+                            .fill(six.mirror == nil ? Theme.faint : Theme.connected)
+                            .frame(width: 8, height: 8)
+                            .accessibilityHidden(true)
+                        Text(live.line)
+                            .font(Theme.body)
+                            .foregroundStyle(Theme.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                VStack(alignment: .leading, spacing: Theme.s16) {
+                    ThemeCard {
+                        ThemeCardHeader(title: "Stream") { EmptyView() }
+                        HStack(spacing: Theme.s8) {
+                            ThemeStat(label: "Size", value: "\(six.picW)×\(six.picH)")
+                            ThemeStat(label: "Quality", value: DeskWords.qualityLabel(six.quality))
+                        }
+                        Text("Quality").font(Theme.caption).foregroundStyle(Theme.secondary)
+                        ThemeChoices(
+                            options: [("Low", "low"), ("Medium", "medium"), ("High", "high")],
+                            value: $six.quality,
+                            access: "Quality"
+                        )
+                    }
+                    ThemeCard {
+                        ThemeCardHeader(title: "Controls") { EmptyView() }
+                        HStack(spacing: Theme.s8) {
+                            ThemeButton("Back", symbol: "chevron.left", height: 32, expands: true) { model.sendControl("back", 0, 0, 0, 0, "") }
+                            ThemeButton("Home", symbol: "circle", height: 32, expands: true) { model.sendControl("home", 0, 0, 0, 0, "") }
+                        }
+                        HStack(spacing: Theme.s8) {
+                            ThemeButton("Recents", symbol: "square.on.square", height: 32, expands: true) { model.sendControl("recents", 0, 0, 0, 0, "") }
+                            ThemeButton("Scroll", symbol: "arrow.up.and.down", height: 32, expands: true) { model.sendControl("scroll", 5000, 7000, 5000, 3000, "") }
+                        }
+                        HStack(spacing: Theme.s8) {
+                            ThemeField(placeholder: "Type on the phone", text: $six.typeText, symbol: "keyboard")
+                            ThemeButton("Type", height: 40) { model.sendControl("text", 0, 0, 0, 0, six.typeText) }
+                        }
+                        Text(StageSix.controlSteps)
+                            .font(Theme.caption)
+                            .foregroundStyle(Theme.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
         }
         .onDisappear { model.stopMirror() }
@@ -115,48 +138,90 @@ private struct WebcamBody: View {
 
     var body: some View {
         ThemePage {
-            ThemeTitle(text: "Webcam") { EmptyView() }
-            Text(six.camStatus).font(Theme.body).foregroundStyle(Theme.secondary)
-            Text(StageSix.camNote).font(Theme.caption).foregroundStyle(Theme.secondary)
-            HStack(spacing: Theme.s8) {
-                ThemeButton(six.facing == "front" ? "Front camera" : "Back camera", height: 32) {
-                    six.facing = six.facing == "front" ? "back" : "front"
-                    if six.camOn { model.updateCamera() }
-                }
-                ThemeButton("Zoom −", height: 32) {
-                    six.zoom = max(1, six.zoom - 1)
-                    if six.camOn { model.updateCamera() }
-                }
-                Text(String(six.zoom)).font(Theme.body).foregroundStyle(Theme.text)
-                ThemeButton("Zoom +", height: 32) {
-                    six.zoom = min(8, six.zoom + 1)
-                    if six.camOn { model.updateCamera() }
-                }
-                ThemeButton(six.flash ? "Flash on" : "Flash off", height: 32) {
-                    six.flash.toggle()
-                    if six.camOn { model.updateCamera() }
-                }
-                ThemeButton(six.mic ? "Mic on" : "Mic off", height: 32) {
-                    six.mic.toggle()
-                    if six.camOn { model.updateCamera() }
+            ThemeTitle(text: "Webcam") {
+                HStack(spacing: Theme.s8) {
+                    ThemeButton("Stop", symbol: "stop.fill") { model.stopCamera() }
+                    ThemeButton("Start camera", symbol: "video", kind: .accent) { model.startCamera() }
                 }
             }
-            HStack(spacing: Theme.s8) {
-                ThemeButton("Start camera", kind: .accent) { model.startCamera() }
-                ThemeButton("Stop") { model.stopCamera() }
-            }
-            ZStack {
-                Theme.mirrorBlack
-                if let image = six.camera {
-                    Image(nsImage: image).resizable().scaledToFit()
-                } else {
-                    Text("Camera").foregroundStyle(Theme.secondary)
+            Text(six.camStatus).font(Theme.listen).foregroundStyle(Theme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            SplitColumns {
+                ZStack {
+                    Theme.mirrorBlack
+                    if let image = six.camera {
+                        Image(nsImage: image).resizable().scaledToFit()
+                    } else {
+                        VStack(spacing: Theme.s8) {
+                            Image(systemName: "web.camera").font(Theme.pin).foregroundStyle(Theme.faint)
+                            Text("Camera").font(Theme.body).foregroundStyle(Theme.secondary)
+                        }
+                    }
+                }
+                .frame(height: 360)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.radiusCard, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: Theme.radiusCard, style: .continuous).stroke(Theme.cardBorder, lineWidth: 1))
+                .accessibilityLabel(six.camStatus)
+                VStack(alignment: .leading, spacing: Theme.s16) {
+                    ThemeCard {
+                        ThemeCardHeader(title: "Camera") { EmptyView() }
+                        ThemeChoices(
+                            options: [("Front", "front"), ("Back", "back")],
+                            value: Binding(
+                                get: { six.facing },
+                                set: {
+                                    six.facing = $0
+                                    if six.camOn { model.updateCamera() }
+                                }
+                            ),
+                            access: six.facing == "front" ? "Front camera" : "Back camera"
+                        )
+                        HStack(spacing: Theme.s8) {
+                            Text("Zoom").font(Theme.rowTitle).foregroundStyle(Theme.text)
+                            Spacer(minLength: Theme.s8)
+                            ThemeButton("Zoom −", height: 32) {
+                                six.zoom = max(1, six.zoom - 1)
+                                if six.camOn { model.updateCamera() }
+                            }
+                            Text("\(six.zoom)×").font(Theme.rowTitle).foregroundStyle(Theme.text)
+                                .frame(minWidth: 28)
+                            ThemeButton("Zoom +", height: 32) {
+                                six.zoom = min(8, six.zoom + 1)
+                                if six.camOn { model.updateCamera() }
+                            }
+                        }
+                        ThemeDivider()
+                        FlagToggle(
+                            symbol: "bolt",
+                            title: "Flash",
+                            isOn: Binding(
+                                get: { six.flash },
+                                set: {
+                                    six.flash = $0
+                                    if six.camOn { model.updateCamera() }
+                                }
+                            )
+                        )
+                        FlagToggle(
+                            symbol: "mic",
+                            title: "Mic",
+                            isOn: Binding(
+                                get: { six.mic },
+                                set: {
+                                    six.mic = $0
+                                    if six.camOn { model.updateCamera() }
+                                }
+                            )
+                        )
+                    }
+                    ThemeCard {
+                        Text(StageSix.camNote)
+                            .font(Theme.caption)
+                            .foregroundStyle(Theme.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
-            .frame(height: 360)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.cardBorder, lineWidth: 1))
-            .accessibilityLabel(six.camStatus)
         }
         .onDisappear { model.stopCamera() }
     }

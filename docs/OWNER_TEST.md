@@ -438,6 +438,20 @@ Not tested on a real device. Notes:
 8. TalkBack on the phone and VoiceOver on the Mac: icon buttons have names. The link change is spoken. A finished or failed transfer is spoken on the phone.
 9. Owner rows still open from 1.2.2: volume, shared folder with the system picker, Wi-Fi drop, history wording, photos, battery and the menu bar, Home not saying connected and not connected together, auto-connect, 24 hour history, leave-lock walk, Quick Settings tile, and a real drag.
 
+## 20. Version 1.3.0 redesign checks
+
+Not tested on a real device. After each step write Pass or Fail.
+
+1. Phone and Mac, light and dark: page `#E8F0F0` / dark `#0B1216`, teal buttons, the new mascot icon. Text is easy to read everywhere, also the small grey lines.
+2. Mac sidebar: brand at the top, groups Phone, Media, Files, Messages, Settings, a mint pill on the open page, the link line at the bottom. Up and Down arrows change the page. Command-1 to Command-9, Command-F, Command-Return, Command-comma, and Command-W still work.
+3. Mac Home hero: unpaired it says Connecting and shows Pair a phone; paired it shows the phone name, the batteries, and Devices. The four tiles send a file, send the clipboard, ring, and stop the ring. Recent activity: the trash button deletes a row, Clear empties the list. Now playing: Previous, Play/Pause, Next, and the volume reach the phone.
+4. Mac Messages: texts are grouped by number. Click a conversation, type, press Send text. It goes to that number. New text still lets you type any number.
+5. Mac Files: drop a file on the dashed card and on the window. All / Received / Sent filter the list. Cancel send stops a send.
+6. Mac Clipboard, Shared Folder, Mirror, Webcam, Photos, Devices, Settings: every switch and button does what it did in 1.2.3 (only the look changed). Settings shows the keyboard shortcuts card.
+7. Mac fonts: the window uses Plus Jakarta Sans. If the app shows the system font instead, note it; the fallback is on purpose when the font files are missing.
+8. Menu-bar panel: battery and signal pills, the action tiles, the two switches, media and volume, Recent, Open BridgeLink, Quit.
+9. Phone pages from rounds A and B: Home, Send, Alerts, Texts, Files, More, Remote, Mirror, History, Settings.
+
 ## 18. Version 1.2.2 device checks
 
 Not tested on a real device. Notes:

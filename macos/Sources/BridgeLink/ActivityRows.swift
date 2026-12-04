@@ -27,14 +27,24 @@ struct ActivityLine: View {
     let delete: () -> Void
 
     var body: some View {
-        HStack(alignment: .center, spacing: Theme.s8) {
-            Text(shown)
-                .font(Theme.body)
-                .foregroundStyle(Theme.text)
-                .lineLimit(3)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            ThemeButton("Delete", kind: .danger, expands: false, action: delete)
-                .accessibilityLabel("Delete activity")
+        let parts = DeskWords.rowParts(shown)
+        HStack(alignment: .center, spacing: Theme.s12) {
+            FileBadge(kind: DeskWords.fileKind(DeskWords.fileName(parts.title)))
+            VStack(alignment: .leading, spacing: Theme.s2) {
+                Text(parts.title)
+                    .font(Theme.rowTitle)
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(2)
+                if !parts.sub.isEmpty {
+                    Text(parts.sub)
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.secondary)
+                        .lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            ThemeIconButton(symbol: "trash", helpText: "Delete activity", tint: Theme.dangerText, action: delete)
         }
     }
 }
@@ -43,7 +53,7 @@ struct ActivityClear: View {
     let clear: () -> Void
 
     var body: some View {
-        ThemeButton("Clear", kind: .secondary, expands: false, action: clear)
+        ThemeButton("Clear", kind: .secondary, height: 30, expands: false, action: clear)
             .accessibilityLabel("Clear activity")
     }
 }
