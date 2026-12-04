@@ -84,7 +84,7 @@ fun linkColor(look: LinkLook): androidx.compose.ui.graphics.Color = when (look) 
 }
 
 @Composable
-fun LinkStrip(model: PhoneModel, tag: String, compact: Boolean = false) {
+fun LinkStrip(model: PhoneModel, tag: String, compact: Boolean = false, showMac: Boolean = true) {
     val look = LinkFace.look(model.linked, model.linkPhase, model.status)
     val spoken = Announce.link(look)
     val tint = linkColor(look)
@@ -102,7 +102,7 @@ fun LinkStrip(model: PhoneModel, tag: String, compact: Boolean = false) {
             Box(Modifier.size(BridgeTokens.s8).clip(CircleShape).background(tint))
             Text(LinkFace.label(look), style = MaterialTheme.typography.labelMedium, color = tint)
             val mac = model.macName.trim()
-            if (look == LinkLook.CONNECTED && mac.isNotEmpty()) {
+            if (showMac && look == LinkLook.CONNECTED && mac.isNotEmpty()) {
                 Text(
                     "· $mac",
                     style = MaterialTheme.typography.labelMedium,

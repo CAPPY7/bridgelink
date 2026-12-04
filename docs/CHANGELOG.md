@@ -2,7 +2,7 @@
 
 ## Unreleased (1.3 redesign, in progress)
 
-Round A of 3. Not released, not pushed. Versions stay 1.2.3 (28) until the last round.
+Rounds A and B of 3. Not released, not pushed. Versions stay 1.2.3 (28) until the last round.
 
 - New app icon on Android and Mac: the owner's pixel-art mascot (orange creature with coffee and a laptop) on brand teal `#0C6B67`. The white background was removed with a border flood fill, colours were snapped to the art's palette, and every size is nearest-neighbour or a palette majority vote, so edges stay hard. `scripts/make-icons.py` rebuilds all of it from `docs/design/icon/mascot-source.jpg`.
 - Android icon: adaptive icon with a PNG foreground in every mipmap density, the teal background colour, and a monochrome layer for Android 13 themed icons. Legacy square and round mipmaps are included. The Home header logo uses the same art.
@@ -11,7 +11,17 @@ Round A of 3. Not released, not pushed. Versions stay 1.2.3 (28) until the last 
 - Android Home: one connection card with phone, lock, and Mac. It says one status word (Connected, Reconnecting…, Needs attention, or Not connected), never the same words twice. The line under it never repeats the word. Connected has one main button, Send to Mac. Not connected has Scan the Mac QR, a short help line, and How to connect steps. Quick actions are a 2×2 grid (Send file, Send note, Clipboard, Find my Mac). Recent activity lists files from the Mac with a file-type badge; tap opens, the share icon shares, See all opens History.
 - Android Send: Choose file and Text from photo tiles, the note box and a Send note button, the link field, an In progress card with a percent bar and Cancel send, and the clipboard section.
 - Android shell: top bar shows the logo and BridgeLink on Home; other pages show the title and one short link line (dot, Connected / Connecting / Disconnected / Failed, Mac name). The bottom bar keeps Home, Send, Alerts, Texts, Files, and More, restyled with a mint pill on the selected page.
-- The other Android pages pick up the new colours and font but keep their old layout until round B. Mac pages are unchanged until round C.
+- Round B: every other Android page now follows the mockups. Each page title shows once, in the top bar; pages under More get a back arrow.
+- Android More: a link banner with the real Mac name and battery, rows for Remote, Mirror, History, and Settings, and the version line. Back from those pages returns to More.
+- Android Alerts: a live banner, the notification mirror and Do Not Disturb rows, the block-an-app field, and the restricted-settings help. The phone keeps no notification list, so none is shown.
+- Android Texts: a search box, conversations grouped by number with the latest line and time, a compose button, and the SMS settings. A thread shows the messages as bubbles with day pills and a composer that sends to that number. A new text has a To field and opens the thread after sending. Refresh is in the top bar.
+- Android Files: search, All / Received / Sent / Photos chips, Send files / Scan / Shared folder tiles, the shared folder card, and one Recent list of sent and received files with direction badges. Upload is in the top bar.
+- Android Remote: trackpad with a dot grid and an on/off switch, left and right click, a media card with real play, pause, skip, and volume, and Keyboard / Drag / Slides tiles.
+- Android Mirror: a hero that follows the real sharing state, the target quality numbers, a Smooth / Balanced / Sharp switch, Share and Stop, the control steps, and the camera card.
+- Android History: search, All / Files / Notes / Links chips, rows grouped by Last hour / Earlier today / Yesterday / Older with a status word and direction badge; tap a row for Open, Send again, and Delete. Clear is in the top bar.
+- Android Settings: grouped cards (Connection, Pairing, Sharing, Notifications, What the Mac may ask, Leave lock, Phone, Permissions, About) with switches only where the app knows the state.
+- Home Recent activity merges the latest sent and received items, newest first.
+- Mac pages are unchanged until round C.
 - Not tested on a real device.
 
 ## 1.2.3

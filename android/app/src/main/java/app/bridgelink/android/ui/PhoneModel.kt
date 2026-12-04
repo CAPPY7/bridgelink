@@ -14,6 +14,7 @@ enum class Page(val label: String, val title: String) {
     Remote("Remote", "Remote"),
     Mirror("Mirror", "Mirror"),
     Settings("Settings", "Settings"),
+    More("More", "More"),
 }
 
 /** What the screen shows. The activity owns this object and writes it from the link service. */
@@ -52,6 +53,8 @@ class PhoneModel {
     var smsTo by mutableStateOf("")
     var smsBody by mutableStateOf("")
     var smsOn by mutableStateOf(false)
+    /** The open Texts conversation: null shows the list, "" a new message, otherwise the number. */
+    var smsThread by mutableStateOf<String?>(null)
     var sim by mutableStateOf("0")
     var simCount by mutableStateOf(1)
     var folderOn by mutableStateOf(false)
@@ -148,7 +151,7 @@ data class HistoryRow(
 
 data class ReceivedRow(val id: Long, val name: String, val size: Long, val at: Long)
 
-data class SmsRow(val id: String, val address: String, val body: String, val incoming: Boolean)
+data class SmsRow(val id: String, val address: String, val body: String, val incoming: Boolean, val at: Long = 0)
 
 /** Buttons on the screen. MainActivity does the real work. */
 interface PhoneActions {

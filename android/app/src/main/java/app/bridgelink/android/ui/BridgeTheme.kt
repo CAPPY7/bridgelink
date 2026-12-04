@@ -1,12 +1,12 @@
 package app.bridgelink.android.ui
 
+import androidx.activity.compose.BackHandler
 import android.provider.Settings
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -25,10 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -44,33 +40,22 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.imageResource
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -119,6 +104,16 @@ data class BridgeColors(
     val filePhoto: Color,
     val fileOther: Color,
     val fileInk: Color,
+    val fileAudio: Color,
+    val fileDoc: Color,
+    val fileLink: Color,
+    val fileClip: Color,
+    val photoSky: Color,
+    val photoGrass: Color,
+    val photoSun: Color,
+    val switchOff: Color,
+    val switchThumbOn: Color,
+    val avatars: List<Color>,
 )
 
 val LightBridge = BridgeColors(
@@ -163,6 +158,19 @@ val LightBridge = BridgeColors(
     filePhoto = Color(0xFFC4842A),
     fileOther = Color(0xFF1C3F62),
     fileInk = Color(0xFFFFFFFF),
+    fileAudio = Color(0xFF7A5AC8),
+    fileDoc = Color(0xFF2F6FD0),
+    fileLink = Color(0xFF8A6A2A),
+    fileClip = Color(0xFF3A5BA8),
+    photoSky = Color(0xFF7EB6D4),
+    photoGrass = Color(0xFF6FA36A),
+    photoSun = Color(0xFFFFE9B8),
+    switchOff = Color(0xFFC5D2D4),
+    switchThumbOn = Color(0xFFFFFFFF),
+    avatars = listOf(
+        Color(0xFF0C6B67), Color(0xFF3A5BA8), Color(0xFFB0681E), Color(0xFFA8455E),
+        Color(0xFF6A4FB0), Color(0xFF2E7F7A), Color(0xFF6E7A2A),
+    ),
 )
 
 val DarkBridge = BridgeColors(
@@ -207,6 +215,19 @@ val DarkBridge = BridgeColors(
     filePhoto = Color(0xFFC4842A),
     fileOther = Color(0xFF2F5A80),
     fileInk = Color(0xFFFFFFFF),
+    fileAudio = Color(0xFF7A5AC8),
+    fileDoc = Color(0xFF2F6FD0),
+    fileLink = Color(0xFF8A6A2A),
+    fileClip = Color(0xFF3A5BA8),
+    photoSky = Color(0xFF7EB6D4),
+    photoGrass = Color(0xFF6FA36A),
+    photoSun = Color(0xFFFFE9B8),
+    switchOff = Color(0xFF33434A),
+    switchThumbOn = Color(0xFF062321),
+    avatars = listOf(
+        Color(0xFF0C6B67), Color(0xFF3A5BA8), Color(0xFFB0681E), Color(0xFFA8455E),
+        Color(0xFF6A4FB0), Color(0xFF2E7F7A), Color(0xFF6E7A2A),
+    ),
 )
 
 val LocalBridge = staticCompositionLocalOf { LightBridge }
@@ -216,53 +237,6 @@ object Bridge {
     val colors: BridgeColors
         @Composable get() = LocalBridge.current
 }
-
-private fun scheme(c: BridgeColors) = if (c.dark) {
-    darkColorScheme(
-        primary = c.teal,
-        onPrimary = c.onTeal,
-        primaryContainer = c.mint,
-        onPrimaryContainer = c.ink,
-        secondaryContainer = c.mint,
-        onSecondaryContainer = c.teal,
-        background = c.bg,
-        onBackground = c.ink,
-        surface = c.card,
-        onSurface = c.ink,
-        surfaceVariant = c.card,
-        onSurfaceVariant = c.muted,
-        surfaceContainer = c.card,
-        surfaceContainerHigh = c.card,
-        surfaceContainerHighest = c.card,
-        surfaceContainerLow = c.card,
-        outline = c.line,
-        outlineVariant = c.line,
-    )
-} else {
-    lightColorScheme(
-        primary = c.teal,
-        onPrimary = c.onTeal,
-        primaryContainer = c.mint,
-        onPrimaryContainer = c.tealDeep,
-        secondaryContainer = c.mint,
-        onSecondaryContainer = c.tealDeep,
-        background = c.bg,
-        onBackground = c.ink,
-        surface = c.card,
-        onSurface = c.ink,
-        surfaceVariant = c.card,
-        onSurfaceVariant = c.muted,
-        surfaceContainer = c.card,
-        surfaceContainerHigh = c.card,
-        surfaceContainerHighest = c.card,
-        surfaceContainerLow = c.card,
-        outline = c.line,
-        outlineVariant = c.line,
-    )
-}
-
-private val LightColors = scheme(LightBridge)
-private val DarkColors = scheme(DarkBridge)
 
 /** Plus Jakarta Sans, bundled under res/font (SIL Open Font License, see THIRD_PARTY_NOTICES.md). */
 val Jakarta = FontFamily(
@@ -386,6 +360,77 @@ object BridgeTokens {
     val helpText = 12.sp
     val badgeText = 11.sp
     val dimmed = 0.5f
+
+    // Redesign (round B): the remaining phone pages.
+    val titleBig = 24.sp
+    val topAction = 44.dp
+    val chip = 34.dp
+    val chipRadius = 17.dp
+    val chipText = 13.sp
+    val field = 46.dp
+    val fieldRadius = 15.dp
+    val fieldText = 15.sp
+    val avatar = 44.dp
+    val avatarSmall = 40.dp
+    val avatarText = 15.sp
+    val fab = 58.dp
+    val fabRadius = 19.dp
+    val dirBox = 28.dp
+    val dirRadius = 9.dp
+    val dirIcon = 15.dp
+    val groupLabel = 12.sp
+    val rowTime = 12.sp
+    val countBadge = 22.dp
+    val unread = 8.dp
+    val bigWell = 56.dp
+    val bigWellRadius = 17.dp
+    val bigWellIcon = 28.dp
+    val bigRowRadius = 22.dp
+    val bigRowMin = 94.dp
+    val bigRowTitle = 17.sp
+    val bigRowSub = 12.5.sp
+    val chevron = 20.dp
+    val settingRowMin = 58.dp
+    val settingTitle = 15.sp
+    val settingSub = 12.sp
+    val bannerRadius = 16.dp
+    val bannerText = 14.sp
+    val liveDot = 8.dp
+    val liveRing = 3.dp
+    val footText = 12.sp
+    val bubbleRadius = 19.dp
+    val bubbleTail = 6.dp
+    val bubbleText = 15.sp
+    val bubbleTime = 11.sp
+    val bubbleMax = 0.78f
+    val composer = 48.dp
+    val dayText = 12.sp
+    val pad = 300.dp
+    val padRadius = 26.dp
+    val padDotGap = 22.dp
+    val padDot = 1.4.dp
+    val padIcon = 36.dp
+    val padTitle = 16.sp
+    val padHint = 13.sp
+    val padButton = 54.dp
+    val art = 52.dp
+    val artRadius = 14.dp
+    val ctrl = 38.dp
+    val ctrlPlay = 44.dp
+    val ctrlIcon = 17.dp
+    val segment = 38.dp
+    val segmentRadius = 14.dp
+    val segmentInner = 11.dp
+    val switchScale = 0.82f
+    val mirrorDevice = 66.dp
+    val mirrorDeviceRadius = 20.dp
+    val mirrorGlyph = 32.dp
+    val mirrorWire = 56.dp
+    val mirrorTitle = 22.sp
+    val trackHint = 13.sp
+    val sliderKnob = 20.dp
+    val sliderRing = 3.dp
+    val sliderTrack = 6.dp
 }
 
 @Composable
@@ -429,15 +474,16 @@ private fun PhoneShell(model: PhoneModel, actions: PhoneActions) {
             Row(Modifier.fillMaxSize()) {
                 BridgeRail(model)
                 Column(Modifier.weight(1f).fillMaxHeight()) {
-                    BridgeTop(model)
+                    BridgeTop(model, actions, wide = true)
                     Box(Modifier.weight(1f)) { PageHost(model, actions, animate) }
                 }
             }
         } else {
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
-                topBar = { BridgeTop(model) },
-                bottomBar = { BridgeBar(model) },
+                topBar = { BridgeTop(model, actions, wide = false) },
+                // A Texts conversation has its own composer at the bottom, like the mockup, so the bar steps aside.
+                bottomBar = { if (!(model.page == Page.Messages && model.smsThread != null)) BridgeBar(model) },
             ) { padding ->
                 Box(Modifier.padding(padding).fillMaxSize()) { PageHost(model, actions, animate) }
             }
@@ -451,6 +497,10 @@ private fun PhoneShell(model: PhoneModel, actions: PhoneActions) {
 
 @Composable
 private fun PageHost(model: PhoneModel, actions: PhoneActions, animate: Boolean) {
+    val inThread = model.page == Page.Messages && model.smsThread != null
+    BackHandler(enabled = inThread || model.page.underMore()) {
+        if (inThread) model.smsThread = null else model.page = Page.More
+    }
     Box(Modifier.fillMaxSize()) {
         if (animate) {
             AnimatedContent(
@@ -477,28 +527,15 @@ private fun PageSwitch(page: Page, model: PhoneModel, actions: PhoneActions) {
         Page.Remote -> RemotePage(model, actions)
         Page.Mirror -> MirrorPage(model, actions)
         Page.Settings -> SettingsPage(model, actions)
+        Page.More -> MorePage(model, actions)
     }
 }
 
+/** Top bar. Home shows the brand; other pages show their title, page buttons, and one short link line. */
 @Composable
-private fun PairCover(model: PhoneModel, actions: PhoneActions) {
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            modifier = Modifier.padding(BridgeTokens.s24),
-            verticalArrangement = Arrangement.spacedBy(BridgeTokens.s12),
-        ) {
-            Text(model.pairTitle, style = MaterialTheme.typography.headlineMedium)
-            Text(model.pairDetail, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            BigButton(model.pairButton, "pair-accept", actions::acceptPair)
-            BigButton("Cancel", "pair-cancel", actions::cancelPair, tonal = true)
-        }
-    }
-}
-
-/** Top bar. Home shows the brand; other pages show their title and one short link line. */
-@Composable
-private fun BridgeTop(model: PhoneModel) {
+private fun BridgeTop(model: PhoneModel, actions: PhoneActions, wide: Boolean) {
     val c = Bridge.colors
+    val page = model.page
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -508,7 +545,7 @@ private fun BridgeTop(model: PhoneModel) {
             .heightIn(min = BridgeTokens.topBar),
         verticalArrangement = Arrangement.Center,
     ) {
-        if (model.page == Page.Home) {
+        if (page == Page.Home) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(BridgeTokens.s10),
@@ -524,38 +561,32 @@ private fun BridgeTop(model: PhoneModel) {
                     letterSpacing = (-0.03).em,
                 )
             }
+        } else if (page == Page.Messages && model.smsThread != null) {
+            ThreadTop(model)
         } else {
-            Text(
-                model.page.header(),
-                color = c.ink,
-                fontFamily = Jakarta,
-                fontWeight = FontWeight.Bold,
-                fontSize = BridgeTokens.pageTitle,
-                letterSpacing = (-0.03).em,
-                modifier = Modifier.padding(top = BridgeTokens.s8).semantics { heading() },
-            )
-            Box(Modifier.padding(top = BridgeTokens.s2, bottom = BridgeTokens.s8)) {
-                LinkStrip(model, "link-state", compact = true)
+            val sub = page.underMore() && !wide
+            Row(Modifier.fillMaxWidth().padding(top = BridgeTokens.s4), verticalAlignment = Alignment.CenterVertically) {
+                if (sub) BackButton("Back to More", "top-back") { model.page = Page.More }
+                Text(
+                    page.header(),
+                    color = c.ink,
+                    fontFamily = Jakarta,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = if (sub) BridgeTokens.pageTitle else BridgeTokens.titleBig,
+                    letterSpacing = (-0.035).em,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                )
+                TopActions(model, actions)
+            }
+            if (page.showsLinkLine()) {
+                Box(Modifier.padding(top = BridgeTokens.s0, bottom = BridgeTokens.s8)) {
+                    LinkStrip(model, "link-state", compact = true)
+                }
+            } else {
+                Box(Modifier.height(BridgeTokens.s4))
             }
         }
     }
-}
-
-/** The app icon art, used as the Home header logo. */
-@Composable
-fun BrandMark(size: Dp = BridgeTokens.brandMark) {
-    Image(
-        bitmap = ImageBitmap.imageResource(R.drawable.brand_mark),
-        contentDescription = null,
-        filterQuality = FilterQuality.None,
-        modifier = Modifier.size(size).clip(RoundedCornerShape(BridgeTokens.brandRadius)),
-    )
-}
-
-/** One Lucide line icon. Decorative icons pass a null description. */
-@Composable
-fun LineIcon(@DrawableRes res: Int, description: String?, tint: Color, size: Dp = BridgeTokens.navIcon) {
-    Icon(painterResource(res), contentDescription = description, tint = tint, modifier = Modifier.size(size))
 }
 
 @Composable
@@ -575,45 +606,23 @@ private fun NavLabel(text: String) {
 @Composable
 private fun BridgeBar(model: PhoneModel) {
     val c = Bridge.colors
-    val primary = listOf(Page.Home, Page.Send, Page.Notifications, Page.Messages, Page.Files)
-    val extra = listOf(Page.Remote, Page.Mirror, Page.History, Page.Settings)
-    var moreOpen by remember { mutableStateOf(false) }
+    val primary = listOf(Page.Home, Page.Send, Page.Notifications, Page.Messages, Page.Files, Page.More)
     Column {
         Box(Modifier.fillMaxWidth().height(BridgeTokens.hairline).background(c.line))
         NavigationBar(containerColor = c.card, tonalElevation = BridgeTokens.s0) {
             primary.forEach { page ->
                 NavigationBarItem(
-                    selected = model.page == page,
-                    onClick = { model.page = page },
+                    selected = model.page == page || (page == Page.More && model.page.underMore()),
+                    onClick = {
+                        if (page == Page.Messages && model.page == Page.Messages) model.smsThread = null
+                        model.page = page
+                    },
                     icon = { LineIcon(page.icon(), page.title, LocalContentColor.current) },
                     label = { NavLabel(page.label) },
                     colors = navColors(),
                     modifier = Modifier.testTag("nav-" + page.name.lowercase()),
                 )
             }
-            NavigationBarItem(
-                selected = extra.contains(model.page),
-                onClick = { moreOpen = true },
-                icon = {
-                    LineIcon(R.drawable.lc_ellipsis, "More", LocalContentColor.current)
-                    DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
-                        extra.forEach { page ->
-                            DropdownMenuItem(
-                                text = { Text(page.label) },
-                                leadingIcon = { LineIcon(page.icon(), page.title, c.teal) },
-                                onClick = {
-                                    model.page = page
-                                    moreOpen = false
-                                },
-                                modifier = Modifier.testTag("nav-" + page.name.lowercase()),
-                            )
-                        }
-                    }
-                },
-                label = { NavLabel("More") },
-                colors = navColors(),
-                modifier = Modifier.testTag("nav-more"),
-            )
         }
     }
 }
@@ -626,7 +635,7 @@ private fun BridgeRail(model: PhoneModel) {
             containerColor = c.card,
             header = { BrandMark() },
         ) {
-            Page.entries.forEach { page ->
+            Page.entries.filter { it != Page.More }.forEach { page ->
                 NavigationRailItem(
                     selected = model.page == page,
                     onClick = { model.page = page },
@@ -647,11 +656,18 @@ private fun BridgeRail(model: PhoneModel) {
     }
 }
 
-/** The title in the top bar. Send reads "Send to Mac" like the mockup. */
+/** The title in the top bar. Send reads "Send to Mac"; Alerts and Texts use their short names like the mockups. */
 fun Page.header(): String = when (this) {
     Page.Send -> "Send to Mac"
+    Page.Notifications, Page.Messages -> label
     else -> title
 }
+
+/** Pages reached from More. They show a back arrow to More. */
+fun Page.underMore(): Boolean = this == Page.Remote || this == Page.Mirror || this == Page.History || this == Page.Settings
+
+/** More and Alerts show the link in a banner and Settings in its first row, so the top bar skips it there. */
+fun Page.showsLinkLine(): Boolean = this != Page.Home && this != Page.More && this != Page.Notifications && this != Page.Settings
 
 @DrawableRes
 fun Page.icon(): Int = when (this) {
@@ -664,4 +680,5 @@ fun Page.icon(): Int = when (this) {
     Page.Remote -> R.drawable.lc_mouse_pointer_2
     Page.Mirror -> R.drawable.lc_cast
     Page.Settings -> R.drawable.lc_settings
+    Page.More -> R.drawable.lc_ellipsis
 }

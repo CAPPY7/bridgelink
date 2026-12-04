@@ -155,7 +155,7 @@ class FiveWork(private val activity: MainActivity) {
         return try {
             val file = File(activity.filesDir, "sms.txt")
             if (!file.isFile) return emptyList()
-            StageFive.decodeSms(file.readText()).map { sms -> SmsRow(sms.id, sms.address, sms.body, sms.incoming) }
+            StageFive.decodeSms(file.readText()).map { sms -> SmsRow(sms.id, sms.address, sms.body, sms.incoming, sms.at) }
         } catch (_: Exception) {
             emptyList()
         }

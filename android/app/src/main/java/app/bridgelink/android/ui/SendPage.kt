@@ -15,8 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import app.bridgelink.android.R
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -211,88 +209,5 @@ private fun ClipboardBlock(model: PhoneModel, actions: PhoneActions) {
 private fun ClipAction(text: String, tag: String, onClick: () -> Unit) {
     TextButton(onClick = onClick, modifier = Modifier.heightIn(min = BridgeTokens.buttonMin).testTag(tag)) {
         Text(text, color = Bridge.colors.teal, fontWeight = FontWeight.SemiBold)
-    }
-}
-
-@Composable
-fun NotificationsPage(model: PhoneModel, actions: PhoneActions) {
-    PageScroll {
-        Text("Notifications", style = MaterialTheme.typography.headlineMedium)
-        Text(
-            "When this is on, the Mac shows a banner. The message text stays on the phone unless you allow it on the Mac.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        BigButton("Turn on notification mirror", "mirror-page", actions::mirror)
-        if (model.restricted) {
-            SectionCard {
-                Text("Android is blocking notification access for this sideloaded app.")
-                Text(app.bridgelink.android.protocol.RestrictedHelp.stepsText())
-            }
-            BigButton("Show me the steps", "restricted", actions::restrictedHelp, tonal = true)
-        } else {
-            OutlinedTextField(
-                value = model.blockApp,
-                onValueChange = { model.blockApp = it },
-                modifier = Modifier.fillMaxWidth().testTag("block-app"),
-                label = { Text("App package to keep off the Mac") },
-                singleLine = true,
-            )
-            BigButton("Block this app", "block-app", actions::blockNotify, tonal = true)
-            EmptyState(
-                Icons.Filled.Notifications,
-                "No mirrored list is kept here.",
-                "Banners show on the Mac. This page does not store the message text.",
-            )
-        }
-    }
-}
-
-@Composable
-fun FilesPage(model: PhoneModel, actions: PhoneActions) {
-    PageScroll {
-        Text("Files", style = MaterialTheme.typography.headlineMedium)
-        Text(
-            "Pick files and they are sent to Downloads/BridgeLink on the Mac. Drop a folder on the Mac to send it as a zip.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        BigButton("Send files", "files-send", actions::pickFile)
-        BigButton("Scan to Mac", "scan-doc", actions::scanDoc)
-        TransferLine(model.transferDetail)
-        if (model.transferDetail.isNotEmpty()) {
-            val word = FileRowText.word(if (model.failed == "files") "failed" else "sending")
-            Text(word + " · " + Announce.transfer(word), modifier = Modifier.testTag("transfer-word"))
-        }
-        LoadLine(model, "files") { actions.pickFile() }
-        BigButton("Cancel send", "files-cancel", actions::cancelFile, tonal = true)
-        Text("Shared folder", style = MaterialTheme.typography.titleMedium)
-        Text(
-            if (model.folderPaused) "Paused. New files wait until you resume." else "One folder on this phone stays in sync with BridgeLink Shared on the Mac. A changed file is kept, and the other copy is saved beside it.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(model.folderLabel, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        BigButton("Choose shared folder", "folder-choose", actions::chooseFolder, tonal = true)
-        BigButton(if (model.folderOn) "Sync shared folder now" else "Turn shared folder on", "folder-on", actions::syncFolder)
-        Text(
-            "Turn Shared Folder on in the Mac app too. Both switches must be on.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        BigButton(if (model.folderPaused) "Resume sync" else "Pause sync", "folder-pause", actions::pauseFolder, tonal = true)
-        Text(
-            "Scan makes a PDF when Google Play services can open the document scanner. Otherwise pick a photo. The Mac saves a scan and can open it. Other files stay closed until you press Open.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        val files = model.lines.filter { line ->
-            val text = line.lowercase()
-            text.contains("file") || text.contains("download")
-        }
-        Text("File activity", style = MaterialTheme.typography.titleMedium)
-        if (files.isEmpty() && model.loading != "files" && model.failed != "files") {
-            Text(
-                PageStateCopy.empty("files"),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else {
-            RecentList(files)
-        }
     }
 }

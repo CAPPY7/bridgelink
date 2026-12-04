@@ -68,7 +68,7 @@ class DesignShotTest {
             println(shell("logcat -d -s BLSHOT:I -f /data/local/tmp/blshot-log.txt"))
             val ends = shell("grep -c '#END#' /data/local/tmp/blshot-log.txt")
             println("DesignShot end markers $ends")
-            if (ends.trim() == "9") return
+            if (ends.trim() == Page.entries.size.toString()) return
             Thread.sleep(300)
         }
     }

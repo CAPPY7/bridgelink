@@ -22,6 +22,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -184,6 +185,21 @@ fun RecentList(lines: List<String>) {
     Column(verticalArrangement = Arrangement.spacedBy(BridgeTokens.s8)) {
         lines.take(6).forEach { line ->
             Text(line, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = BridgeTokens.body)
+        }
+    }
+}
+
+@Composable
+internal fun PairCover(model: PhoneModel, actions: PhoneActions) {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
+            modifier = Modifier.padding(BridgeTokens.s24),
+            verticalArrangement = Arrangement.spacedBy(BridgeTokens.s12),
+        ) {
+            Text(model.pairTitle, style = MaterialTheme.typography.headlineMedium)
+            Text(model.pairDetail, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            BigButton(model.pairButton, "pair-accept", actions::acceptPair)
+            BigButton("Cancel", "pair-cancel", actions::cancelPair, tonal = true)
         }
     }
 }

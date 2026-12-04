@@ -2,6 +2,16 @@ package app.bridgelink.android.ui
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.material3.Icon
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,7 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import app.bridgelink.android.R
 
 /** File type for the coloured badge in activity rows. Pure, so the unit test can run it. */
-enum class FileKind { PDF, PHOTO, AUDIO, VIDEO, ARCHIVE, DOC, NOTE, OTHER }
+enum class FileKind { PDF, PHOTO, AUDIO, VIDEO, ARCHIVE, DOC, NOTE, LINK, CLIP, OTHER }
 
 object FileKinds {
     fun of(name: String): FileKind {
@@ -52,6 +62,16 @@ object FileKinds {
         }
     }
 
+    /** The badge for a History row: files by their name, then photo, link, clipboard, or note. */
+    fun forHistory(kind: String, title: String): FileKind = when (kind) {
+        "file" -> of(title)
+        "scan" -> FileKind.PDF
+        "photo" -> FileKind.PHOTO
+        "link" -> FileKind.LINK
+        "clip", "clipboard" -> FileKind.CLIP
+        else -> FileKind.NOTE
+    }
+
     @DrawableRes
     fun icon(kind: FileKind): Int = when (kind) {
         FileKind.PDF, FileKind.DOC -> R.drawable.lc_file_text
@@ -60,6 +80,8 @@ object FileKinds {
         FileKind.VIDEO -> R.drawable.lc_file_video_camera
         FileKind.ARCHIVE -> R.drawable.lc_file_archive
         FileKind.NOTE -> R.drawable.lc_sticky_note
+        FileKind.LINK -> R.drawable.lc_link
+        FileKind.CLIP -> R.drawable.lc_clipboard_list
         FileKind.OTHER -> R.drawable.lc_file
     }
 }
@@ -166,18 +188,31 @@ fun RowDivider() {
     Box(Modifier.fillMaxWidth().padding(horizontal = BridgeTokens.s14).height(BridgeTokens.hairline).background(Bridge.colors.line))
 }
 
-/** Coloured file badge: red PDF, teal note, amber photo, indigo for the rest. */
+/** Coloured file badge: red PDF, blue document, teal note, purple audio, a small landscape for photos. */
 @Composable
 fun FileBadge(kind: FileKind) {
     val c = Bridge.colors
     val fill = when (kind) {
         FileKind.PDF -> c.filePdf
-        FileKind.NOTE, FileKind.DOC -> c.fileNote
+        FileKind.DOC -> c.fileDoc
+        FileKind.NOTE -> c.fileNote
+        FileKind.AUDIO -> c.fileAudio
+        FileKind.LINK -> c.fileLink
+        FileKind.CLIP -> c.fileClip
         FileKind.PHOTO, FileKind.VIDEO -> c.filePhoto
         else -> c.fileOther
     }
+    val shape = RoundedCornerShape(BridgeTokens.fileRadius)
+    if (kind == FileKind.PHOTO) {
+        Canvas(Modifier.size(BridgeTokens.fileIcon).clip(shape)) {
+            drawRect(c.photoSky, size = Size(size.width, size.height * 0.46f))
+            drawRect(c.photoGrass, topLeft = Offset(0f, size.height * 0.46f), size = Size(size.width, size.height * 0.54f))
+            drawCircle(c.photoSun, radius = size.width * 0.18f, center = Offset(size.width * 0.3f, size.height * 0.4f))
+        }
+        return
+    }
     Box(
-        modifier = Modifier.size(BridgeTokens.fileIcon).clip(RoundedCornerShape(BridgeTokens.fileRadius)).background(fill),
+        modifier = Modifier.size(BridgeTokens.fileIcon).clip(shape).background(fill),
         contentAlignment = Alignment.Center,
     ) {
         LineIcon(FileKinds.icon(kind), null, c.fileInk, BridgeTokens.fileGlyph)
@@ -259,4 +294,21 @@ fun DesignScroll(content: @Composable ColumnScope.() -> Unit) {
         verticalArrangement = Arrangement.spacedBy(BridgeTokens.s12),
         content = content,
     )
+}
+
+/** The app icon art, used as the Home header logo. */
+@Composable
+fun BrandMark(size: Dp = BridgeTokens.brandMark) {
+    Image(
+        bitmap = ImageBitmap.imageResource(R.drawable.brand_mark),
+        contentDescription = null,
+        filterQuality = FilterQuality.None,
+        modifier = Modifier.size(size).clip(RoundedCornerShape(BridgeTokens.brandRadius)),
+    )
+}
+
+/** One Lucide line icon. Decorative icons pass a null description. */
+@Composable
+fun LineIcon(@DrawableRes res: Int, description: String?, tint: Color, size: Dp = BridgeTokens.navIcon) {
+    Icon(painterResource(res), contentDescription = description, tint = tint, modifier = Modifier.size(size))
 }
