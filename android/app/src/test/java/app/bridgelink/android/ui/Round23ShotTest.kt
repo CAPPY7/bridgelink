@@ -92,6 +92,33 @@ class Round23ShotTest {
             model.setupDone = true
             BridgeApp(model, QuietActions)
         }
+        // 1.3 redesign, round A: the connected hero in dark, and Send while a file is going.
+        shot("link-connected-dark", dark = true, font = 1f, width = 360, height = 800) {
+            val model = PhoneModel()
+            model.linked = true
+            model.linkPhase = "PAIRED"
+            model.macName = "MacBook Air"
+            model.phoneName = "OnePlus 9"
+            model.phoneBattery = "86%"
+            model.macBattery = "70%"
+            model.received = listOf(
+                ReceivedRow(1, "Contract_draft.pdf", 1_200_000, System.currentTimeMillis() - 120_000),
+                ReceivedRow(2, "Office_lobby.jpg", 840_000, System.currentTimeMillis() - 86_400_000),
+            )
+            model.setupDone = true
+            BridgeApp(model, QuietActions)
+        }
+        shot("send-sending", dark = false, font = 1f, width = 360, height = 800) {
+            val model = PhoneModel()
+            model.linked = true
+            model.linkPhase = "PAIRED"
+            model.macName = "MacBook Air"
+            model.status = "Paired with MacBook Air"
+            model.transferDetail = "68% · 1.2 MB/s · 1 s left"
+            model.setupDone = true
+            model.page = Page.Send
+            BridgeApp(model, QuietActions)
+        }
         shot("link-connecting", dark = false, font = 1f, width = 360, height = 800) {
             val model = PhoneModel()
             model.linkPhase = "CONNECTING"

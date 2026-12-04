@@ -32,11 +32,17 @@ object Contrast {
             "14151A" to "F4F5F7",
             "4E5663" to "F4F5F7",
             "FFFFFF" to "2F5FE0",
-            "141618" to "F4F7F6",
-            "4E5B58" to "F4F7F6",
-            "F4F6F8" to "101416",
-            "B7C2BE" to "101416",
-            "FFFFFF" to "0E6B66",
+            // Android 1.3 redesign tokens (BridgeTheme.kt LightBridge / DarkBridge).
+            "12202A" to "E8F0F0",
+            "5A6C75" to "E8F0F0",
+            "5A6C75" to "FFFFFF",
+            "FFFFFF" to "0C6B67",
+            "0C6B67" to "E8F0F0",
+            "177A50" to "FFFFFF",
+            "E8EEF1" to "0B1216",
+            "8C9BA3" to "0B1216",
+            "8C9BA3" to "171F25",
+            "062321" to "3ECFC4",
         )
         return pairs.minOf { (fg, bg) -> ratio(fg, bg) }
     }

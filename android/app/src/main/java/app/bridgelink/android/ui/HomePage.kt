@@ -30,57 +30,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.IconButton
+import app.bridgelink.android.R
 
 @Composable
 fun HomePage(model: PhoneModel, actions: PhoneActions) {
-    PageScroll {
-        Text("BridgeLink", style = MaterialTheme.typography.headlineMedium)
-        Text("Same Wi-Fi as the Mac.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        SectionCard {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(BridgeTokens.s12),
-            ) {
-                ConnectionDot(StatusText.dot(model.linked, model.linkPhase))
-                Column(verticalArrangement = Arrangement.spacedBy(BridgeTokens.s4)) {
-                    Text(StatusText.title(model.linked, model.linkPhase, model.macName), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        StatusText.detail(model.linked, model.linkPhase, model.status),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.testTag("home-detail"),
-                    )
-                }
-            }
-        }
-        SectionCard {
-            Text("Received from the Mac", style = MaterialTheme.typography.titleMedium)
-            LoadLine(model, "received") { actions.searchHistory() }
-            if (model.received.isEmpty() && model.failed != "received" && model.loading != "received") {
-                Text(PageStateCopy.empty("received"), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            model.received.take(5).forEach { row ->
-                Text(row.name, style = MaterialTheme.typography.titleSmall)
-                Text(
-                    app.bridgelink.android.protocol.HistoryWords.subtitle(
-                        "file", "in", row.size, row.at, System.currentTimeMillis(), java.util.TimeZone.getDefault(),
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(BridgeTokens.s8)) {
-                    BigButton("Open", "open-" + row.id, { actions.openHistory(row.id) }, tonal = true)
-                    BigButton("Share", "share-" + row.id, { actions.shareHistory(row.id) }, tonal = true)
-                }
-            }
-            BigButton("Show all", "show-received", {
-                model.page = Page.History
-                model.historyQuery = "file"
-                actions.searchHistory()
-            }, tonal = true)
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BridgeTokens.s12)) {
-            BatteryCard("This phone", model.phoneBattery, Modifier.weight(1f))
-            BatteryCard("Mac", model.macBattery, Modifier.weight(1f))
-        }
+    val c = Bridge.colors
+    val on = model.linked
+    DesignScroll {
+        HeroCard(model, actions)
         if (model.status.contains("key changed", ignoreCase = true)) {
             BigButton("Forget this Mac and scan again", "repair", actions::repair)
         }
@@ -90,19 +48,65 @@ fun HomePage(model: PhoneModel, actions: PhoneActions) {
         if (model.status.startsWith("Match code")) {
             BigButton("Codes match", "confirm", actions::confirm)
         }
-        Text("Quick actions", style = MaterialTheme.typography.titleMedium)
-        BigButton("Scan the Mac QR", "scan", actions::scan)
-        BigButton("Send a note", "go-send", { model.page = Page.Send }, tonal = true)
-        BigButton("Find my Mac", "find-sound", actions::ringMac, tonal = true)
-        BigButton("Mirror notifications", "mirror", actions::mirror, tonal = true)
-        Text("Recent", style = MaterialTheme.typography.titleMedium)
-        RecentList(model.lines)
-        Text("More", style = MaterialTheme.typography.titleMedium)
-        BigButton("Notifications", tonal = true, onClick = { model.page = Page.Notifications })
-        BigButton("Messages", tonal = true, onClick = { model.page = Page.Messages })
-        BigButton("Files", tonal = true, onClick = { model.page = Page.Files })
-        BigButton("Remote", tonal = true, onClick = { model.page = Page.Remote })
-        BigButton("Screen mirror", tonal = true, onClick = { model.page = Page.Mirror })
+        SectionHeader("Quick actions")
+        val wait = "Connect first"
+        TileRow {
+            ActionTile(R.drawable.lc_file_text, c.iconWell, c.teal, "Send file", if (on) "Photos or documents" else wait, "quick-file", actions::pickFile, Modifier.weight(1f), dimmed = !on)
+            ActionTile(R.drawable.lc_sticky_note, c.indigoWell, c.indigoInk, "Send note", if (on) "Text or a link" else wait, "go-send", { model.page = Page.Send }, Modifier.weight(1f), dimmed = !on)
+        }
+        TileRow {
+            ActionTile(R.drawable.lc_clipboard_list, c.amberWell, c.amberInk, "Clipboard", if (on) "Copy to the Mac" else wait, "quick-clipboard", actions::sendClipboard, Modifier.weight(1f), dimmed = !on)
+            ActionTile(R.drawable.lc_radar, c.roseWell, c.roseInk, "Find my Mac", if (on) "Ring the laptop" else wait, "find-sound", actions::ringMac, Modifier.weight(1f), dimmed = !on)
+        }
+        if (!on) {
+            SectionHeader("How to connect")
+            HowToConnect()
+        }
+        SectionHeader("Recent activity", "See all", "show-received") {
+            model.page = Page.History
+            model.historyQuery = "file"
+            actions.searchHistory()
+        }
+        RecentActivity(model, actions)
+    }
+}
+
+/** Files from the Mac first (tap opens, the share icon shares), then the latest link lines. */
+@Composable
+private fun RecentActivity(model: PhoneModel, actions: PhoneActions) {
+    val c = Bridge.colors
+    val now = System.currentTimeMillis()
+    val zone = java.util.TimeZone.getDefault()
+    val files = model.received.take(5)
+    val notes = model.lines.take(3)
+    ListCard(Modifier.testTag("recent-activity")) {
+        LoadLine(model, "received") { actions.searchHistory() }
+        if (files.isEmpty() && notes.isEmpty() && model.failed != "received" && model.loading != "received") {
+            Text(
+                PageStateCopy.empty("received"),
+                color = c.muted,
+                modifier = Modifier.padding(BridgeTokens.s16),
+            )
+        }
+        files.forEachIndexed { index, row ->
+            if (index > 0) RowDivider()
+            ActivityRow(
+                kind = FileKinds.of(row.name),
+                title = FileRowText.middle(row.name, 40),
+                line = app.bridgelink.android.protocol.HistoryWords.subtitle("file", "in", row.size, row.at, now, zone),
+                tag = "open-" + row.id,
+                onClick = { actions.openHistory(row.id) },
+                trailing = {
+                    IconButton(onClick = { actions.shareHistory(row.id) }, modifier = Modifier.testTag("share-" + row.id)) {
+                        LineIcon(R.drawable.lc_share_2, "Share " + row.name, c.muted, BridgeTokens.buttonIcon)
+                    }
+                },
+            )
+        }
+        notes.forEachIndexed { index, line ->
+            if (index > 0 || files.isNotEmpty()) RowDivider()
+            ActivityRow(FileKind.NOTE, line, "Activity")
+        }
     }
 }
 

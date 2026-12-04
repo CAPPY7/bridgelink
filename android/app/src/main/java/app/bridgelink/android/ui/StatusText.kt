@@ -2,6 +2,8 @@ package app.bridgelink.android.ui
 
 /** Plain words for the home screen. No Android types, so the unit test can run it. */
 object StatusText {
+    const val NOT_CONNECTED_HINT = "Stay on the same Wi-Fi as the Mac."
+
     fun dot(status: String): String {
         val text = status.trim()
         if (text.startsWith("Paired")) return "on"
@@ -23,6 +25,12 @@ object StatusText {
         if (phase == "CONNECTING" || phase == "BACKOFF") return "Reconnecting…"
         if (phase == "FATAL") return "Needs attention"
         return "Not connected"
+    }
+
+    /** The one status word on the Home hero. The Mac name sits in the Mac tile, not here. */
+    fun word(linked: Boolean, phase: String): String {
+        if (linked) return "Connected"
+        return title(false, phase, "")
     }
 
     fun dot(linked: Boolean, phase: String): String {
@@ -58,7 +66,12 @@ object StatusText {
             if (phase == "CONNECTING" || phase == "BACKOFF") return "Looking for the Mac on this Wi-Fi…"
             return "Open BridgeLink on the Mac, on the same Wi-Fi."
         }
-        if (text.isEmpty()) return "Not connected"
+        // The hero already says "Reconnecting…". The line under it must not repeat it.
+        if (text.startsWith("Reconnecting") || text.startsWith("Connecting…") || text == "Connecting") {
+            return "Looking for the Mac on this Wi-Fi…"
+        }
+        // The hero already says "Not connected". The line under it says what to do instead.
+        if (text.isEmpty() || text.startsWith("Not connected")) return NOT_CONNECTED_HINT
         return text
     }
 

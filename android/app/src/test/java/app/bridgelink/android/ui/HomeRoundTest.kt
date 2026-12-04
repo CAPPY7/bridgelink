@@ -1,6 +1,11 @@
 package app.bridgelink.android.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import org.junit.Assert.assertEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import org.junit.Rule
@@ -17,21 +22,35 @@ class HomeRoundTest {
 
     @Test
     fun receivedCardShowsMacFiles() {
+        // 1.3 redesign: received files are the first rows of "Recent activity". The row opens the file.
         val model = PhoneModel()
         model.received = listOf(ReceivedRow(7, "notes.pdf", 1200, 50))
-        compose.setContent { HomePage(model, QuietActions) }
-        compose.onNodeWithText("Received from the Mac").assertIsDisplayed()
-        compose.onNodeWithText("notes.pdf").assertIsDisplayed()
+        val opened = mutableListOf<Long>()
+        val actions = object : PhoneActions by QuietActions {
+            override fun openHistory(id: Long) {
+                opened += id
+            }
+        }
+        compose.setContent { HomePage(model, actions) }
+        compose.onNodeWithText("Recent activity").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("notes.pdf").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("open-7").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(7L), opened)
     }
 
     @Test
     fun homeShowsConnectedWhenLinked() {
+        // 1.3 redesign: the hero says one word, "Connected"; the Mac name is in the Mac tile.
         val model = PhoneModel()
         model.linked = true
         model.linkPhase = "PAIRED"
         model.macName = "Studio"
         compose.setContent { HomePage(model, QuietActions) }
-        compose.onNodeWithText("Connected to Studio").assertIsDisplayed()
+        compose.onNodeWithTag("home-status").assertTextEquals("Connected")
+        compose.onNodeWithText("Connected").assertIsDisplayed()
+        compose.onNodeWithTag("hero-mac", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Studio").assertIsDisplayed()
     }
 
     @Test
@@ -48,7 +67,7 @@ class HomeRoundTest {
         val loading = PhoneModel()
         loading.loading = "received"
         compose.setContent { HomePage(loading, QuietActions) }
-        compose.onNodeWithText(app.bridgelink.android.protocol.PageCopy.LOADING).assertIsDisplayed()
+        compose.onNodeWithText(app.bridgelink.android.protocol.PageCopy.LOADING).performScrollTo().assertIsDisplayed()
     }
 
     @Test

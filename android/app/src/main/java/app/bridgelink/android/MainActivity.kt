@@ -158,6 +158,8 @@ class MainActivity : AppCompatActivity(), PhoneActions {
         five.refresh()
         six.load()
         polish.load()
+        model.phoneName = android.provider.Settings.Global.getString(contentResolver, "device_name")
+            ?.takeIf { it.isNotBlank() } ?: android.os.Build.MODEL.orEmpty()
         setContent { BridgeApp(model, this) }
         work.openLink(intent)
     }

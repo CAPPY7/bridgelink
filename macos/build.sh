@@ -18,7 +18,12 @@ mkdir -p BridgeLink.app/Contents/MacOS BridgeLink.app/Contents/Resources
 cp build/BridgeLink BridgeLink.app/Contents/MacOS/BridgeLink
 cp Info.plist BridgeLink.app/Contents/Info.plist
 chmod +x BridgeLink.app/Contents/MacOS/BridgeLink
-if [ -f AppIcon.png ]; then
+if [ -d AppIcon.iconset ]; then
+  # Pixel-art icon: every size is pre-drawn with nearest-neighbour scaling by
+  # scripts/make-icons.py. sips would smooth (blur) it, so it is not used here.
+  iconutil -c icns AppIcon.iconset -o build/AppIcon.icns
+  cp build/AppIcon.icns BridgeLink.app/Contents/Resources/AppIcon.icns
+elif [ -f AppIcon.png ]; then
   ICONSET=build/AppIcon.iconset
   rm -rf "$ICONSET"
   mkdir -p "$ICONSET"

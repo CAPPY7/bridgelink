@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased (1.3 redesign, in progress)
+
+Round A of 3. Not released, not pushed. Versions stay 1.2.3 (28) until the last round.
+
+- New app icon on Android and Mac: the owner's pixel-art mascot (orange creature with coffee and a laptop) on brand teal `#0C6B67`. The white background was removed with a border flood fill, colours were snapped to the art's palette, and every size is nearest-neighbour or a palette majority vote, so edges stay hard. `scripts/make-icons.py` rebuilds all of it from `docs/design/icon/mascot-source.jpg`.
+- Android icon: adaptive icon with a PNG foreground in every mipmap density, the teal background colour, and a monochrome layer for Android 13 themed icons. Legacy square and round mipmaps are included. The Home header logo uses the same art.
+- Mac icon: `macos/AppIcon.iconset` holds every size from 16 to 1024 pre-drawn with nearest-neighbour scaling. `macos/build.sh` now runs `iconutil` on that folder instead of resizing `AppIcon.png` with `sips` (which blurred the pixels). The menu-bar glyph stays the SF Symbol `link`: an 18 pt mascot silhouette was not recognisable.
+- Android theme: new palette from the approved mockups (page `#E8F0F0`, ink `#12202A`, teal `#0C6B67`, hero gradient teal to indigo `#1B4060`; dark `#0B1216` with bright teal `#3ECFC4`). Plus Jakarta Sans is bundled (Regular, Medium, SemiBold, Bold). Icons are Lucide line icons as vector drawables, one stroke weight. Licences are in `THIRD_PARTY_NOTICES.md`.
+- Android Home: one connection card with phone, lock, and Mac. It says one status word (Connected, Reconnecting…, Needs attention, or Not connected), never the same words twice. The line under it never repeats the word. Connected has one main button, Send to Mac. Not connected has Scan the Mac QR, a short help line, and How to connect steps. Quick actions are a 2×2 grid (Send file, Send note, Clipboard, Find my Mac). Recent activity lists files from the Mac with a file-type badge; tap opens, the share icon shares, See all opens History.
+- Android Send: Choose file and Text from photo tiles, the note box and a Send note button, the link field, an In progress card with a percent bar and Cancel send, and the clipboard section.
+- Android shell: top bar shows the logo and BridgeLink on Home; other pages show the title and one short link line (dot, Connected / Connecting / Disconnected / Failed, Mac name). The bottom bar keeps Home, Send, Alerts, Texts, Files, and More, restyled with a mint pill on the selected page.
+- The other Android pages pick up the new colours and font but keep their old layout until round B. Mac pages are unchanged until round C.
+- Not tested on a real device.
+
 ## 1.2.3
 
 - Android uses a Material 3 NavigationBar (Home, Send, Alerts, Texts, Files, and More) and a NavigationRail at 600 dp and wider. Every page has a top bar. Colours stay the fixed BridgeLink light and dark schemes. Dynamic colour stays off (`BridgeScheme.DYNAMIC` is false).

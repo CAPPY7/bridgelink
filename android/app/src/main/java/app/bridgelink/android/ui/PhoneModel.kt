@@ -36,6 +36,8 @@ class PhoneModel {
     var restricted by mutableStateOf(false)
     var version by mutableStateOf("")
     var macName by mutableStateOf("")
+    /** The phone's own name for the Home hero, like "OnePlus 9". Empty shows "This phone". */
+    var phoneName by mutableStateOf("")
     var blockApp by mutableStateOf("")
     var nowPlaying by mutableStateOf("Nothing is playing")
     var clips by mutableStateOf(listOf<ClipRow>())

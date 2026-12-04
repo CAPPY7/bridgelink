@@ -29,7 +29,8 @@ class Round18UiTest {
         model.macName = "Studio"
         model.status = "Not connected"
         compose.setContent { HomePage(model, QuietActions) }
-        compose.onNodeWithText("Connected to Studio").assertIsDisplayed()
+        compose.onNodeWithText("Connected").assertIsDisplayed()
+        compose.onNodeWithText("Studio").assertIsDisplayed()
         compose.onNodeWithTag("home-detail").assertTextContains("Encrypted link on this Wi-Fi.")
         assertEquals(0, compose.onAllNodesWithTextCount("Not connected"))
     }

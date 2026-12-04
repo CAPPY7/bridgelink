@@ -1,6 +1,12 @@
 package app.bridgelink.android.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
@@ -68,10 +74,20 @@ object LinkFace {
     }
 }
 
+/** Dot colour for a link state, from the redesign palette. */
+@Composable
+fun linkColor(look: LinkLook): androidx.compose.ui.graphics.Color = when (look) {
+    LinkLook.CONNECTED -> Bridge.colors.ok
+    LinkLook.CONNECTING -> Bridge.colors.wait
+    LinkLook.FAILED -> MaterialTheme.colorScheme.error
+    LinkLook.DISCONNECTED -> Bridge.colors.muted
+}
+
 @Composable
 fun LinkStrip(model: PhoneModel, tag: String, compact: Boolean = false) {
     val look = LinkFace.look(model.linked, model.linkPhase, model.status)
     val spoken = Announce.link(look)
+    val tint = linkColor(look)
     Row(
         modifier = Modifier
             .testTag(tag)
@@ -82,10 +98,23 @@ fun LinkStrip(model: PhoneModel, tag: String, compact: Boolean = false) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(BridgeTokens.s8),
     ) {
-        Icon(LinkFace.icon(look), contentDescription = LinkFace.label(look))
-        Column {
-            Text(LinkFace.label(look), style = MaterialTheme.typography.titleSmall)
-            if (!compact) {
+        if (compact) {
+            Box(Modifier.size(BridgeTokens.s8).clip(CircleShape).background(tint))
+            Text(LinkFace.label(look), style = MaterialTheme.typography.labelMedium, color = tint)
+            val mac = model.macName.trim()
+            if (look == LinkLook.CONNECTED && mac.isNotEmpty()) {
+                Text(
+                    "· $mac",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Bridge.colors.muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        } else {
+            Icon(LinkFace.icon(look), contentDescription = LinkFace.label(look), tint = tint)
+            Column {
+                Text(LinkFace.label(look), style = MaterialTheme.typography.titleSmall)
                 Text(
                     LinkFace.explain(look, model.status),
                     style = MaterialTheme.typography.bodySmall,
