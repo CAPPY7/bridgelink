@@ -140,7 +140,7 @@ struct DeskDetail: View {
 
     private var quickActions: some View {
         VStack(alignment: .leading, spacing: Theme.s12) {
-            HStack(spacing: Theme.s12) {
+            TileGrid {
                 QuickTile(symbol: "arrow.up.doc", title: "Send file", caption: "To your phone") { model.pickFile() }
                 QuickTile(symbol: "doc.on.clipboard", title: "Send clipboard", caption: "What you copied") { model.sendClipboard() }
                 QuickTile(symbol: "bell.and.waves.left.and.right", title: "Ring phone", caption: "Find it nearby") { model.ring() }

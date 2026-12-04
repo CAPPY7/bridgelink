@@ -5,11 +5,15 @@ let bridgeAccent = Theme.accent
 
 struct LinkDot: View {
     let phase: Phase
+    /// A white ring when the dot sits on the teal hero, so it stays visible.
+    var onHero = false
 
     var body: some View {
         Circle()
             .fill(color)
-            .frame(width: 12, height: 12)
+            .frame(width: 10, height: 10)
+            .overlay(Circle().stroke(Theme.onHero, lineWidth: onHero ? 2 : 0))
+            .padding(onHero ? 2 : 1)
             .accessibilityLabel(label)
     }
 

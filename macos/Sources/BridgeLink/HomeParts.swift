@@ -2,6 +2,143 @@ import AppKit
 import BridgeLinkCore
 import SwiftUI
 
+
+/// When the Home page is as narrow as the 800 pt window, hide the hero art and put the four tiles in two rows.
+enum HomeLayout {
+    /// Phone / lock / Mac art needs this much width, or the status line is cut off.
+    static let artMinWidth: CGFloat = 700
+    /// Four tiles in a row need this much width, or the captions are cut off.
+    static let fourTilesMinWidth: CGFloat = 680
+
+    static func showsHeroArt(width: CGFloat) -> Bool {
+        width.isFinite && width >= artMinWidth
+    }
+
+    static func tileColumns(width: CGFloat) -> Int {
+        width.isFinite && width >= fourTilesMinWidth ? 4 : 2
+    }
+}
+
+/// Art, status, and the Devices button in a row. Below `HomeLayout.artMinWidth` the art is not placed.
+struct HeroRow: Layout {
+    var spacing: CGFloat = Theme.s20
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let plan = arrange(width: finite(proposal.width), subviews: subviews)
+        return CGSize(width: plan.width, height: plan.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let plan = arrange(width: bounds.width, subviews: subviews)
+        for (index, frame) in plan.frames.enumerated() where index < subviews.count {
+            subviews[index].place(
+                at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+                proposal: ProposedViewSize(width: frame.width, height: frame.height)
+            )
+        }
+    }
+
+    private func arrange(width: CGFloat, subviews: Subviews) -> (frames: [CGRect], width: CGFloat, height: CGFloat) {
+        guard subviews.count >= 3 else {
+            return (subviews.indices.map { _ in .zero }, width, 0)
+        }
+        let showArt = HomeLayout.showsHeroArt(width: width)
+        let button = subviews[2].sizeThatFits(.unspecified)
+        let art = subviews[0].sizeThatFits(.unspecified)
+        let textWidth: CGFloat
+        if showArt {
+            textWidth = max(0, width - art.width - button.width - spacing * 2)
+        } else {
+            textWidth = max(0, width - button.width - spacing)
+        }
+        let text = subviews[1].sizeThatFits(ProposedViewSize(width: textWidth, height: nil))
+        if showArt {
+            let height = max(art.height, text.height, button.height)
+            return (
+                [
+                    CGRect(x: 0, y: (height - art.height) / 2, width: art.width, height: art.height),
+                    CGRect(x: art.width + spacing, y: (height - text.height) / 2, width: textWidth, height: text.height),
+                    CGRect(x: width - button.width, y: (height - button.height) / 2, width: button.width, height: button.height),
+                ],
+                width,
+                height
+            )
+        }
+        // Give the art no space so it is built once but does not draw over the sidebar.
+        let height = max(text.height, button.height)
+        return (
+            [
+                CGRect(x: 0, y: 0, width: 0, height: 0),
+                CGRect(x: 0, y: (height - text.height) / 2, width: textWidth, height: text.height),
+                CGRect(x: width - button.width, y: (height - button.height) / 2, width: button.width, height: button.height),
+            ],
+            width,
+            height
+        )
+    }
+
+    private func finite(_ value: CGFloat?) -> CGFloat {
+        let width = value ?? HomeLayout.artMinWidth
+        return width.isFinite ? width : HomeLayout.artMinWidth
+    }
+}
+
+/// Four Home tiles in a row when there is room, or two by two when the window is at its minimum.
+struct TileGrid: Layout {
+    var spacing: CGFloat = Theme.s12
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let plan = arrange(width: finite(proposal.width), subviews: subviews)
+        return CGSize(width: plan.width, height: plan.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let plan = arrange(width: bounds.width, subviews: subviews)
+        for (index, frame) in plan.frames.enumerated() where index < subviews.count {
+            subviews[index].place(
+                at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+                proposal: ProposedViewSize(width: frame.width, height: frame.height)
+            )
+        }
+    }
+
+    private func arrange(width: CGFloat, subviews: Subviews) -> (frames: [CGRect], width: CGFloat, height: CGFloat) {
+        let columns = max(1, HomeLayout.tileColumns(width: width))
+        let count = subviews.count
+        guard count > 0 else { return ([], width, 0) }
+        let tileWidth = max(0, (width - spacing * CGFloat(columns - 1)) / CGFloat(columns))
+        var sizes: [CGSize] = []
+        var rowHeights: [CGFloat] = []
+        for index in 0..<count {
+            let size = subviews[index].sizeThatFits(ProposedViewSize(width: tileWidth, height: nil))
+            sizes.append(CGSize(width: tileWidth, height: size.height))
+            let row = index / columns
+            if row == rowHeights.count { rowHeights.append(0) }
+            rowHeights[row] = max(rowHeights[row], size.height)
+        }
+        var frames: [CGRect] = []
+        var y: CGFloat = 0
+        for index in 0..<count {
+            let row = index / columns
+            let col = index % columns
+            if col == 0 && row > 0 { y += rowHeights[row - 1] + spacing }
+            frames.append(CGRect(
+                x: CGFloat(col) * (tileWidth + spacing),
+                y: y,
+                width: tileWidth,
+                height: rowHeights[row]
+            ))
+        }
+        let height = y + (rowHeights.last ?? 0)
+        return (frames, width, height)
+    }
+
+    private func finite(_ value: CGFloat?) -> CGFloat {
+        let width = value ?? HomeLayout.fourTilesMinWidth
+        return width.isFinite ? width : HomeLayout.fourTilesMinWidth
+    }
+}
+
 /// The teal-to-indigo card at the top of Home: phone, the locked bridge, this Mac, the status and the batteries.
 struct HomeHero: View {
     let phase: Phase
@@ -13,7 +150,7 @@ struct HomeHero: View {
 
     var body: some View {
         let look = MacLinkFace.look(phase)
-        HStack(alignment: .center, spacing: Theme.s20) {
+        HeroRow {
             HStack(spacing: Theme.s0) {
                 device("iphone.gen3", phoneName)
                 bridge(paired)

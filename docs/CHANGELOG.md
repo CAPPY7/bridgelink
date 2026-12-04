@@ -32,6 +32,7 @@ The redesign from the approved mockups, on Android and on the Mac. Build 29.
 - Mac Clipboard, Shared Folder, Mirror, Webcam, Photos, Devices, and Settings follow the mockups with the controls the app already has. Settings lists the real keyboard shortcuts. The menu-bar panel has a hero header with battery and signal pills, action tiles, the switches, media with volume, Recent, and Open BridgeLink.
 - New Mac round-C screenshots: `mac-c-*.png` (every page, light, 1280×800 at 2x, paired), `mac-c-home-dark.png`, `mac-c-settings-dark.png`, `mac-c-popover.png`. The old screenshot names stay.
 - Mac layouts use a two-column `SplitColumns` layout that stacks under 820 pt. No ViewThatFits, blur, or shadows were added, so the page-switch timings stay under their limits.
+- Mac Home at the 800×500 minimum window hides the hero phone and Mac art and puts the four quick-action tiles in two rows, so the status line and tile captions stay whole. The menu-bar panel keeps the full “Play on phone” label (no icons on those three buttons) and a white ring around the status dot on the teal header.
 - Not tested on a real device.
 
 ## 1.2.3

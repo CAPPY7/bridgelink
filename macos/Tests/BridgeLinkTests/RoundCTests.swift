@@ -180,6 +180,49 @@ final class RoundCTests: XCTestCase {
         XCTAssertEqual(tab, .devices)
     }
 
+    func testNarrowHomeHidesTheHeroArtAndStacksTheTiles() {
+        // 800×500 window: sidebar + page padding leave about 512 pt for Home.
+        XCTAssertFalse(HomeLayout.showsHeroArt(width: 512))
+        XCTAssertFalse(HomeLayout.showsHeroArt(width: HomeLayout.artMinWidth - 1))
+        XCTAssertTrue(HomeLayout.showsHeroArt(width: HomeLayout.artMinWidth))
+        XCTAssertTrue(HomeLayout.showsHeroArt(width: 992))
+        XCTAssertEqual(HomeLayout.tileColumns(width: 512), 2)
+        XCTAssertEqual(HomeLayout.tileColumns(width: HomeLayout.fourTilesMinWidth - 1), 2)
+        XCTAssertEqual(HomeLayout.tileColumns(width: HomeLayout.fourTilesMinWidth), 4)
+        XCTAssertEqual(HomeLayout.tileColumns(width: 992), 4)
+
+        func heroHeight(_ width: CGFloat) -> CGFloat {
+            let view = HeroRow {
+                Color.red.frame(width: 212, height: 200)
+                Color.green.frame(height: 80)
+                Color.blue.frame(width: 120, height: 36)
+            }
+            .frame(width: width)
+            let host = NSHostingView(rootView: view)
+            host.frame = NSRect(x: 0, y: 0, width: width, height: 400)
+            host.layoutSubtreeIfNeeded()
+            return host.fittingSize.height
+        }
+        XCTAssertEqual(heroHeight(512), 80, accuracy: 1, "Art should not set the height when the hero is narrow")
+        XCTAssertEqual(heroHeight(900), 200, accuracy: 1, "Art should lead the height when there is room")
+
+        func tileHeight(_ width: CGFloat) -> CGFloat {
+            let view = TileGrid(spacing: 12) {
+                Color.red.frame(height: 80)
+                Color.green.frame(height: 80)
+                Color.blue.frame(height: 80)
+                Color.yellow.frame(height: 80)
+            }
+            .frame(width: width)
+            let host = NSHostingView(rootView: view)
+            host.frame = NSRect(x: 0, y: 0, width: width, height: 400)
+            host.layoutSubtreeIfNeeded()
+            return host.fittingSize.height
+        }
+        XCTAssertEqual(tileHeight(512), 172, accuracy: 1, "Four tiles should sit two by two when Home is narrow")
+        XCTAssertEqual(tileHeight(800), 80, accuracy: 1, "Four tiles should sit in one row when Home is wide")
+    }
+
     func testSidebarRowsStayAtLeastTheHitSize() {
         XCTAssertGreaterThanOrEqual(Theme.sideRow, Theme.hit)
         let row = DeskSideRow(title: "Messages", symbol: DeskTab.messages.symbol, selected: false) {}

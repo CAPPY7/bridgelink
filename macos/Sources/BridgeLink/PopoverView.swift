@@ -50,9 +50,9 @@ struct PopoverView: View {
                     Spacer(minLength: Theme.s0)
                 }
                 HStack(spacing: Theme.s8) {
-                    ThemeButton("Play on phone", symbol: "play.fill", height: 32, expands: true) { model.sendMedia("play") }
-                    ThemeButton("Pause", symbol: "pause.fill", height: 32, expands: true) { model.sendMedia("pause") }
-                    ThemeButton("Next", symbol: "forward.fill", height: 32, expands: true) { model.sendMedia("next") }
+                    ThemeButton("Play on phone", height: 32, expands: false) { model.sendMedia("play") }
+                    ThemeButton("Pause", height: 32, expands: true) { model.sendMedia("pause") }
+                    ThemeButton("Next", height: 32, expands: true) { model.sendMedia("next") }
                 }
                 PhoneVolume(model: model)
             }
@@ -84,7 +84,7 @@ struct PopoverView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: Theme.s10) {
             HStack(alignment: .center, spacing: Theme.s10) {
-                LinkDot(phase: model.phase)
+                LinkDot(phase: model.phase, onHero: true)
                 VStack(alignment: .leading, spacing: Theme.s2) {
                     Text(phoneTitle(model.phase)).font(Theme.nowPlaying).foregroundStyle(Theme.onHero)
                     Text(statusLine(model)).font(Theme.caption).foregroundStyle(Theme.heroMuted).lineLimit(3)
