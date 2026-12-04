@@ -171,6 +171,22 @@ final class RoundCTests: XCTestCase {
         }
     }
 
+    /// The folder event stream is handed an unretained pointer to its callback box. If the box dies
+    /// while the stream is alive, the next file event reads freed memory and the test process dies with
+    /// signal 10 or 11 at a random later test (Release run 47325415194, CI run 47309204030).
+    func testFolderEventStreamKeepsItsCallbackBoxAlive() {
+        let model = quietModel()
+        model.phase = .paired("Pixel")
+        model.folderPaused = false
+        model.folderOn = true
+        weak var box = model.folderWatchBox
+        XCTAssertNotNil(box, "a paired Mac with the shared folder on should be watching it")
+        // What happens when a model goes away without stopFolderWatch: its reference to the box is dropped.
+        model.folderWatchBox = nil
+        XCTAssertNotNil(box, "the event stream must keep the callback box alive on its own")
+        model.stopFolderWatch()
+    }
+
     func testHomeHeroButtonOpensDevices() {
         let model = quietModel()
         model.phase = .listening

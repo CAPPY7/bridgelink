@@ -1,6 +1,6 @@
 # BridgeLink
 
-Installable link between an Android phone and a Mac menu-bar app. Version 1.3.0.
+Installable link between an Android phone and a Mac menu-bar app. Version 1.3.1.
 
 Downloads, after the release workflow runs: https://github.com/CAPPY7/bridgelink/releases/latest
 

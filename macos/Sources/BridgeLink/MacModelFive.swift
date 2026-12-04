@@ -329,8 +329,19 @@ extension LinkModel {
         var context = FSEventStreamContext(
             version: 0,
             info: Unmanaged.passUnretained(box).toOpaque(),
-            retain: nil,
-            release: nil,
+            // The stream owns a +1 on the box for as long as it lives. A queued event
+            // can still run on folderPartQueue after the model drops its own reference
+            // (a model that goes away without stopFolderWatch, or an event already in
+            // flight when stopFolderWatch runs), and it must never read a freed box.
+            retain: { info in
+                guard let info else { return nil }
+                _ = Unmanaged<FolderWatchBox>.fromOpaque(info).retain()
+                return info
+            },
+            release: { info in
+                guard let info else { return }
+                Unmanaged<FolderWatchBox>.fromOpaque(info).release()
+            },
             copyDescription: nil
         )
         let flags = FSEventStreamCreateFlags(kFSEventStreamCreateFlagNoDefer)

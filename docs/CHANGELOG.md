@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.1
+
+Mac test-suite crash fix. Build 30. No other behaviour change from 1.3.0.
+
+- Mac: the shared-folder event stream (`startFolderWatch` in `MacModelFive.swift`) was given an unretained pointer to its callback box. A file event that ran after the box was freed would read freed memory. This is the suspected cause of `swift test` dying with signal 10 or 11 inside `RoundCTests` (CI run 47309204030, Release run 47325415194; tag v1.3.0 was never published). The stream now retains the box for as long as it lives. New test: `RoundCTests.testFolderEventStreamKeepsItsCallbackBoxAlive`.
+- v1.3.0 was tagged but never released. 1.3.1 is the first release of the redesign.
+
 ## 1.3.0
 
 The redesign from the approved mockups, on Android and on the Mac. Build 29.
