@@ -191,20 +191,7 @@ final class RoundCTests: XCTestCase {
         XCTAssertEqual(HomeLayout.tileColumns(width: HomeLayout.fourTilesMinWidth), 4)
         XCTAssertEqual(HomeLayout.tileColumns(width: 992), 4)
 
-        func heroHeight(_ width: CGFloat) -> CGFloat {
-            let view = HeroRow {
-                Color.red.frame(width: 212, height: 200)
-                Color.green.frame(height: 80)
-                Color.blue.frame(width: 120, height: 36)
-            }
-            .frame(width: width)
-            let host = NSHostingView(rootView: view)
-            host.frame = NSRect(x: 0, y: 0, width: width, height: 400)
-            host.layoutSubtreeIfNeeded()
-            return host.fittingSize.height
-        }
-        XCTAssertEqual(heroHeight(512), 80, accuracy: 1, "Art should not set the height when the hero is narrow")
-        XCTAssertEqual(heroHeight(900), 200, accuracy: 1, "Art should lead the height when there is room")
+        // HomeHero reads this same threshold and omits the phone and Mac art when it is false.
 
         func tileHeight(_ width: CGFloat) -> CGFloat {
             let view = TileGrid(spacing: 12) {

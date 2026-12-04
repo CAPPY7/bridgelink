@@ -19,70 +19,6 @@ enum HomeLayout {
     }
 }
 
-/// Art, status, and the Devices button in a row. Below `HomeLayout.artMinWidth` the art is not placed.
-struct HeroRow: Layout {
-    var spacing: CGFloat = Theme.s20
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let plan = arrange(width: finite(proposal.width), subviews: subviews)
-        return CGSize(width: plan.width, height: plan.height)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let plan = arrange(width: bounds.width, subviews: subviews)
-        for (index, frame) in plan.frames.enumerated() where index < subviews.count {
-            subviews[index].place(
-                at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
-                proposal: ProposedViewSize(width: frame.width, height: frame.height)
-            )
-        }
-    }
-
-    private func arrange(width: CGFloat, subviews: Subviews) -> (frames: [CGRect], width: CGFloat, height: CGFloat) {
-        guard subviews.count >= 3 else {
-            return (subviews.indices.map { _ in .zero }, width, 0)
-        }
-        let showArt = HomeLayout.showsHeroArt(width: width)
-        let button = subviews[2].sizeThatFits(.unspecified)
-        let art = subviews[0].sizeThatFits(.unspecified)
-        let textWidth: CGFloat
-        if showArt {
-            textWidth = max(0, width - art.width - button.width - spacing * 2)
-        } else {
-            textWidth = max(0, width - button.width - spacing)
-        }
-        let text = subviews[1].sizeThatFits(ProposedViewSize(width: textWidth, height: nil))
-        if showArt {
-            let height = max(art.height, text.height, button.height)
-            return (
-                [
-                    CGRect(x: 0, y: (height - art.height) / 2, width: art.width, height: art.height),
-                    CGRect(x: art.width + spacing, y: (height - text.height) / 2, width: textWidth, height: text.height),
-                    CGRect(x: width - button.width, y: (height - button.height) / 2, width: button.width, height: button.height),
-                ],
-                width,
-                height
-            )
-        }
-        // Give the art no space so it is built once but does not draw over the sidebar.
-        let height = max(text.height, button.height)
-        return (
-            [
-                CGRect(x: 0, y: 0, width: 0, height: 0),
-                CGRect(x: 0, y: (height - text.height) / 2, width: textWidth, height: text.height),
-                CGRect(x: width - button.width, y: (height - button.height) / 2, width: button.width, height: button.height),
-            ],
-            width,
-            height
-        )
-    }
-
-    private func finite(_ value: CGFloat?) -> CGFloat {
-        let width = value ?? HomeLayout.artMinWidth
-        return width.isFinite ? width : HomeLayout.artMinWidth
-    }
-}
-
 /// Four Home tiles in a row when there is room, or two by two when the window is at its minimum.
 struct TileGrid: Layout {
     var spacing: CGFloat = Theme.s12
@@ -148,15 +84,20 @@ struct HomeHero: View {
     let macBattery: String
     let openDevices: () -> Void
 
+    @State private var heroWidth: CGFloat = HomeLayout.artMinWidth
+
     var body: some View {
         let look = MacLinkFace.look(phase)
-        HeroRow {
-            HStack(spacing: Theme.s0) {
-                device("iphone.gen3", phoneName)
-                bridge(paired)
-                device("laptopcomputer", "This Mac")
+        let showArt = HomeLayout.showsHeroArt(width: heroWidth)
+        HStack(alignment: .center, spacing: Theme.s20) {
+            if showArt {
+                HStack(spacing: Theme.s0) {
+                    device("iphone.gen3", phoneName)
+                    bridge(paired)
+                    device("laptopcomputer", "This Mac")
+                }
+                .accessibilityHidden(true)
             }
-            .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Theme.s6) {
                 HStack(spacing: Theme.s8) {
                     Circle()
@@ -207,6 +148,7 @@ struct HomeHero: View {
             .help(paired ? "Devices" : "Pair a phone")
             .accessibilityLabel(paired ? "Devices" : "Pair a phone")
         }
+        .background(HeroWidthProbe(width: $heroWidth))
         .padding(Theme.s20)
         .frame(maxWidth: .infinity, minHeight: 138, alignment: .leading)
         .background(Theme.hero)
@@ -258,6 +200,26 @@ struct HomeHero: View {
                 .background(Circle().fill(Theme.heroGlass))
         }
         .padding(.bottom, Theme.s20)
+    }
+}
+
+
+/// Reads the hero width so the art can be omitted below `HomeLayout.artMinWidth`.
+private struct HeroWidthProbe: View {
+    @Binding var width: CGFloat
+
+    var body: some View {
+        GeometryReader { geo in
+            Color.clear.preference(key: HeroWidthKey.self, value: geo.size.width)
+        }
+        .onPreferenceChange(HeroWidthKey.self) { width = $0 }
+    }
+}
+
+private struct HeroWidthKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
     }
 }
 
