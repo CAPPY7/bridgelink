@@ -9,6 +9,8 @@ enum HomeLayout {
     static let artMinWidth: CGFloat = 700
     /// Four tiles in a row need this much width, or the captions are cut off.
     static let fourTilesMinWidth: CGFloat = 680
+    /// Status and pills keep at least this width, so the art shrinks away first on an 800 pt window.
+    static let textMinWidth: CGFloat = 300
 
     static func showsHeroArt(width: CGFloat) -> Bool {
         width.isFinite && width >= artMinWidth
@@ -84,20 +86,19 @@ struct HomeHero: View {
     let macBattery: String
     let openDevices: () -> Void
 
-    @State private var heroWidth: CGFloat = HomeLayout.artMinWidth
-
     var body: some View {
         let look = MacLinkFace.look(phase)
-        let showArt = HomeLayout.showsHeroArt(width: heroWidth)
         HStack(alignment: .center, spacing: Theme.s20) {
-            if showArt {
-                HStack(spacing: Theme.s0) {
-                    device("iphone.gen3", phoneName)
-                    bridge(paired)
-                    device("laptopcomputer", "This Mac")
-                }
-                .accessibilityHidden(true)
+            // Lowest priority, can shrink to zero. Clipped so it does not draw over the status line.
+            HStack(spacing: Theme.s0) {
+                device("iphone.gen3", phoneName)
+                bridge(paired)
+                device("laptopcomputer", "This Mac")
             }
+            .accessibilityHidden(true)
+            .layoutPriority(-1)
+            .frame(minWidth: 0)
+            .clipped()
             VStack(alignment: .leading, spacing: Theme.s6) {
                 HStack(spacing: Theme.s8) {
                     Circle()
@@ -130,7 +131,8 @@ struct HomeHero: View {
                     }
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(minWidth: HomeLayout.textMinWidth, maxWidth: .infinity, alignment: .leading)
+            .layoutPriority(1)
             Button(action: openDevices) {
                 HStack(spacing: Theme.s6) {
                     Image(systemName: paired ? "iphone.gen3" : "qrcode").accessibilityHidden(true)
@@ -148,7 +150,6 @@ struct HomeHero: View {
             .help(paired ? "Devices" : "Pair a phone")
             .accessibilityLabel(paired ? "Devices" : "Pair a phone")
         }
-        .background(HeroWidthProbe(width: $heroWidth))
         .padding(Theme.s20)
         .frame(maxWidth: .infinity, minHeight: 138, alignment: .leading)
         .background(Theme.hero)
@@ -203,25 +204,6 @@ struct HomeHero: View {
     }
 }
 
-
-/// Reads the hero width so the art can be omitted below `HomeLayout.artMinWidth`.
-private struct HeroWidthProbe: View {
-    @Binding var width: CGFloat
-
-    var body: some View {
-        GeometryReader { geo in
-            Color.clear.preference(key: HeroWidthKey.self, value: geo.size.width)
-        }
-        .onPreferenceChange(HeroWidthKey.self) { width = $0 }
-    }
-}
-
-private struct HeroWidthKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
-    }
-}
 
 /// One of the four quick-action tiles on Home.
 struct QuickTile: View {

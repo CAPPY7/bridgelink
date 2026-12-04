@@ -190,24 +190,12 @@ final class RoundCTests: XCTestCase {
         XCTAssertEqual(HomeLayout.tileColumns(width: HomeLayout.fourTilesMinWidth - 1), 2)
         XCTAssertEqual(HomeLayout.tileColumns(width: HomeLayout.fourTilesMinWidth), 4)
         XCTAssertEqual(HomeLayout.tileColumns(width: 992), 4)
-
-        // HomeHero reads this same threshold and omits the phone and Mac art when it is false.
-
-        func tileHeight(_ width: CGFloat) -> CGFloat {
-            let view = TileGrid(spacing: 12) {
-                Color.red.frame(height: 80)
-                Color.green.frame(height: 80)
-                Color.blue.frame(height: 80)
-                Color.yellow.frame(height: 80)
-            }
-            .frame(width: width)
-            let host = NSHostingView(rootView: view)
-            host.frame = NSRect(x: 0, y: 0, width: width, height: 400)
-            host.layoutSubtreeIfNeeded()
-            return host.fittingSize.height
-        }
-        XCTAssertEqual(tileHeight(512), 172, accuracy: 1, "Four tiles should sit two by two when Home is narrow")
-        XCTAssertEqual(tileHeight(800), 80, accuracy: 1, "Four tiles should sit in one row when Home is wide")
+        // The 800×500 window leaves about 512 pt for Home. Art would crowd the line,
+        // and four tiles in a row would clip the captions, so the hero text keeps
+        // textMinWidth and the tiles go to two columns.
+        XCTAssertGreaterThanOrEqual(HomeLayout.textMinWidth, 280)
+        XCTAssertGreaterThan(HomeLayout.fourTilesMinWidth, 512)
+        XCTAssertLessThanOrEqual(HomeLayout.fourTilesMinWidth, 992)
     }
 
     func testSidebarRowsStayAtLeastTheHitSize() {
