@@ -26,6 +26,11 @@ public final class Prefs {
     public static final String WARNING =
             "Android Keystore is unavailable. The pairing token will not be saved on this phone.";
 
+    /** Shown when a saved pairing exists but could not be opened (for example after a keystore reset). */
+    public static final String UNREADABLE =
+            "This phone could not read its saved pairing, so it looks unpaired. Scan the Mac QR code to pair again.";
+
+    private static volatile boolean tokenUnreadable;
     private static SharedPreferences cached;
     private static SecretKey heldKey;
     private static boolean keystoreFailed;
@@ -34,6 +39,11 @@ public final class Prefs {
 
     public static synchronized boolean keystoreFailed() {
         return keystoreFailed;
+    }
+
+    /** True after a saved token was found but could not be decrypted (ST1). Cleared when a new one is saved. */
+    public static boolean tokenUnreadable() {
+        return tokenUnreadable;
     }
 
     public static synchronized SharedPreferences open(Context context) {
@@ -131,12 +141,16 @@ public final class Prefs {
         @Override
         public String getString(String name, String def) {
             if (!secret(name)) return raw.getString(name, def);
-            if (key == null) return def;
             String stored = raw.getString(name, null);
             if (stored == null || stored.isEmpty()) return def;
+            if (key == null) {
+                tokenUnreadable = true;
+                return def;
+            }
             try {
                 return SecretBox.open(key, stored);
             } catch (Exception error) {
+                tokenUnreadable = true;
                 return def;
             }
         }
@@ -273,6 +287,7 @@ public final class Prefs {
                 }
                 try {
                     raw.putString(name, SecretBox.seal(key, value));
+                    if (TOKEN.equals(name)) tokenUnreadable = false;
                 } catch (Exception error) {
                     raw.remove(name);
                 }

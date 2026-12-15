@@ -103,7 +103,7 @@ Since 1.3.2 (no new message types):
 | sms_new | `id`, `address`, `body`, `sim`, `incoming`, `at` | Phone, when a text arrives |
 | sms_send | `address`, `body`, `sim` | Mac |
 | sms_ask | empty | Mac |
-| folder_index | `body` one file per line, `paused` | Either side |
+| folder_index | `body` one file per line, `paused`, optional `root` (short id of the sender's folder) | Either side. A changed `root` means another folder: the receiver starts with no agreed versions for it |
 | folder_want | `path` inside the shared folder | Either side |
 | folder_part | `path`, `offset`, `size`, `mtime`, `sha`, `data` base64 | Either side |
 | folder_delete | `path`, `sha` | Either side, only if that copy is unchanged |
@@ -112,17 +112,17 @@ Since 1.3.2 (no new message types):
 | pointer | `kind`, `x`, `y`, `text` | Phone |
 | wifi | `ssid` | Phone |
 
-A shared path cannot start with a slash, contain `..`, or leave the folder. If both copies differ, the receiver keeps its file and saves the incoming one as `name (BridgeLink conflict).ext`. A shared file over 32 MB is skipped. Pointer kinds are `move`, `tap`, `right`, `scroll`, `drag`, `key`, `slide`, and `laser`. The Mac ignores them until Accessibility is on.
+A shared path cannot start with a slash, contain `..`, or leave the folder. Each side remembers the last version both sides agreed on for every file (its sha256), per pair of folders. An incoming file replaces a local file only when the local file is still that agreed version. If both copies changed, both are kept on both devices: the copy with the lower sha256 keeps the name, the other is saved as `name (BridgeLink conflict).ext`, then `name (conflict 1).ext` up to `(conflict 99)`. A copy that already holds the same bytes is not saved again. A file deleted on one side after both agreed is not downloaded back; that side sends `folder_delete` again. Deletes are sent only after a complete scan: a folder that cannot be read, or that suddenly has no files, sends no deletes. The index is sorted by path and capped at 200 files; files past the cap are never deleted and the user sees a note. Names the other side would change (tab, colon, direction marks, over 120 characters) are left out. Shared files up to 32 MB use `folder_part`; bigger files up to 4 GB use the normal file send with `dest` `folder`; files over 4 GB are skipped with a note. The Mac pushes within 60 seconds of the first change even while files keep changing. Pointer kinds are `move`, `tap`, `right`, `scroll`, `drag`, `key`, `slide`, and `laser`. The Mac ignores them until Accessibility is on.
 
 ## Types in 0.13.0
 
 | type | payload | Who sends it |
 |---|---|---|
 | mirror_start | `quality` low, medium, or high | Mac |
-| mirror_stop | empty | Either side. Closing the Mac window sends this |
+| mirror_stop | empty, or `body` from the phone saying why | Either side. Closing the Mac window sends this. The phone sends it when sharing stops on the phone or the encoder fails; phone control stops at the same moment |
 | control | `kind`, `x`, `y`, `x2`, `y2`, `text` | Mac. Kinds are tap, drag, scroll, text, back, home, recents |
 | cam_start | `facing`, `zoom`, `flash`, `mic` | Mac |
-| cam_stop | empty | Either side |
+| cam_stop | empty, or `body` from the phone saying why | Either side. The phone sends it when the camera is lost or refused |
 
 Old message names from the removed remote path are ignored. They are not sent. The old rule messages are ignored and never sent.
 

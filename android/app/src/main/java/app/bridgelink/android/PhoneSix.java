@@ -123,6 +123,18 @@ public final class PhoneSix {
         return "mirror_stop".equals(kind) || "cam_stop".equals(kind) || "ask_no".equals(kind);
     }
 
+    /** The phone ended the camera or the screen share. The Mac stops waiting and shows why. */
+    public void tellStopped(String type, String body) {
+        if (!"cam_stop".equals(type) && !"mirror_stop".equals(type)) return;
+        try {
+            JsonObject payload = new JsonObject();
+            if (body != null && !body.isEmpty()) payload.addProperty("body", body);
+            out.frame(type, payload);
+        } catch (Exception ignored) {
+        }
+        out.status(body == null || body.isEmpty() ? "Stopped." : body);
+    }
+
     /** The phone started its camera from its own screen. The Mac shows it and tells you. */
     public void tellCameraOn() {
         try {

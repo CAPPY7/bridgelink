@@ -76,7 +76,7 @@ public final class PhotoShelf {
         }
         if (offset < 0 || offset > 100_000) offset = 0;
         List<PhotoRules.Shot> shots = new ArrayList<>();
-        List<String> names = new ArrayList<>();
+        java.util.Map<String, String> names = new java.util.HashMap<>();
         ContentResolver resolver = core.getContentResolver();
         Uri collection = MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
         String[] columns = new String[] {
@@ -84,33 +84,30 @@ public final class PhotoShelf {
                 MediaStore.Images.Media.DATE_ADDED,
                 MediaStore.Images.Media.DISPLAY_NAME
         };
-        int keep = offset + PhotoRules.PAGE + 1;
-        int seen = 0;
-        try (Cursor cursor = resolver.query(collection, columns, null, null, MediaStore.Images.Media.DATE_ADDED + " DESC")) {
-            if (cursor != null) {
+        // A fixed order (time, then id) and a jump straight to the page: no skipped or repeated photos (PH2),
+        // and a deep page no longer reads every row before it (PH5).
+        try (Cursor cursor = resolver.query(collection, columns, null, null, PhotoRules.ORDER)) {
+            if (cursor != null && cursor.moveToPosition(offset)) {
                 int idCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID);
                 int atCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_ADDED);
                 int nameCol = cursor.getColumnIndex(MediaStore.Images.Media.DISPLAY_NAME);
-                while (cursor.moveToNext()) {
-                    if (seen >= keep) break;
+                do {
                     String id = Long.toString(cursor.getLong(idCol));
-                    long at = cursor.getLong(atCol);
-                    shots.add(new PhotoRules.Shot(id, at));
+                    shots.add(new PhotoRules.Shot(id, cursor.getLong(atCol)));
                     String name = nameCol < 0 ? "" : cursor.getString(nameCol);
-                    names.add(name == null ? "" : name.replace('\n', ' '));
-                    seen++;
-                }
+                    names.put(id, name == null ? "" : name.replace('\n', ' '));
+                } while (shots.size() <= PhotoRules.PAGE && cursor.moveToNext());
             }
         } catch (Exception ignored) {
             core.publish("Could not read photos. Allow photo access, then try again.", null);
             return;
         }
-        List<PhotoRules.Shot> ordered = PhotoRules.newestFirst(shots);
-        List<PhotoRules.Shot> page = listed(true, shots, offset);
-        boolean more = ordered.size() > offset + page.size();
+        List<PhotoRules.Shot> page = listed(true, shots, 0);
+        boolean more = shots.size() > page.size();
         sendPage(core, offset, page, more);
         for (PhotoRules.Shot shot : page) {
-            sendThumb(core, resolver, shot.id, nameFor(shots, names, shot.id));
+            String name = names.get(shot.id);
+            sendThumb(core, resolver, shot.id, name == null || name.isEmpty() ? "photo.jpg" : name);
         }
     }
 
@@ -118,13 +115,6 @@ public final class PhotoShelf {
     public static List<PhotoRules.Shot> listed(boolean on, List<PhotoRules.Shot> shots, int offset) {
         if (!on) return List.of();
         return PhotoRules.page(PhotoRules.newestFirst(shots), offset, PhotoRules.PAGE);
-    }
-
-    private static String nameFor(List<PhotoRules.Shot> shots, List<String> names, String id) {
-        for (int i = 0; i < shots.size() && i < names.size(); i++) {
-            if (id.equals(shots.get(i).id)) return names.get(i);
-        }
-        return "photo.jpg";
     }
 
     private static void sendPage(LinkCore core, int offset, List<PhotoRules.Shot> page, boolean more) {
@@ -157,16 +147,25 @@ public final class PhotoShelf {
                 bitmap = MediaStore.Images.Thumbnails.getThumbnail(
                         resolver, Long.parseLong(id), MediaStore.Images.Thumbnails.MINI_KIND, null);
             }
-            if (bitmap == null) return;
             ByteArrayOutputStream out = new ByteArrayOutputStream();
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 60, out);
-            bitmap.recycle();
-            bitmap = null;
-            if (out.size() > 80_000) return;
+            if (bitmap != null) {
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 60, out);
+                if (out.size() > PhotoRules.THUMB_MAX) {
+                    // Too big for one message: try once more at lower quality instead of a blank tile (PH6).
+                    out.reset();
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, 30, out);
+                }
+                bitmap.recycle();
+                bitmap = null;
+            }
+            // No picture still sends the name, so the Mac tile is not a blank "Photo".
+            String data = out.size() > 0 && out.size() <= PhotoRules.THUMB_MAX
+                    ? java.util.Base64.getEncoder().encodeToString(out.toByteArray())
+                    : "";
             JsonObject payload = new JsonObject();
             payload.addProperty("id", id);
             payload.addProperty("name", name == null || name.isEmpty() ? "photo.jpg" : name);
-            payload.addProperty("data", java.util.Base64.getEncoder().encodeToString(out.toByteArray()));
+            payload.addProperty("data", data);
             core.writeEnvelope(Envelope.make("photo_thumb", "android", payload));
         } catch (Exception ignored) {
         } finally {

@@ -46,4 +46,6 @@ Reset BridgeLink forgets paired devices and saved history. On the Mac it also dr
 - macOS 15 shows Open Anyway once. The install page has the steps.
 - Android 13 and newer may need Allow restricted settings before notification access, texts, or screen control.
 - Leave-lock needs Bluetooth on the phone.
-- Files over 32 MB in the shared folder are skipped. Other sends can be larger, up to 4 GB.
+- Shared folder files up to 4 GB sync. Bigger files are skipped and you see a short note.
+- If the same file changed on both sides, both copies are kept. The extra copy has "conflict" in its name.
+- A file is deleted on the other side only when BridgeLink is sure you deleted it. If the folder could not be read, nothing is deleted.

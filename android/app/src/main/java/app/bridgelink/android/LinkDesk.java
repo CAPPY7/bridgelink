@@ -411,8 +411,15 @@ final class LinkDesk {
         PhotoShelf.sendFull(core, id);
     }
 
+    /** One photo at a time. "Save 400" on the Mac no longer starts 400 threads (PH3). */
+    private final java.util.concurrent.ExecutorService photoSends = java.util.concurrent.Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "bridgelink-photo");
+        thread.setDaemon(true);
+        return thread;
+    });
+
     void sendPhoto(String source) {
-        new Thread(() -> {
+        photoSends.execute(() -> {
             if (!core.paired || core.files == null) return;
             try {
                 core.files.send(source, fileOut());
@@ -420,7 +427,7 @@ final class LinkDesk {
             } catch (Exception error) {
                 core.publish(TransferEnd.line(error, "Could not send the photo. Try again."), null, TransferEnd.CLEAR);
             }
-        }, "bridgelink-photo").start();
+        });
     }
 
     private void maybeSendSignal() {

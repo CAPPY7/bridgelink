@@ -96,11 +96,22 @@ extension LinkModel {
             guard text.allSatisfy({ $0.isNumber }), !phonePhotos.contains(where: { $0.id == text }) else { continue }
             phonePhotos.append(PhonePhoto(id: text, name: "Photo", thumb: nil))
         }
-        if phonePhotos.count > 400 { phonePhotos.removeFirst(phonePhotos.count - 400) }
+        // Keep the newest photos (the first pages) and stop asking for more, instead of dropping the top of the grid.
+        if phonePhotos.count > PhotoLimits.shown {
+            phonePhotos.removeLast(phonePhotos.count - PhotoLimits.shown)
+            photoMore = false
+            note(PhotoLimits.line)
+        }
     }
 
     func applyPhotoThumb(_ id: String, _ name: String, _ data: String) {
-        guard id.allSatisfy({ $0.isNumber }), let raw = Data(base64Encoded: data), raw.count <= 80_000 else { return }
+        guard id.allSatisfy({ $0.isNumber }) else { return }
+        if data.isEmpty {
+            // The phone could not make a small enough picture. Show the name; keep any picture we already have.
+            if !name.isEmpty, let index = phonePhotos.firstIndex(where: { $0.id == id }) { phonePhotos[index].name = name }
+            return
+        }
+        guard let raw = Data(base64Encoded: data), raw.count <= 80_000 else { return }
         if let index = phonePhotos.firstIndex(where: { $0.id == id }) {
             phonePhotos[index].name = name.isEmpty ? phonePhotos[index].name : name
             phonePhotos[index].thumb = raw
@@ -113,4 +124,10 @@ extension LinkModel {
         }
         note("Right-click a file in Finder, then Quick Actions or Services, then Send to phone. The app must be in Applications.")
     }
+}
+
+/// How many phone photos the Mac grid holds at once.
+enum PhotoLimits {
+    static let shown = 400
+    static let line = "Showing the newest 400 photos."
 }

@@ -11,6 +11,21 @@ Fixes for the five problems the owner found in 1.3.1. Build 31. Not yet tested o
 - Shared folder: picking a phone folder sent `folder_root` to the Mac instead of the phone's folder code, so the phone kept syncing its hidden app folder. `folder_root` is now handled on the phone and reloads the folder you picked.
 - New tests: `OwnerBugsTest` and `OwnerBugsUiTest` (Android), `OwnerBugsTests` (Mac).
 
+Deep review fixes (same build 31):
+
+- Shared folder never deletes or replaces a file unless it is sure. Each side keeps the last agreed version of every file (`FolderSync`, `FolderMemory` on Android, `SharedBox` on the Mac), saved in app storage per pair of folders. A file is replaced only when the local copy is still the agreed version; a file changed on both sides keeps both copies, with numbered conflict names (`(conflict 1)` up to 99) and no repeat copies. Big files over 32 MB follow the same rule.
+- Picking another phone folder no longer deletes or overwrites Mac files: the saved lists belong to one folder, and `folder_index` carries a new optional `root` id.
+- A scan that fails, a lost folder permission, or a folder that suddenly looks empty sends no deletes, and you see "Could not read the whole shared folder. Nothing was deleted on the other device." The file list is sorted and capped at 200; files past the cap are never deleted, and you see a note.
+- A file you deleted on one side is no longer downloaded back from the other side.
+- Half-received shared files are deleted when the link drops or the app starts. Names that cannot sync (tab, colon, direction marks) are left out instead of looping. Shared files over 4 GB are skipped with a note.
+- Android shared-folder work runs on one background thread instead of the network thread. The Mac pushes within 60 seconds of the first change even while files keep changing.
+- Phone control stops the moment screen sharing stops on the phone (`MirrorGate` checks for a live session), and the Mac is told why (`mirror_stop` with `body`). A failed encoder ends the share instead of leaving a frozen picture.
+- Camera: a camera lost to another app or refused by Android now tells the Mac (`cam_stop` with `body`), retries once when the camera is busy, and ignores late callbacks from an old session. A denied microphone no longer blocks the camera.
+- Photos: the phone list is ordered by date and id, so no photo is skipped or shown twice between pages; one background thread sends thumbnails; a thumbnail that is still too big is retried smaller, or the name is sent alone. The Mac keeps the newest 400 photos and stops loading, a new thumbnail for the same photo is shown, and a name-only thumbnail keeps the old picture.
+- The Mac mirror check timer stops when the mirror stops.
+- A saved pairing token that can no longer be read now shows a clear message once, instead of failing silently.
+- New tests: `FolderSyncTest`, `ReviewFixTest` (Android), `ReviewFixBoxTests`, `ReviewFixModelTests` (Mac).
+
 ## 1.3.1
 
 Mac test-suite crash fix. Build 30. No other behaviour change from 1.3.0.

@@ -124,6 +124,12 @@ extension LinkModel {
         clock.resume()
     }
 
+    /// The 1-second mirror check stops with the mirror, so it does not tick forever.
+    func stopMirrorClock() {
+        mirrorClock?.cancel()
+        mirrorClock = nil
+    }
+
     func tickMirror() {
         guard six.mirrorOn else { return }
         let now = clockMs()

@@ -13,7 +13,8 @@ final class PhotoThumbCache {
     }
 
     func image(id: String, data: Data) -> NSImage? {
-        let key = id as NSString
+        // Keyed by the bytes too, so a new picture for the same photo is not hidden by the old one.
+        let key = PhotoThumbCache.key(id, data) as NSString
         if let hit = images.object(forKey: key) {
             stats.remember(id: id, data: data)
             return hit
@@ -23,5 +24,12 @@ final class PhotoThumbCache {
         stats.remember(id: id, data: data)
         images.setObject(image, forKey: key)
         return image
+    }
+
+    static func key(_ id: String, _ data: Data) -> String {
+        var hasher = Hasher()
+        hasher.combine(data.prefix(64))
+        hasher.combine(data.suffix(64))
+        return id + "#" + String(data.count) + "#" + String(hasher.finalize())
     }
 }

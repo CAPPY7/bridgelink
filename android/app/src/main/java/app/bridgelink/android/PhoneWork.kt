@@ -51,6 +51,7 @@ class PhoneWork(private val activity: MainActivity) {
             activity.runOnUiThread {
                 showHistory(lines)
                 if (Prefs.keystoreFailed()) rememberOnce(Prefs.WARNING)
+                if (Prefs.tokenUnreadable()) rememberOnce(Prefs.UNREADABLE)
                 val macs = MacList.names(prefs.getString("macs", "[]"))
                 if (macs.isNotEmpty()) rememberOnce(activity.getString(R.string.saved_macs, macs))
             }

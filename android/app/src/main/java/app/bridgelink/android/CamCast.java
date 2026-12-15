@@ -48,9 +48,46 @@ public final class CamCast implements CamControl.Session {
     private boolean micNow;
     private CameraCharacteristics infoNow;
     private Handler handlerNow;
+    private final Handler main = new Handler(android.os.Looper.getMainLooper());
+    /** Bumped on every start and stop, so a late callback from an old camera is ignored (W3). */
+    private volatile int gen;
+    private volatile Ended ended;
+
+    /** The camera ended on the phone (busy, lost, refused). The service stops and tells the Mac (W1, W2). */
+    public interface Ended {
+        void ended(CamCast cast, String reason);
+    }
+
+    public void setEnded(Ended listener) {
+        ended = listener;
+    }
+
+    /** The camera went away while it was on. Same path as the camera callbacks. */
+    void cameraLost(String reason) {
+        lose(gen, reason);
+    }
+
+    private void lose(int at, String reason) {
+        if (at != gen) return;
+        LinkService.postStatus(reason);
+        stop();
+        Ended listener = ended;
+        if (listener != null) main.post(() -> listener.ended(this, reason));
+    }
+
+    private static boolean busy(int error) {
+        return error == CameraDevice.StateCallback.ERROR_CAMERA_IN_USE
+                || error == CameraDevice.StateCallback.ERROR_MAX_CAMERAS_IN_USE;
+    }
 
     public void start(Context context, String facing, int zoom, boolean flash, boolean withMic) {
+        open(context, facing, zoom, flash, withMic, 0);
+    }
+
+    /** attempt 1 is the one retry after "camera in use", for example right after switching front and back. */
+    private void open(Context context, String facing, int zoom, boolean flash, boolean withMic, int attempt) {
         stop();
+        final int at = gen;
         app = context.getApplicationContext();
         facingNow = StageSix.facing(facing);
         zoomNow = StageSix.zoom(zoom);
@@ -58,13 +95,13 @@ public final class CamCast implements CamControl.Session {
         micNow = withMic;
         CameraManager manager = (CameraManager) context.getSystemService(Context.CAMERA_SERVICE);
         if (manager == null) {
-            LinkService.postStatus("This phone has no camera.");
+            lose(at, MirrorWords.NO_CAMERA);
             return;
         }
         try {
             TorchPick.Choice choice = choose(manager, StageSix.facing(facing), flash);
             if (choice.id == null) {
-                LinkService.postStatus("That camera is not on this phone.");
+                lose(at, MirrorWords.NO_SUCH_CAMERA);
                 return;
             }
             if (choice.status != null) LinkService.postStatus(choice.status);
@@ -84,6 +121,10 @@ public final class CamCast implements CamControl.Session {
             manager.openCamera(id, new CameraDevice.StateCallback() {
                 @Override
                 public void onOpened(CameraDevice device) {
+                    if (at != gen) {
+                        device.close();
+                        return;
+                    }
                     camera = device;
                     infoNow = info;
                     handlerNow = handler;
@@ -92,22 +133,36 @@ public final class CamCast implements CamControl.Session {
 
                 @Override
                 public void onDisconnected(CameraDevice device) {
-                    stop();
+                    if (at != gen) {
+                        device.close();
+                        return;
+                    }
+                    lose(at, MirrorWords.CAMERA_LOST);
                 }
 
                 @Override
                 public void onError(CameraDevice device, int error) {
-                    LinkService.postStatus("The camera stopped.");
-                    stop();
+                    if (at != gen) {
+                        device.close();
+                        return;
+                    }
+                    if (attempt == 0 && busy(error)) {
+                        Context again = app;
+                        stop();
+                        final int retryAt = gen;
+                        main.postDelayed(() -> {
+                            if (retryAt == gen && again != null) open(again, facingNow, zoomNow, flashNow, micNow, 1);
+                        }, 400);
+                        return;
+                    }
+                    lose(at, MirrorWords.CAMERA_LOST);
                 }
             }, handler);
             if (withMic) startMic();
         } catch (SecurityException error) {
-            LinkService.postStatus("Camera was not allowed.");
-            stop();
+            lose(at, MirrorWords.CAMERA_NOT_ALLOWED);
         } catch (Exception error) {
-            LinkService.postStatus("The camera could not start.");
-            stop();
+            lose(at, MirrorWords.CAMERA_FAILED);
         }
     }
 
@@ -173,6 +228,7 @@ public final class CamCast implements CamControl.Session {
     }
 
     public void stop() {
+        gen++;
         running = false;
         synchronized (micLock) {
             if (session != null) {
@@ -196,6 +252,7 @@ public final class CamCast implements CamControl.Session {
     }
 
     private void begin(CameraDevice device, CameraCharacteristics info, int zoom, boolean flash, Handler handler) {
+        final int at = gen;
         try {
             Rect crop = crop(info, zoom);
             device.createCaptureSession(java.util.Collections.singletonList(reader.getSurface()), new CameraCaptureSession.StateCallback() {
@@ -217,7 +274,7 @@ public final class CamCast implements CamControl.Session {
 
                 @Override
                 public void onConfigureFailed(CameraCaptureSession next) {
-                    LinkService.postStatus("The camera preview was refused.");
+                    lose(at, MirrorWords.CAMERA_REFUSED);
                 }
             }, handler);
         } catch (Exception error) {
@@ -299,7 +356,17 @@ public final class CamCast implements CamControl.Session {
         while (true) {
             int n = session.read(buf);
             if (!MicGuard.read(running, n != Integer.MIN_VALUE)) return;
-            if (n <= 0) continue;
+            if (session != micSession) return;
+            if (n < 0) {
+                // A read error: pause instead of spinning (W3).
+                try {
+                    Thread.sleep(20);
+                } catch (InterruptedException stop) {
+                    return;
+                }
+                continue;
+            }
+            if (n == 0) continue;
             byte[] packed = StageSix.pack(3, 0, 0, 1, n == buf.length ? buf : java.util.Arrays.copyOf(buf, n));
             if (packed != null) LinkService.sendRaw(Frame.encode(Frame.BINARY, packed));
         }

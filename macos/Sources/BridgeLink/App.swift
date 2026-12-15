@@ -53,6 +53,8 @@ final class LinkModel: ObservableObject {
     let folderSendQueue = DispatchQueue(label: "app.bridgelink.mac.folder-send", qos: .utility)
     let largeWindow = SendWindow()
     var folderDebounce: DispatchWorkItem?
+    /// When the first unsent folder change happened (seconds since 1970), so a busy folder still syncs.
+    var folderDebounceSince: Double?
     let six = SixHold()
     var pointerExplained = false
     let mirrorLive = MirrorLive()
@@ -63,7 +65,8 @@ final class LinkModel: ObservableObject {
     var lastSearchMs: Int64 = 0
     var autoClock: DispatchSourceTimer?
     var mirrorClock: DispatchSourceTimer?
-    let sharedBox = SharedBox()
+    /// var so tests can use a temporary folder.
+    var sharedBox = SharedBox()
     let folderSink: FolderSink
     var beacon: LeaveBeacon?
     var linkGoneAt: Date?
@@ -209,6 +212,11 @@ final class LinkModel: ObservableObject {
         refreshFolderWatch()
         // A dropped link ends any file arriving from the phone. The partial stays for a resume.
         if !up && !fileArea.receiveId.isEmpty { clearReceive() }
+        // An unfinished shared-folder file is dropped too; it restarts from the start next time.
+        if !up {
+            let box = sharedBox
+            folderPartQueue.async { box.dropPartials() }
+        }
     }
 
     func refreshMacBatteryLabel() {

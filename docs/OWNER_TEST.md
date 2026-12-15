@@ -520,5 +520,24 @@ Install the new phone app and the new Mac app first. Connect them as usual.
    1. On the phone, open Files, then Shared folder, and pick a folder that has a few files.
    2. Turn the shared folder on.
    3. Pass if those files appear in the Mac shared folder, and a file you add on the Mac appears in the phone folder you picked.
+6. Shared folder never loses a file (use copies of files, not your only copy).
+   1. With the shared folder on, edit the same small text file on the phone and on the Mac before they sync (for example with Wi-Fi off on the phone, then turn it back on).
+   2. Wait about one minute. Pass if both versions are kept on both sides. The extra one has "conflict" in its name. Do it once more with another edit: the new copy gets a number, like "(conflict 1)", and no copy is replaced.
+   3. Edit a file only on the Mac. Pass if, within about a minute, the phone gets the new version and no conflict copy appears.
+   4. Delete one file on the phone. Pass if it is deleted on the Mac too, and it does not come back.
+   5. On the phone, pick a different folder in Shared folder. Pass if no file is deleted on the Mac, and files with the same name are kept as conflict copies instead of being replaced.
+7. Shared folder with many files.
+   1. Put more than 200 files in the shared folder.
+   2. Pass if you see a note that only the first 200 files sync, and no file is deleted on the other side.
+8. Screen share stops cleanly.
+   1. Start Mirror from the Mac. On the phone, pull down the notification shade and stop the screen share there.
+   2. Pass if the Mac says "Screen sharing stopped on the phone." and taps on the Mac picture no longer move anything on the phone.
+9. Camera lost.
+   1. Start the camera from the Mac. On the phone, open another camera app.
+   2. Pass if the Mac says the camera stopped on the phone, instead of showing a frozen picture.
+   3. Start the camera with the microphone on, after denying the phone's microphone permission. Pass if the picture still works without sound.
+10. Photos on the Mac.
+   1. On a phone with many photos, open Photos on the Mac and scroll down a lot.
+   2. Pass if the newest photos stay at the top, and after 400 photos the Mac says "Showing the newest 400 photos." and stops loading.
 
 Write Pass or Fail next to each number, with a short note if something looks wrong.

@@ -26,6 +26,7 @@ extension LinkModel {
         six.mirrorOn = false
         mirrorLive.stoppedSharing()
         six.mirrorStatus = mirrorLive.line
+        stopMirrorClock()
         send(type: "mirror_stop", payload: [:], on: live)
     }
 
@@ -84,7 +85,10 @@ extension LinkModel {
         case "mirror_stop":
             six.mirrorOn = false
             mirrorLive.stoppedSharing()
-            six.mirrorStatus = mirrorLive.line
+            stopMirrorClock()
+            // The phone says why it stopped, for example "Screen sharing stopped on the phone."
+            let why = envelope.text("body")
+            six.mirrorStatus = why.isEmpty ? mirrorLive.line : why
             return true
         case "mirror_on":
             let wasOn = six.mirrorOn
@@ -104,7 +108,8 @@ extension LinkModel {
             return true
         case "cam_stop":
             six.camOn = false
-            six.camStatus = "The phone stopped the camera."
+            let why = envelope.text("body")
+            six.camStatus = why.isEmpty ? "The phone stopped the camera." : why
             return true
         case "cam_state":
             let body = envelope.text("body")

@@ -107,14 +107,15 @@ extension LinkModel {
         folderPartQueue.async { [weak self] in
             guard let self else { return }
             guard self.folderFlags.allows() else { return }
-            let now = self.sharedBox.scan()
-            let seenURL = self.sharedBox.root().appendingPathComponent(".seen")
-            let seen = (try? String(contentsOf: seenURL, encoding: .utf8)) ?? ""
-            let gone = StageFive.removed(StageFive.decodeIndex(seen), now)
-            let body = StageFive.encodeIndex(now)
-            if seen != body {
-                try? body.write(to: seenURL, atomically: true, encoding: .utf8)
-            }
+            let box = self.sharedBox
+            let scan = box.scanFull()
+            let seen = StageFive.decodeIndex(box.seenBody())
+            // A failed or capped scan, or a folder that suddenly looks empty, never deletes on the phone.
+            let gone = FolderSync.deletes(seen: seen, scan: scan) { box.exists($0) }
+            let held = FolderSync.heldBack(seen: seen, scan: scan)
+            let body = StageFive.encodeIndex(scan.items)
+            if scan.complete && !held { box.saveSeen(body) }
+            let root = box.rootId()
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 guard self.folderOn, !self.folderPaused else { return }
@@ -122,8 +123,13 @@ extension LinkModel {
                 for item in gone {
                     self.send(type: "folder_delete", payload: ["path": item.path, "sha": item.sha], on: self.live)
                 }
-                self.send(type: "folder_index", payload: ["body": body, "paused": "0"], on: self.live)
-                self.note("Shared folder checked")
+                self.send(type: "folder_index", payload: ["body": body, "paused": "0", "root": root], on: self.live)
+                if scan.capped { self.note(FolderSync.capLine) }
+                if held {
+                    self.note(FolderSync.unreadableLine)
+                } else if !scan.capped {
+                    self.note("Shared folder checked")
+                }
             }
         }
     }
@@ -166,38 +172,20 @@ extension LinkModel {
                 return true
             }
             let indexBody = envelope.text("body")
+            let peer = envelope.text("root")
             folderPartQueue.async { [weak self] in
                 guard let self else { return }
                 guard self.folderFlags.allows() else { return }
-                let local = self.sharedBox.scan()
-                var wants: [String] = []
-                var removed = false
-                for remote in StageFive.decodeIndex(indexBody) {
-                    let mine = local.first { $0.path == remote.path }
-                    let choice = StageFive.decide(
-                        paused: false,
-                        localExists: mine != nil,
-                        localSha: mine?.sha ?? "",
-                        remoteDeleted: remote.deleted,
-                        remoteSha: remote.sha
-                    )
-                    if remote.deleted {
-                        if choice == .delete, self.sharedBox.remove(path: remote.path, sha: remote.sha) {
-                            removed = true
-                        }
-                        continue
-                    }
-                    if choice == .take || choice == .conflict {
-                        wants.append(remote.path)
-                    }
-                }
-                let didRemove = removed
-                let paths = wants
+                let plan = self.sharedBox.applyIndex(indexBody, peer: peer)
                 DispatchQueue.main.async {
                     guard self.folderOn, !self.folderPaused else { return }
-                    if didRemove { self.note("Removed a shared file") }
-                    for path in paths {
+                    if plan.removed { self.note("Removed a shared file") }
+                    if plan.tooBig { self.note(FolderSync.tooBig) }
+                    for path in plan.wants {
                         self.send(type: "folder_want", payload: ["path": path], on: self.live)
+                    }
+                    for item in plan.deletes {
+                        self.send(type: "folder_delete", payload: ["path": item.path, "sha": item.sha], on: self.live)
                     }
                 }
             }
@@ -208,6 +196,10 @@ extension LinkModel {
                 guard let self else { return }
                 guard self.folderFlags.allows() else { return }
                 let count = self.sharedBox.byteCount(wantPath)
+                if count > Int64(Transfers.maxBytes) {
+                    DispatchQueue.main.async { self.note(FolderSync.tooBig) }
+                    return
+                }
                 if StageFive.folderUsesChunks(count), let file = self.sharedBox.fileURL(wantPath) {
                     self.shipLarge(file, path: wantPath, size: count)
                     return
@@ -241,14 +233,23 @@ extension LinkModel {
             folderPartQueue.async { [weak self] in
                 guard let self else { return }
                 guard self.folderFlags.allows() else { return }
-                let problem = self.sharedBox.part(
+                let box = self.sharedBox
+                let base = Features.safeRelative(path).flatMap { box.baseOf($0) }
+                var stored: FolderSync.Stored?
+                let problem = box.part(
                     path: path,
                     offset: offset,
                     size: size,
                     mtime: mtime,
                     sha: sha,
-                    data: data
+                    data: data,
+                    base: base,
+                    landed: { stored = $0 }
                 )
+                if let stored {
+                    box.agree(stored.path, stored.sha)
+                    box.saveBase()
+                }
                 let length = Int64(Data(base64Encoded: data)?.count ?? 0)
                 DispatchQueue.main.async {
                     if let problem {
@@ -266,6 +267,10 @@ extension LinkModel {
                 guard let self else { return }
                 guard self.folderFlags.allows() else { return }
                 let removed = self.sharedBox.remove(path: deletePath, sha: deleteSha)
+                if removed, let safe = Features.safeRelative(deletePath) {
+                    self.sharedBox.forget(safe)
+                    self.sharedBox.saveBase()
+                }
                 if removed {
                     DispatchQueue.main.async {
                         guard self.folderOn, !self.folderPaused else { return }
@@ -366,6 +371,7 @@ extension LinkModel {
     func stopFolderWatch() {
         folderDebounce?.cancel()
         folderDebounce = nil
+        folderDebounceSince = nil
         if let stream = folderStream {
             FSEventStreamStop(stream)
             FSEventStreamInvalidate(stream)
@@ -498,16 +504,23 @@ extension LinkModel {
         return open
     }
 
-    private func armFolderDebounce() {
+    /// Waits for the folder to go quiet, but pushes at most FolderSync.maxWaitSeconds after the first change,
+    /// so a folder that keeps changing still syncs.
+    func armFolderDebounce() {
         folderDebounce?.cancel()
+        let now = Date().timeIntervalSince1970
+        let first = folderDebounceSince ?? now
+        folderDebounceSince = first
+        let delay = FolderSync.debounceDelay(quiet: Double(StageFive.folderQuietMs) / 1000, firstAt: first, now: now)
         let work = DispatchWorkItem { [weak self] in
             guard let self else { return }
             guard self.folderFlags.live() else { return }
             DispatchQueue.main.async { [weak self] in
+                self?.folderDebounceSince = nil
                 self?.pushFolder()
             }
         }
         folderDebounce = work
-        folderPartQueue.asyncAfter(deadline: .now() + 60, execute: work)
+        folderPartQueue.asyncAfter(deadline: .now() + delay, execute: work)
     }
 }

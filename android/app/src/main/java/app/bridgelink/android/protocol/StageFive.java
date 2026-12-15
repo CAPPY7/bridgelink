@@ -13,7 +13,10 @@ public final class StageFive {
     public static final int FOLDER_CAP = 200;
     public static final int PART = 24 * 1024;
     public static final long FOLDER_FILE_CAP = 32L * 1024 * 1024;
-    /** One wait after a folder change. A newer change replaces the old wait. */
+    /**
+     * The Mac's longest wait after a folder change before it sends its list (it no longer waits forever while
+     * files keep changing). The phone also re-checks its folder every 10 s (PhoneFolder.INDEX_PUSH_MS).
+     */
     public static final long FOLDER_QUIET_MS = 60_000L;
     public static final String SMS_STEPS =
             "1. Open Settings.\n"
@@ -281,9 +284,18 @@ public final class StageFive {
         return value;
     }
 
+    /** Same as the list escape. A tab in a name is kept as \\t (1.3.1 turned it into a space, so the file was never found). */
+    public static String escapeField(String text) {
+        return escape(text);
+    }
+
+    public static String unescapeField(String text) {
+        return unescape(text == null ? "" : text);
+    }
+
     private static String escape(String text) {
         if (text == null) return "";
-        return text.replace("\\", "\\\\").replace("\n", "\\n").replace("\t", " ");
+        return text.replace("\\", "\\\\").replace("\n", "\\n").replace("\t", "\\t");
     }
 
     private static String unescape(String text) {
@@ -294,6 +306,11 @@ public final class StageFive {
                 char next = text.charAt(i + 1);
                 if (next == 'n') {
                     out.append('\n');
+                    i++;
+                    continue;
+                }
+                if (next == 't') {
+                    out.append('\t');
                     i++;
                     continue;
                 }

@@ -277,7 +277,7 @@ struct SharedPane: View {
             }
             ThemeCard {
                 ThemeCardHeader(title: "How it works") { EmptyView() }
-                Text("This Mac folder stays in sync with the phone folder. A file that changed on both sides is kept, and the other copy is saved with BridgeLink conflict in the name. Files over 32 MB are skipped.")
+                Text("This Mac folder stays in sync with the phone folder. A file that changed on both sides is kept, and the other copy is saved with conflict in its name. Files over 4 GB are skipped.")
                     .font(Theme.body)
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)

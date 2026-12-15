@@ -87,7 +87,7 @@ public final class PhoneFive {
         switch (message.type) {
             case "sms_send" -> sendLocalSms(message.text("address"), message.text("body"), parseInt(message.text("sim")));
             case "sms_ask" -> pushSms();
-            case "folder_index" -> folder.onIndex(message.text("body"));
+            case "folder_index" -> folder.onIndex(message.text("body"), message.text("root"));
             case "folder_want" -> folder.sendShared(message.text("path"));
             case "folder_part" -> folder.onPart(message);
             case "folder_delete" -> folder.onDelete(message.text("path"), message.text("sha"));

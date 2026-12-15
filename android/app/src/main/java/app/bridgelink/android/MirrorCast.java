@@ -18,6 +18,7 @@ import android.view.WindowManager;
 import java.nio.ByteBuffer;
 import java.util.List;
 
+import app.bridgelink.android.protocol.MirrorGate;
 import app.bridgelink.android.protocol.Envelope;
 import app.bridgelink.android.protocol.Frame;
 import app.bridgelink.android.protocol.StageSix;
@@ -38,6 +39,34 @@ public final class MirrorCast {
     private volatile boolean running;
     private volatile boolean stopping;
     private byte[] lastConfig;
+    private volatile Ended ended;
+
+    /** Sharing ended on the phone, not by the Mac or the service. The service stops and tells the Mac. */
+    public interface Ended {
+        void ended(MirrorCast cast, String reason);
+    }
+
+    public void setEnded(Ended listener) {
+        ended = listener;
+    }
+
+    /** A projection is held and this session was not stopped. */
+    public boolean alive() {
+        return !stopping && projection != null;
+    }
+
+    /** The system or the status-bar "Stop sharing" ended the projection. */
+    void projectionStopped() {
+        endFromPhone(MirrorWords.STOPPED_ON_PHONE);
+    }
+
+    private void endFromPhone(String reason) {
+        if (stopping) return;
+        MirrorGate.end(this);
+        stop();
+        Ended listener = ended;
+        if (listener != null) main.post(() -> listener.ended(this, reason));
+    }
 
     public void start(Context context, MediaProjection mediaProjection, String quality) {
         stop();
@@ -48,7 +77,7 @@ public final class MirrorCast {
         projection.registerCallback(new MediaProjection.Callback() {
             @Override
             public void onStop() {
-                stop();
+                projectionStopped();
             }
         }, main);
         listen();
@@ -230,7 +259,7 @@ public final class MirrorCast {
         } catch (Exception error) {
             releaseEncoder(oldCodec, oldSurface);
             LinkService.postStatus("This phone could not start the screen encoder.");
-            stop();
+            endFromPhone("This phone could not start the screen encoder.");
         }
     }
 
@@ -354,6 +383,11 @@ public final class MirrorCast {
                 }
                 live.releaseOutputBuffer(index, false);
             } catch (Exception error) {
+                // The encoder died. Close control at once, then stop and tell the Mac (M3).
+                if (running && !stopping && Thread.currentThread() == drain) {
+                    MirrorGate.end(this);
+                    main.post(() -> endFromPhone(MirrorWords.ENCODER_DIED));
+                }
                 break;
             }
         }

@@ -36,11 +36,14 @@ public final class CamService extends Service {
             stopQuiet();
             return START_NOT_STICKY;
         }
-        boolean mic = intent != null && intent.getBooleanExtra("mic", false);
+        boolean asked = intent != null && intent.getBooleanExtra("mic", false);
         boolean camera = ContextCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
         boolean micGranted = ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+        boolean mic = ServiceStart.micOn(asked, micGranted);
+        if (asked && !mic) LinkService.postStatus("The microphone was not allowed. The picture still works.");
         if (!ServiceStart.cameraReady(camera, mic, micGranted)) {
             LinkService.postStatus("Allow the camera before the Mac can see it.");
+            tellMac("Allow the camera on the phone first.");
             stopQuiet();
             return START_NOT_STICKY;
         }
@@ -60,6 +63,7 @@ public final class CamService extends Service {
         if (cast != null) cast.stop();
         running = this;
         cast = new CamCast();
+        cast.setEnded(this::onCastEnded);
         CamControl.attach(cast);
         if (LinkCore.running != null && LinkCore.running.six != null) {
             LinkCore.running.six.noteCamera(true, System.currentTimeMillis());
@@ -84,6 +88,20 @@ public final class CamService extends Service {
     public void onDestroy() {
         halt();
         super.onDestroy();
+    }
+
+    /** The camera ended on the phone. Drop the notification and tell the Mac, so it stops waiting (W1, W2). */
+    void onCastEnded(CamCast which, String reason) {
+        if (which == null || which != cast) return;
+        tellMac(reason);
+        halt();
+    }
+
+    private static void tellMac(String reason) {
+        LinkCore core = LinkCore.running;
+        if (core != null && core.paired && core.six != null) {
+            core.outbox.submit(() -> core.six.tellStopped("cam_stop", reason));
+        }
     }
 
     private void stopQuiet() {

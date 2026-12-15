@@ -7,13 +7,15 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Shared-folder bytes on disk. Decisions stay in StageFive. */
+/** Shared-folder bytes on disk. Decisions stay in StageFive and FolderSync. */
 public final class FolderFiles {
     public interface ChunkOut {
         void chunk(long offset, long size, long mtime, String sha, String data) throws Exception;
@@ -27,6 +29,7 @@ public final class FolderFiles {
         if (!root.isDirectory() && !root.mkdirs()) {
             root.mkdirs();
         }
+        dropLeftovers();
     }
 
     public File root() {
@@ -39,21 +42,27 @@ public final class FolderFiles {
         return file.length();
     }
 
+    /** True when the shared file is on disk. A file missing from a scan is only "deleted" when this is false. */
+    public boolean exists(String path) {
+        return sizeOf(path) >= 0;
+    }
+
     /** Move a finished chunked file into the shared folder. The caller already checked the sha256. */
     public String storeFile(String path, File tmp) {
+        return storeFile(path, tmp, null, null);
+    }
+
+    /** base: the last version both devices agreed on. Only an unchanged local file is overwritten. */
+    public String storeFile(String path, File tmp, String base, FolderSync.Stored[] landed) {
         String safe = Features.safeRelative(path);
         if (safe == null || tmp == null || !tmp.isFile()) return "Refused a shared file.";
         try {
-            File dest = place(safe, "");
-            if (dest == null) return "Refused a shared file.";
-            File parent = dest.getParentFile();
-            if (parent != null && !parent.isDirectory() && !parent.mkdirs()) return "Could not store the shared file.";
-            if (dest.exists() && !dest.delete()) return "Could not store the shared file.";
-            if (!tmp.renameTo(dest)) {
-                Files.copy(tmp.toPath(), dest.toPath());
+            File dest = resolve(safe);
+            if (dest == null) {
                 tmp.delete();
+                return "Refused a shared file.";
             }
-            return null;
+            return land(safe, dest, tmp, sha(tmp), base, 0, landed);
         } catch (Exception error) {
             return "Could not store the shared file.";
         }
@@ -64,12 +73,24 @@ public final class FolderFiles {
     }
 
     public List<StageFive.Entry> scan(Map<String, StageFive.Entry> prior) {
+        return scanFull(prior).items;
+    }
+
+    /** Sorted by name and capped at FOLDER_CAP, so the same files make the list every time. */
+    public FolderSync.Scan scanFull(Map<String, StageFive.Entry> prior) {
         ArrayList<StageFive.Entry> items = new ArrayList<>();
-        walk(root, "", items, prior == null ? java.util.Collections.emptyMap() : prior);
-        return items;
+        if (!root.isDirectory()) return new FolderSync.Scan(items, false, false);
+        boolean[] state = new boolean[2];
+        walk(root, "", items, prior == null ? java.util.Collections.emptyMap() : prior, state);
+        return new FolderSync.Scan(items, !state[0], state[1]);
     }
 
     public String part(String path, long offset, long size, long mtime, String sha, String data) {
+        return part(path, offset, size, mtime, sha, data, null, null);
+    }
+
+    public String part(String path, long offset, long size, long mtime, String sha, String data,
+                       String base, FolderSync.Stored[] landed) {
         byte[] raw;
         try {
             raw = data == null || data.isEmpty() ? new byte[0] : Base64.getDecoder().decode(data);
@@ -82,7 +103,7 @@ public final class FolderFiles {
         try {
             Partial slot = incoming.get(safe);
             if (slot == null || offset == 0) {
-                close(slot);
+                discard(slot);
                 File dir = new File(root, ".incoming");
                 if (!dir.isDirectory() && !dir.mkdirs()) return "Could not store the shared file.";
                 File tmp = new File(dir, safe.replace('/', '_') + "-" + Long.toHexString(System.nanoTime()));
@@ -91,7 +112,7 @@ public final class FolderFiles {
                 incoming.put(safe, slot);
             }
             if (offset != slot.written || size != slot.size || !sha.equalsIgnoreCase(slot.sha)) {
-                close(slot);
+                discard(slot);
                 incoming.remove(safe);
                 return "Refused a shared file.";
             }
@@ -109,29 +130,22 @@ public final class FolderFiles {
                 slot.tmp.delete();
                 return "A shared file did not match.";
             }
-            File existing = resolve(safe);
-            if (existing != null && existing.isFile() && sha.equalsIgnoreCase(sha(existing))) {
-                slot.tmp.delete();
-                return null;
-            }
-            File dest = place(safe, sha);
+            File dest = resolve(safe);
             if (dest == null) {
                 slot.tmp.delete();
                 return "Refused a shared file.";
             }
-            File parent = dest.getParentFile();
-            if (parent != null && !parent.isDirectory() && !parent.mkdirs()) return "Could not store the shared file.";
-            if (dest.exists() && !dest.delete()) return "Could not store the shared file.";
-            if (!slot.tmp.renameTo(dest)) {
-                Files.copy(slot.tmp.toPath(), dest.toPath());
-                slot.tmp.delete();
-            }
-            if (mtime > 0) dest.setLastModified(mtime);
-            return null;
+            return land(safe, dest, slot.tmp, sha, base, mtime, landed);
         } catch (Exception error) {
-            incoming.remove(safe);
+            discard(incoming.remove(safe));
             return "Could not store the shared file.";
         }
+    }
+
+    /** Close and delete every unfinished incoming file. */
+    public void dropPartials() {
+        for (Partial slot : new ArrayList<>(incoming.values())) discard(slot);
+        incoming.clear();
     }
 
     public String send(String path, ChunkOut out) throws Exception {
@@ -165,18 +179,80 @@ public final class FolderFiles {
         return file.delete();
     }
 
-    private File place(String safe, String sha) {
-        File dest = resolve(safe);
-        if (dest == null) return null;
-        if (!dest.isFile()) return dest;
-        if (sha != null && sha.equalsIgnoreCase(sha(dest))) return dest;
-        String legacy = StageFive.conflictName(safe);
-        if (legacy != null) {
-            File named = resolve(legacy);
-            if (named != null && !named.exists()) return named;
+    /** Put a checked file in place. Overwrites only the agreed version; a real conflict keeps both. */
+    private String land(String safe, File dest, File tmp, String sha, String base, long mtime,
+                        FolderSync.Stored[] landed) throws Exception {
+        boolean exists = dest.isFile();
+        String local = exists ? sha(dest) : "";
+        File target;
+        switch (FolderSync.place(exists, local, base, sha)) {
+            case SAME -> {
+                tmp.delete();
+                mark(landed, safe, sha);
+                return null;
+            }
+            case WRITE, OVERWRITE -> target = dest;
+            case MOVE_LOCAL -> {
+                File aside = freeCopy(safe);
+                if (aside == null) {
+                    tmp.delete();
+                    return "Refused a shared file.";
+                }
+                if (!dest.renameTo(aside)) {
+                    tmp.delete();
+                    return "Could not store the shared file.";
+                }
+                target = dest;
+            }
+            default -> {
+                if (copyWith(safe, sha)) {
+                    tmp.delete();
+                    return null;
+                }
+                target = freeCopy(safe);
+                if (target == null) {
+                    tmp.delete();
+                    return "Refused a shared file.";
+                }
+            }
         }
-        for (int n = 1; n < 100; n++) {
-            File copy = resolve(conflictPath(safe, n));
+        File parent = target.getParentFile();
+        if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
+            tmp.delete();
+            return "Could not store the shared file.";
+        }
+        if (target.exists() && !target.delete()) {
+            tmp.delete();
+            return "Could not store the shared file.";
+        }
+        if (!tmp.renameTo(target)) {
+            Files.copy(tmp.toPath(), target.toPath());
+            tmp.delete();
+        }
+        if (mtime > 0) target.setLastModified(mtime);
+        if (target.equals(dest)) mark(landed, safe, sha);
+        return null;
+    }
+
+    private static void mark(FolderSync.Stored[] landed, String safe, String sha) {
+        if (landed != null && landed.length > 0) landed[0] = new FolderSync.Stored(safe, sha);
+    }
+
+    /** A conflict copy that already holds these bytes, so the same conflict is never saved twice. */
+    private boolean copyWith(String safe, String sha) {
+        for (String name : FolderSync.conflictNames(safe)) {
+            File copy = resolve(name);
+            if (copy == null) return false;
+            if (!copy.exists()) continue;
+            if (copy.isFile() && sha != null && sha.equalsIgnoreCase(sha(copy))) return true;
+        }
+        return false;
+    }
+
+    /** The first conflict name that is free. Never an existing copy. */
+    private File freeCopy(String safe) {
+        for (String name : FolderSync.conflictNames(safe)) {
+            File copy = resolve(name);
             if (copy == null) return null;
             if (!copy.exists()) return copy;
         }
@@ -185,25 +261,30 @@ public final class FolderFiles {
 
     /** "notes/a.txt" with n=2 becomes "notes/a (conflict 2).txt". */
     static String conflictPath(String safe, int n) {
-        int slash = safe.lastIndexOf('/');
-        String dir = slash < 0 ? "" : safe.substring(0, slash + 1);
-        String file = slash < 0 ? safe : safe.substring(slash + 1);
-        int dot = file.lastIndexOf('.');
-        String stem = dot <= 0 ? file : file.substring(0, dot);
-        String ext = dot <= 0 ? "" : file.substring(dot);
-        return dir + stem + " (conflict " + n + ")" + ext;
+        return FolderSync.conflictPath(safe, n);
     }
 
-    private void walk(File dir, String prefix, List<StageFive.Entry> items, Map<String, StageFive.Entry> prior) {
+    private void walk(File dir, String prefix, List<StageFive.Entry> items, Map<String, StageFive.Entry> prior, boolean[] state) {
         File[] kids = dir.listFiles();
-        if (kids == null) return;
+        if (kids == null) {
+            state[0] = true;
+            return;
+        }
+        Arrays.sort(kids, Comparator.comparing(File::getName));
         for (File kid : kids) {
-            if (items.size() >= StageFive.FOLDER_CAP) return;
+            if (state[1]) return;
             String name = kid.getName();
             if (name.startsWith(".")) continue;
             String path = prefix.isEmpty() ? name : prefix + "/" + name;
-            if (kid.isDirectory()) walk(kid, path, items, prior);
-            else if (kid.isFile()) {
+            if (kid.isDirectory()) {
+                walk(kid, path, items, prior, state);
+            } else if (kid.isFile()) {
+                // A name the other device would change (tab, colon, direction mark) can never sync. Leave it out.
+                if (!path.equals(Features.safeRelative(path))) continue;
+                if (items.size() >= StageFive.FOLDER_CAP) {
+                    state[1] = true;
+                    return;
+                }
                 long size = kid.length();
                 long mtime = kid.lastModified();
                 StageFive.Entry old = prior.get(path);
@@ -212,6 +293,14 @@ public final class FolderFiles {
                         : sha(kid);
                 items.add(new StageFive.Entry(path, size, mtime, hash, false));
             }
+        }
+    }
+
+    private void dropLeftovers() {
+        File[] old = new File(root, ".incoming").listFiles();
+        if (old == null) return;
+        for (File file : old) {
+            if (file.isFile()) file.delete();
         }
     }
 
@@ -242,13 +331,16 @@ public final class FolderFiles {
         }
     }
 
-    private static void close(Partial slot) {
-        if (slot == null || slot.out == null) return;
-        try {
-            slot.out.close();
-        } catch (Exception ignored) {
+    private static void discard(Partial slot) {
+        if (slot == null) return;
+        if (slot.out != null) {
+            try {
+                slot.out.close();
+            } catch (Exception ignored) {
+            }
+            slot.out = null;
         }
-        slot.out = null;
+        slot.tmp.delete();
     }
 
     private static String hex(byte[] raw) {

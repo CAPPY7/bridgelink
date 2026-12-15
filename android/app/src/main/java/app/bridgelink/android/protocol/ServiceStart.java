@@ -12,6 +12,11 @@ public final class ServiceStart {
         return present;
     }
 
+    /** The mic is used only when asked for and allowed. A refused mic no longer stops the camera (M5). */
+    public static boolean micOn(boolean micNeeded, boolean micGranted) {
+        return micNeeded && micGranted;
+    }
+
     public static boolean cameraReady(boolean cameraGranted, boolean micNeeded, boolean micGranted) {
         return cameraGranted && (!micNeeded || micGranted);
     }

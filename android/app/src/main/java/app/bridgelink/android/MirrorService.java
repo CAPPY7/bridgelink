@@ -11,6 +11,7 @@ import android.media.projection.MediaProjectionManager;
 import android.os.Build;
 import android.os.IBinder;
 
+import app.bridgelink.android.protocol.MirrorGate;
 import app.bridgelink.android.protocol.ServiceStart;
 
 /** Holds the screen-share permission while the Mac window is open. */
@@ -19,8 +20,9 @@ public final class MirrorService extends Service {
     private static volatile boolean live;
     private MirrorCast cast;
 
+    /** True only while a screen share is really running. Phone control checks this (M1). */
     public static boolean active() {
-        return live;
+        return live && MirrorGate.active();
     }
 
     @Override
@@ -66,9 +68,19 @@ public final class MirrorService extends Service {
             stop();
             return START_NOT_STICKY;
         }
-        if (cast != null) cast.stop();
+        if (cast != null) {
+            MirrorGate.end(cast);
+            cast.stop();
+        }
         cast = new MirrorCast();
+        cast.setEnded(this::onCastEnded);
         cast.start(this, projection, quality);
+        if (!cast.alive()) {
+            // start() already told the Mac it could not start the encoder.
+            stop();
+            return START_NOT_STICKY;
+        }
+        MirrorGate.begin(cast);
         live = true;
         LinkService.postStatus("Sharing the screen with the Mac.");
         return START_NOT_STICKY;
@@ -80,8 +92,21 @@ public final class MirrorService extends Service {
         super.onDestroy();
     }
 
+    /** Sharing ended on the phone. Stop control, the notification, and tell the Mac (M1, M2, M3). */
+    void onCastEnded(MirrorCast which, String reason) {
+        if (which == null || which != cast) return;
+        MirrorGate.end(which);
+        LinkService.postStatus(reason);
+        LinkCore core = LinkCore.running;
+        if (core != null && core.paired && core.six != null) {
+            core.outbox.submit(() -> core.six.tellStopped("mirror_stop", reason));
+        }
+        stop();
+    }
+
     private void stopQuiet() {
         live = false;
+        if (cast != null) MirrorGate.end(cast);
         if (cast != null) cast.stop();
         cast = null;
         try {
@@ -93,6 +118,7 @@ public final class MirrorService extends Service {
 
     private void stop() {
         live = false;
+        if (cast != null) MirrorGate.end(cast);
         if (cast != null) cast.stop();
         cast = null;
         stopForeground(STOP_FOREGROUND_REMOVE);

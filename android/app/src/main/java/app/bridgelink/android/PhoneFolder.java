@@ -28,6 +28,7 @@ import java.util.concurrent.Executors;
 import app.bridgelink.android.protocol.Envelope;
 import app.bridgelink.android.protocol.Features;
 import app.bridgelink.android.protocol.FolderFiles;
+import app.bridgelink.android.protocol.FolderSync;
 import app.bridgelink.android.protocol.StageFive;
 import app.bridgelink.android.protocol.Transfers;
 
@@ -41,10 +42,15 @@ public final class PhoneFolder {
     private final Context context;
     private final PhoneFive.Out out;
     private final Host host;
-    private FolderFiles folder;
-    private FolderTree tree;
-    private boolean paused;
-    private boolean linked;
+    private volatile FolderFiles folder;
+    private volatile FolderTree tree;
+    private volatile boolean paused;
+    private volatile boolean linked;
+    private final FolderMemory memory;
+    /** The Mac's folder id from its last list. A new Mac folder starts fresh agreed versions. */
+    private volatile String peerRoot = "";
+    private boolean capTold;
+    private boolean unreadTold;
     private final Map<String, FolderIn> folderIn = new HashMap<>();
     private final List<FileObserver> folderWatches = new ArrayList<>();
     private ContentObserver treeWatch;
@@ -55,9 +61,15 @@ public final class PhoneFolder {
         thread.setDaemon(true);
         return thread;
     });
+    /** Scans, hashing, and small shared files. Never the main thread or the link reader (SF7). */
+    private final ExecutorService folderWork = Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "bridgelink-folder-work");
+        thread.setDaemon(true);
+        return thread;
+    });
     private final Runnable watchTick = this::onWatchTick;
 
-    /** Index after a file change or a poll. Must stay under the 35 s test. The protocol quiet of 60 s does not. */
+    /** Index after a file change, and the poll that also catches a file that keeps changing. Must stay under the 35 s test. */
     static final long INDEX_PUSH_MS = 10_000L;
 
     private void onWatchTick() {
@@ -70,6 +82,7 @@ public final class PhoneFolder {
         this.context = context;
         this.out = out;
         this.host = host;
+        memory = new FolderMemory(context);
         folder = new FolderFiles(FolderPlace.defaultDir(context));
         Uri granted = FolderPlace.grantedTree(context);
         tree = granted == null ? null : new FolderTree(context, granted);
@@ -86,6 +99,8 @@ public final class PhoneFolder {
         watchDue = 0;
         watchHandler.removeCallbacks(watchTick);
         stopWatch();
+        for (String id : new ArrayList<>(folderIn.keySet())) dropFolderFile(id);
+        folderWork.execute(this::dropPartials);
     }
 
     /** The Mac may only turn the shared folder off. */
@@ -118,6 +133,10 @@ public final class PhoneFolder {
     }
 
     void onIndex(String body) {
+        onIndex(body, "");
+    }
+
+    void onIndex(String body, String macRoot) {
         if (!host.flag("folder")) {
             // Tell the Mac why nothing happens, instead of dropping its list without a word.
             try {
@@ -130,90 +149,193 @@ public final class PhoneFolder {
             return;
         }
         if (paused) return;
+        String peer = macRoot == null ? "" : macRoot;
+        folderWork.execute(() -> onIndexNow(body, peer));
+    }
+
+    /** Three-way: the last agreed version decides who changed a file. A failed or capped scan never deletes. */
+    void onIndexNow(String body, String peer) {
+        if (paused || !host.flag("folder")) return;
+        peerRoot = peer;
+        String mine = rootId();
+        FolderSync.Scan scan = scanFolder();
         Map<String, StageFive.Entry> local = new HashMap<>();
-        for (StageFive.Entry item : scanFolder()) local.put(item.path, item);
-        for (StageFive.Entry remote : StageFive.decodeIndex(body)) {
-            StageFive.Entry mine = local.get(remote.path);
-            StageFive.Choice choice = StageFive.decide(
-                    false,
-                    mine != null,
-                    mine == null ? "" : mine.sha,
-                    remote.deleted,
-                    remote.sha
-            );
+        for (StageFive.Entry item : scan.items) local.put(item.path, item);
+        boolean full = scan.complete && !scan.capped && !scan.items.isEmpty();
+        java.util.Set<String> listed = new java.util.HashSet<>();
+        List<StageFive.Entry> remotes = StageFive.decodeIndex(body);
+        boolean tooBig = false;
+        for (StageFive.Entry remote : remotes) {
+            listed.add(remote.path);
+            if (!remote.deleted && remote.size > Transfers.MAX_BYTES) {
+                tooBig = true;
+                continue;
+            }
+            StageFive.Entry have = local.get(remote.path);
+            boolean exists = have != null || (!full && existsShared(remote.path));
+            String base = memory.baseOf(mine, peer, remote.path);
+            StageFive.Choice choice = FolderSync.decide(false, exists, have == null ? "" : have.sha, base, remote.deleted, remote.sha);
             if (remote.deleted) {
                 if (choice == StageFive.Choice.DELETE && removeFolder(remote.path, remote.sha)) {
+                    memory.forget(mine, peer, remote.path);
                     out.status("Removed a shared file");
+                } else if (!exists) {
+                    memory.forget(mine, peer, remote.path);
                 }
                 continue;
             }
+            if (have != null && remote.sha != null && remote.sha.equalsIgnoreCase(have.sha)) {
+                memory.agree(mine, peer, remote.path, have.sha);
+                continue;
+            }
             if (choice == StageFive.Choice.TAKE || choice == StageFive.Choice.CONFLICT) {
-                try {
-                    JsonObject payload = new JsonObject();
-                    payload.addProperty("path", remote.path);
-                    out.frame("folder_want", payload);
-                } catch (Exception error) {
-                    out.status("Could not ask for a shared file.");
-                }
+                frame("folder_want", "path", remote.path, null, null);
+            } else if (full && FolderSync.deletedHere(exists, base, remote.sha) && !existsShared(remote.path)) {
+                // You deleted it here after both sides agreed. Ask again; the Mac deletes only an unchanged copy.
+                frame("folder_delete", "path", remote.path, "sha", remote.sha);
             }
         }
+        if (full && remotes.size() < StageFive.FOLDER_CAP) {
+            for (String path : memory.snapshot(mine, peer).keySet()) {
+                if (!listed.contains(path) && !local.containsKey(path)) memory.forget(mine, peer, path);
+            }
+        }
+        memory.save();
+        if (tooBig) out.status(FolderSync.TOO_BIG);
     }
 
     void onPart(Envelope message) {
         if (paused || !host.flag("folder")) return;
-        String status = putFolder(
-                message.text("path"),
-                parseLong(message.text("offset")),
-                parseLong(message.text("size")),
-                parseLong(message.text("mtime")),
-                message.text("sha"),
-                message.text("data")
-        );
+        String path = message.text("path");
+        long offset = parseLong(message.text("offset"));
+        long size = parseLong(message.text("size"));
+        long mtime = parseLong(message.text("mtime"));
+        String sha = message.text("sha");
+        String data = message.text("data");
+        folderWork.execute(() -> onPartNow(path, offset, size, mtime, sha, data));
+    }
+
+    private void onPartNow(String path, long offset, long size, long mtime, String sha, String data) {
+        if (paused || !host.flag("folder")) return;
+        String mine = rootId();
+        String peer = peerRoot;
+        String safe = Features.safeRelative(path);
+        String base = safe == null ? null : memory.baseOf(mine, peer, safe);
+        FolderSync.Stored[] landed = new FolderSync.Stored[1];
+        String status = putFolder(path, offset, size, mtime, sha, data, base, landed);
+        if (landed[0] != null) {
+            memory.agree(mine, peer, landed[0].path, landed[0].sha);
+            memory.save();
+        }
         if (status != null) out.status(status);
-        else if (parseLong(message.text("offset")) + decodeLen(message.text("data")) >= parseLong(message.text("size"))) {
+        else if (offset + decodeLen(data) >= size) {
             out.status("Shared folder updated");
         }
     }
 
     void onDelete(String path, String sha) {
         if (paused || !host.flag("folder")) return;
-        if (removeFolder(path, sha)) out.status("Removed a shared file");
+        folderWork.execute(() -> {
+            if (paused || !host.flag("folder")) return;
+            if (removeFolder(path, sha)) {
+                String safe = Features.safeRelative(path);
+                if (safe != null) {
+                    memory.forget(rootId(), peerRoot, safe);
+                    memory.save();
+                }
+                out.status("Removed a shared file");
+            }
+        });
     }
 
     public void pushIndex() {
         pushIndex(false);
     }
 
-    /** quiet: the timer check does not post "Shared folder checked" every 30 seconds. */
+    /** quiet: the timer check does not post "Shared folder checked" every 10 seconds. Runs on the folder thread. */
     void pushIndex(boolean quiet) {
         if (!host.flag("folder")) return;
         if (paused) {
             out.status("Shared folder is paused");
             return;
         }
+        folderWork.execute(() -> pushIndexNow(quiet));
+    }
+
+    void pushIndexNow(boolean quiet) {
+        if (!host.flag("folder") || paused) return;
         try {
-            List<StageFive.Entry> now = scanFolder();
-            String seen = readText(seenFile());
-            for (StageFive.Entry gone : StageFive.removed(StageFive.decodeIndex(seen), now)) {
-                JsonObject payload = new JsonObject();
-                payload.addProperty("path", gone.path);
-                payload.addProperty("sha", gone.sha);
-                out.frame("folder_delete", payload);
+            String mine = rootId();
+            FolderSync.Scan scan = scanFolder();
+            List<StageFive.Entry> seen = StageFive.decodeIndex(memory.seen(mine));
+            for (StageFive.Entry gone : FolderSync.deletes(seen, scan, this::existsShared)) {
+                frame("folder_delete", "path", gone.path, "sha", gone.sha);
             }
-            writeText(seenFile(), StageFive.encodeIndex(now));
+            boolean held = FolderSync.heldBack(seen, scan);
+            if (scan.complete && !held) memory.saveSeen(mine, StageFive.encodeIndex(scan.items));
             JsonObject index = new JsonObject();
-            index.addProperty("body", StageFive.encodeIndex(now));
+            index.addProperty("body", StageFive.encodeIndex(scan.items));
             index.addProperty("paused", "0");
+            index.addProperty("root", mine);
             out.frame("folder_index", index);
-            if (!quiet) out.status("Shared folder checked");
+            if (scan.capped) {
+                if (!quiet || !capTold) out.status(FolderSync.CAP_LINE);
+                capTold = true;
+            } else {
+                capTold = false;
+            }
+            if (held) {
+                if (!quiet || !unreadTold) out.status(FolderSync.UNREADABLE_LINE);
+                unreadTold = true;
+            } else {
+                unreadTold = false;
+                if (!quiet && !scan.capped) out.status("Shared folder checked");
+            }
         } catch (Exception error) {
             out.status("Could not sync the shared folder.");
         }
     }
 
+    /** Wait for queued folder work. Tests use this; it is never called on the main thread by the app. */
+    void drainWork() throws Exception {
+        folderWork.submit(() -> { }).get(30, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    private void frame(String type, String k1, String v1, String k2, String v2) {
+        try {
+            JsonObject payload = new JsonObject();
+            payload.addProperty(k1, v1);
+            if (k2 != null) payload.addProperty(k2, v2);
+            out.frame(type, payload);
+        } catch (Exception error) {
+            out.status("Could not reach the Mac for the shared folder.");
+        }
+    }
+
+    String rootId() {
+        FolderTree picked = tree;
+        return picked != null ? FolderSync.rootId(picked.tree().toString()) : FolderSync.rootId(folder.root().getAbsolutePath());
+    }
+
+    private boolean existsShared(String path) {
+        FolderTree picked = tree;
+        return picked != null ? picked.exists(path) : folder.exists(path);
+    }
+
+    private void dropPartials() {
+        FolderTree picked = tree;
+        if (picked != null) picked.dropPartials();
+        folder.dropPartials();
+    }
+
     void sendShared(String path) throws Exception {
         if (paused || !host.flag("folder")) return;
         long size = tree != null ? tree.sizeOf(path) : folder.sizeOf(path);
+        if (size > StageFive.FOLDER_FILE_CAP && !StageFive.folderUsesChunks(size)) {
+            // Over 4 GB: the Mac would refuse it after the whole file was read and sent.
+            out.status(FolderSync.TOO_BIG);
+            return;
+        }
         if (StageFive.folderUsesChunks(size)) {
             folderSend.execute(() -> {
                 try {
@@ -423,7 +545,18 @@ public final class PhoneFolder {
             slot.tmp.delete();
             return "A shared file did not match.";
         }
-        String problem = tree != null ? tree.storeFile(slot.path, slot.tmp) : folder.storeFile(slot.path, slot.tmp);
+        String mine = rootId();
+        String peer = peerRoot;
+        String safe = Features.safeRelative(slot.path);
+        String base = safe == null ? null : memory.baseOf(mine, peer, safe);
+        FolderSync.Stored[] landed = new FolderSync.Stored[1];
+        String problem = tree != null
+                ? tree.storeFile(slot.path, slot.tmp, base, landed)
+                : folder.storeFile(slot.path, slot.tmp, base, landed);
+        if (landed[0] != null) {
+            memory.agree(mine, peer, landed[0].path, landed[0].sha);
+            memory.save();
+        }
         if (problem != null) return problem;
         return "Shared folder updated";
     }
@@ -480,18 +613,28 @@ public final class PhoneFolder {
 
     public void reloadFolder() {
         disarmWatch();
+        // A new folder starts fresh: the old list must never turn into deletes on the Mac (SF1).
+        folderWork.execute(() -> {
+            dropPartials();
+            memory.reset();
+        });
         folder = new FolderFiles(FolderPlace.defaultDir(context));
         android.net.Uri granted = FolderPlace.grantedTree(context);
         tree = granted == null ? null : new FolderTree(context, granted);
         if (linked) armWatch();
     }
 
-    private java.util.List<StageFive.Entry> scanFolder() {
-        return tree != null ? tree.scan(remembered()) : folder.scan(remembered());
+    private FolderSync.Scan scanFolder() {
+        FolderTree picked = tree;
+        return picked != null ? picked.scanFull(remembered()) : folder.scanFull(remembered());
     }
 
-    private String putFolder(String path, long offset, long size, long mtime, String sha, String data) {
-        return tree != null ? tree.part(path, offset, size, mtime, sha, data) : folder.part(path, offset, size, mtime, sha, data);
+    private String putFolder(String path, long offset, long size, long mtime, String sha, String data,
+                             String base, FolderSync.Stored[] landed) {
+        FolderTree picked = tree;
+        return picked != null
+                ? picked.part(path, offset, size, mtime, sha, data, base, landed)
+                : folder.part(path, offset, size, mtime, sha, data, base, landed);
     }
 
     private String sendFolder(String path, app.bridgelink.android.protocol.FolderFiles.ChunkOut out) throws Exception {
@@ -531,7 +674,7 @@ public final class PhoneFolder {
         @Override
         public void run() {
             if (!linked || paused || !host.flag("folder")) return;
-            folderSend.execute(() -> pushIndex(true));
+            folderWork.execute(() -> pushIndexNow(true));
             watchHandler.postDelayed(this, INDEX_PUSH_MS);
         }
     };
@@ -608,16 +751,12 @@ public final class PhoneFolder {
     private Map<String, StageFive.Entry> remembered() {
         Map<String, StageFive.Entry> prior = new HashMap<>();
         try {
-            for (StageFive.Entry old : StageFive.decodeIndex(readText(seenFile()))) {
+            for (StageFive.Entry old : StageFive.decodeIndex(memory.seen(rootId()))) {
                 if (!old.deleted) prior.put(old.path, old);
             }
         } catch (Exception ignored) {
         }
         return prior;
-    }
-
-    private File seenFile() {
-        return new File(context.getFilesDir(), "folder-seen.txt");
     }
 
     private static long parseLong(String raw) {
@@ -637,12 +776,4 @@ public final class PhoneFolder {
         }
     }
 
-    private static String readText(File file) throws Exception {
-        if (file == null || !file.isFile()) return "";
-        return new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
-    }
-
-    private static void writeText(File file, String text) throws Exception {
-        Files.write(file.toPath(), (text == null ? "" : text).getBytes(StandardCharsets.UTF_8));
-    }
 }

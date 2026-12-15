@@ -1,6 +1,7 @@
 package app.bridgelink.android;
 
 import android.content.Context;
+import android.content.UriPermission;
 import android.net.Uri;
 
 import androidx.documentfile.provider.DocumentFile;
@@ -9,6 +10,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
@@ -17,10 +19,15 @@ import java.util.Map;
 
 import app.bridgelink.android.protocol.Features;
 import app.bridgelink.android.protocol.FolderFiles;
+import app.bridgelink.android.protocol.FolderSync;
 import app.bridgelink.android.protocol.StageFive;
 
-/** Shared-folder bytes in a folder the user picked. The rules stay in StageFive. */
+/** Shared-folder bytes in a folder the user picked. The rules stay in StageFive and FolderSync. */
 public final class FolderTree {
+    private interface Source {
+        void writeTo(OutputStream out) throws Exception;
+    }
+
     private final Context context;
     private final Uri tree;
     private final Map<String, Partial> incoming = new HashMap<>();
@@ -40,35 +47,56 @@ public final class FolderTree {
         return file.length();
     }
 
+    public boolean exists(String path) {
+        return sizeOf(path) >= 0;
+    }
+
     /** Copy a finished chunked file into the chosen folder. The caller already checked the sha256. */
     public String storeFile(String path, java.io.File tmp) {
+        return storeFile(path, tmp, null, null);
+    }
+
+    public String storeFile(String path, java.io.File tmp, String base, FolderSync.Stored[] landed) {
         String safe = Features.safeRelative(path);
         if (safe == null || tmp == null || !tmp.isFile()) return "Refused a shared file.";
         try {
-            DocumentFile dest = create(safe);
-            if (dest == null) return "Refused a shared file.";
-            try (InputStream in = new java.io.FileInputStream(tmp);
-                 OutputStream out = context.getContentResolver().openOutputStream(dest.getUri(), "wt")) {
-                if (out == null) return "Could not store the shared file.";
-                byte[] buf = new byte[StageFive.PART];
-                int n;
-                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-            }
-            tmp.delete();
-            return null;
+            String sha = fileSha(tmp);
+            return land(safe, sha, base, landed, out -> {
+                try (InputStream in = new java.io.FileInputStream(tmp)) {
+                    byte[] buf = new byte[StageFive.PART];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                }
+            });
         } catch (Exception error) {
             return "Could not store the shared file.";
+        } finally {
+            tmp.delete();
         }
     }
 
     public List<StageFive.Entry> scan(Map<String, StageFive.Entry> prior) {
+        return scanFull(prior).items;
+    }
+
+    /**
+     * Sorted and capped. A lost permission or a missing folder is "could not read", never "empty".
+     */
+    public FolderSync.Scan scanFull(Map<String, StageFive.Entry> prior) {
         ArrayList<StageFive.Entry> items = new ArrayList<>();
-        DocumentFile root = DocumentFile.fromTreeUri(context, tree);
-        if (root != null) walk(root, "", items, prior == null ? java.util.Collections.emptyMap() : prior);
-        return items;
+        DocumentFile root = granted() ? DocumentFile.fromTreeUri(context, tree) : null;
+        if (root == null || !root.exists() || !root.canRead()) return new FolderSync.Scan(items, false, false);
+        boolean[] state = new boolean[2];
+        walk(root, "", items, prior == null ? java.util.Collections.emptyMap() : prior, state);
+        return new FolderSync.Scan(items, !state[0], state[1]);
     }
 
     public String part(String path, long offset, long size, long mtime, String sha, String data) {
+        return part(path, offset, size, mtime, sha, data, null, null);
+    }
+
+    public String part(String path, long offset, long size, long mtime, String sha, String data,
+                       String base, FolderSync.Stored[] landed) {
         byte[] raw;
         try {
             raw = data == null || data.isEmpty() ? new byte[0] : Base64.getDecoder().decode(data);
@@ -86,7 +114,7 @@ public final class FolderTree {
                 incoming.put(safe, slot);
             }
             if (offset != slot.written || size != slot.size || !sha.equalsIgnoreCase(slot.sha)) {
-                incoming.remove(safe);
+                close(incoming.remove(safe));
                 return "Refused a shared file.";
             }
             slot.digest.update(raw);
@@ -97,17 +125,17 @@ public final class FolderTree {
             String got = hex(slot.digest.digest());
             incoming.remove(safe);
             if (!got.equalsIgnoreCase(sha)) return "A shared file did not match.";
-            DocumentFile dest = place(safe, sha);
-            if (dest == null) return "Refused a shared file.";
-            try (OutputStream out = context.getContentResolver().openOutputStream(dest.getUri(), "wt")) {
-                if (out == null) return "Could not store the shared file.";
-                slot.pending.writeTo(out);
-            }
-            return null;
+            Partial done = slot;
+            return land(safe, sha, base, landed, done.pending::writeTo);
         } catch (Exception error) {
-            incoming.remove(safe);
+            close(incoming.remove(safe));
             return "Could not store the shared file.";
         }
+    }
+
+    public void dropPartials() {
+        for (Partial slot : new ArrayList<>(incoming.values())) close(slot);
+        incoming.clear();
     }
 
     public String send(String path, FolderFiles.ChunkOut out) throws Exception {
@@ -142,17 +170,70 @@ public final class FolderTree {
         return file.delete();
     }
 
-    private DocumentFile place(String safe, String sha) throws Exception {
+    /** Same placement as FolderFiles: overwrite only the agreed version, never an existing conflict copy. */
+    private String land(String safe, String sha, String base, FolderSync.Stored[] landed, Source source) throws Exception {
         DocumentFile existing = find(safe);
-        if (existing != null && existing.isFile() && sha.equalsIgnoreCase(sha(existing))) return existing;
-        if (existing != null && existing.isFile()) {
-            String conflict = StageFive.conflictName(safe);
-            if (conflict == null) return null;
-            DocumentFile copy = find(conflict);
-            if (copy != null) return copy;
-            return create(conflict);
+        boolean exists = existing != null && existing.isFile();
+        String local = exists ? sha(existing) : "";
+        DocumentFile target;
+        boolean own = true;
+        switch (FolderSync.place(exists, local, base, sha)) {
+            case SAME -> {
+                mark(landed, safe, sha);
+                return null;
+            }
+            case WRITE -> target = create(safe);
+            case OVERWRITE -> target = existing;
+            case MOVE_LOCAL -> {
+                String aside = freeCopy(safe);
+                if (aside == null || !existing.renameTo(aside.substring(aside.lastIndexOf('/') + 1))) {
+                    return "Could not store the shared file.";
+                }
+                target = create(safe);
+            }
+            default -> {
+                if (copyWith(safe, sha)) return null;
+                String name = freeCopy(safe);
+                target = name == null ? null : create(name);
+                own = false;
+            }
         }
-        return create(safe);
+        if (target == null) return "Refused a shared file.";
+        try (OutputStream out = context.getContentResolver().openOutputStream(target.getUri(), "wt")) {
+            if (out == null) return "Could not store the shared file.";
+            source.writeTo(out);
+        }
+        if (own) mark(landed, safe, sha);
+        return null;
+    }
+
+    private static void mark(FolderSync.Stored[] landed, String safe, String sha) {
+        if (landed != null && landed.length > 0) landed[0] = new FolderSync.Stored(safe, sha);
+    }
+
+    private boolean copyWith(String safe, String sha) {
+        for (String name : FolderSync.conflictNames(safe)) {
+            DocumentFile copy = find(name);
+            if (copy != null && copy.isFile() && sha.equalsIgnoreCase(sha(copy))) return true;
+        }
+        return false;
+    }
+
+    private String freeCopy(String safe) {
+        for (String name : FolderSync.conflictNames(safe)) {
+            if (find(name) == null) return name;
+        }
+        return null;
+    }
+
+    private boolean granted() {
+        try {
+            for (UriPermission grant : context.getContentResolver().getPersistedUriPermissions()) {
+                if (tree.equals(grant.getUri()) && grant.isReadPermission()) return true;
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
     }
 
     private DocumentFile create(String safe) {
@@ -189,15 +270,22 @@ public final class FolderTree {
         return current;
     }
 
-    private void walk(DocumentFile dir, String prefix, List<StageFive.Entry> items, Map<String, StageFive.Entry> prior) {
+    private void walk(DocumentFile dir, String prefix, List<StageFive.Entry> items, Map<String, StageFive.Entry> prior, boolean[] state) {
         DocumentFile[] kids = dir.listFiles();
+        Arrays.sort(kids, (a, b) -> String.valueOf(a.getName()).compareTo(String.valueOf(b.getName())));
         for (DocumentFile kid : kids) {
-            if (items.size() >= StageFive.FOLDER_CAP) return;
+            if (state[1]) return;
             String name = kid.getName();
             if (name == null || name.startsWith(".")) continue;
             String path = prefix.isEmpty() ? name : prefix + "/" + name;
-            if (kid.isDirectory()) walk(kid, path, items, prior);
-            else if (kid.isFile()) {
+            if (kid.isDirectory()) {
+                walk(kid, path, items, prior, state);
+            } else if (kid.isFile()) {
+                if (!path.equals(Features.safeRelative(path))) continue;
+                if (items.size() >= StageFive.FOLDER_CAP) {
+                    state[1] = true;
+                    return;
+                }
                 long size = kid.length();
                 long mtime = kid.lastModified();
                 StageFive.Entry old = prior.get(path);
@@ -220,6 +308,16 @@ public final class FolderTree {
         } catch (Exception error) {
             return "";
         }
+    }
+
+    private static String fileSha(java.io.File file) throws Exception {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        try (InputStream in = new java.io.FileInputStream(file)) {
+            byte[] buf = new byte[StageFive.PART];
+            int n;
+            while ((n = in.read(buf)) > 0) digest.update(buf, 0, n);
+        }
+        return hex(digest.digest());
     }
 
     private static void close(Partial slot) {

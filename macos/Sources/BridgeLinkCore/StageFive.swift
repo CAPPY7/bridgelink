@@ -6,7 +6,7 @@ public enum StageFive {
     public static let folderCap = 200
     public static let part = 24 * 1024
     public static let folderFileCap: Int64 = 32 * 1024 * 1024
-    /// One wait after a folder change. A newer change replaces the old wait.
+    /// The Mac's longest wait after a folder change before it sends its list (see FolderSync.maxWaitSeconds).
     public static let folderQuietMs: Int64 = 60_000
     public static let smsSteps = """
     1. Open Settings.
@@ -217,9 +217,14 @@ public enum StageFive {
 
     private static func clamp(_ value: Int) -> Int { min(4000, max(-4000, value)) }
 
+    /// Same as the list escape. A tab is kept as \\t (1.3.1 turned it into a space).
+    public static func escapeField(_ text: String) -> String { escape(text) }
+
+    public static func unescapeField(_ text: String) -> String { unescape(text) }
+
     private static func escape(_ text: String) -> String {
         text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\n", with: "\\n")
-            .replacingOccurrences(of: "\t", with: " ")
+            .replacingOccurrences(of: "\t", with: "\\t")
     }
 
     private static func unescape(_ text: String) -> String {
@@ -227,7 +232,7 @@ public enum StageFive {
         var pending = false
         for char in text {
             if pending {
-                if char == "n" { out.append("\n") } else if char == "\\" { out.append("\\") } else {
+                if char == "n" { out.append("\n") } else if char == "t" { out.append("\t") } else if char == "\\" { out.append("\\") } else {
                     out.append("\\")
                     out.append(char)
                 }
