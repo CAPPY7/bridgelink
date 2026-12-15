@@ -165,13 +165,22 @@ final class OwnerBugsTests: XCTestCase {
         XCTAssertTrue(waitUntil(3) { model.fileArea.receiveId == stop })
         phone(model, "file_cancel", ["id": stop])
         XCTAssertEqual(model.fileArea.receiveId, "")
+        // The saved-file notification ("note.txt saved") needs a real app bundle, which
+        // swift test does not have. So check the finish path on the file store itself.
         let done = "d1" + String(UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "").prefix(12))
         let bytes = Data("hello mac".utf8)
         phone(model, "file_begin", ["id": done, "name": "note.txt", "size": String(bytes.count)])
         XCTAssertTrue(waitUntil(3) { model.fileArea.receiveId == done })
         phone(model, "file_chunk", ["id": done, "offset": "0", "data": bytes.base64EncodedString()])
-        phone(model, "file_end", ["id": done, "sha256": Transfers.sha256Hex(bytes)])
-        XCTAssertTrue(waitUntil(3) { model.fileArea.receiveId.isEmpty }, "card stayed after the file finished")
+        let finished = expectation(description: "finished")
+        model.files.finish(id: done, sha256: Transfers.sha256Hex(bytes)) { line, url, _ in
+            XCTAssertNotNil(url, line)
+            finished.fulfill()
+        }
+        wait(for: [finished], timeout: 5)
+        model.finishReceive(id: done)
+        XCTAssertEqual(model.fileArea.receiveId, "", "card stayed after the file finished")
+        XCTAssertEqual(try? Data(contentsOf: root.appendingPathComponent("BridgeLink/note.txt")), bytes)
     }
 
     func testReceiveRedrawsAtMostOncePerPercentOrSecond() {
