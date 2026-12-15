@@ -316,6 +316,7 @@ class LinkCore extends Service {
         if (five != null) five.onUnlinked();
         desk.stopRing();
         desk.stopWatchers();
+        desk.sendLine.shutdown();
         if (leave != null) leave.stop();
         reconnect.unregister();
         if (batteryWatch != null) {

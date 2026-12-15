@@ -50,7 +50,7 @@ The phone uses the fingerprint it actually saw. The Mac uses its own. Someone in
 
 A saved token is sent only when the certificate matches the pinned fingerprint. The Mac stores a hash of each phone token, not the token itself. `New PIN` adds a slot. It does not remove phones that are already paired.
 
-`forget` tells the other side to drop that device. Fatal error codes are `bad_proof`, `bad_token`, `bad_pin`, `bad_version`, `key_changed`, and `bad_code`. The phone does not retry those.
+`forget` tells the other side to drop that device. The Mac only drops the phone on the same link and ignores any `deviceId` the phone sends. Fatal error codes are `bad_proof`, `bad_token`, `bad_pin`, `bad_version`, `key_changed`, and `bad_code`. The phone does not retry those.
 
 A waiting connection must send hello within 10 seconds. A fifth waiting connection is refused. Three failed hellos from one address pause that address for 60 seconds.
 

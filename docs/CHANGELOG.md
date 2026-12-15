@@ -26,6 +26,13 @@ Deep review fixes (same build 31):
 - A saved pairing token that can no longer be read now shows a clear message once, instead of failing silently.
 - New tests: `FolderSyncTest`, `ReviewFixTest` (Android), `ReviewFixBoxTests`, `ReviewFixModelTests` (Mac).
 
+Second check (same build 31):
+
+- Mac: a phone's "forget" message could name another saved phone and unpair it. Now a phone can only forget itself (the phone app never sent a name, so nothing else changes).
+- Android: sending a second file while one was still going ran both at once. The first to finish cleared the In progress row and Cancel, a new send reset a Cancel you had just pressed, and a stop from the Mac could be missed. Sends now wait in one line and go one at a time.
+- Android 12 and newer: BridgeLink data (pairing, history, settings) is left out of cloud backup and of phone-to-phone transfer to a new phone (data extraction rules). Pair the new phone again instead.
+- New tests: `AuditTwoTest` (Android), `AuditTwoTests` (Mac).
+
 ## 1.3.1
 
 Mac test-suite crash fix. Build 30. No other behaviour change from 1.3.0.

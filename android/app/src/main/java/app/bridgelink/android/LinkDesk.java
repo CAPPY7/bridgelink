@@ -52,6 +52,11 @@ final class LinkDesk {
     private String torchId = "";
     private final AtomicInteger alertIds = new AtomicInteger();
     private final AtomicInteger fileNoteIds = new AtomicInteger();
+    final java.util.concurrent.ExecutorService sendLine = java.util.concurrent.Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "bridgelink-file");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     LinkDesk(LinkCore core) {
         this.core = core;
@@ -95,9 +100,15 @@ final class LinkDesk {
         sendFiles(source);
     }
 
+    /**
+     * Sends wait in one line and go one at a time. Before 1.3.2 each send had its own thread, so a
+     * second send could clear the first one's row, reset its Cancel, or be missed by a Mac stop.
+     */
     void sendFiles(String source) {
-        core.fileCancel.set(false);
-        new Thread(() -> deliver(source), "bridgelink-file").start();
+        sendLine.execute(() -> {
+            core.fileCancel.set(false);
+            deliver(source);
+        });
     }
 
     /**

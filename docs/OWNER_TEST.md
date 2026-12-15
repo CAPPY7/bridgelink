@@ -540,4 +540,12 @@ Install the new phone app and the new Mac app first. Connect them as usual.
    1. On a phone with many photos, open Photos on the Mac and scroll down a lot.
    2. Pass if the newest photos stay at the top, and after 400 photos the Mac says "Showing the newest 400 photos." and stops loading.
 
+11. Two sends in a row.
+   1. Start sending a big file (a long video) from the phone to the Mac.
+   2. While it is still going, share a photo to BridgeLink from the Gallery.
+   3. Pass if the video keeps its percent and Cancel until it finishes, and then the photo is sent. Both arrive on the Mac.
+12. Forget on one phone does not touch another phone (only if two phones are paired with the Mac).
+   1. On phone A, tap Forget this Mac.
+   2. Pass if phone B still connects to the Mac without pairing again.
+
 Write Pass or Fail next to each number, with a short note if something looks wrong.

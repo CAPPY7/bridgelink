@@ -314,8 +314,9 @@ extension LinkModel {
         case "photo_thumb":
             applyPhotoThumb(envelope.text("id"), envelope.text("name"), envelope.text("data"))
         case "forget":
-            let device = envelope.text("deviceId")
-            let forgotten = device.isEmpty ? liveDeviceId : device
+            // Only the phone on this link can forget itself. Before 1.3.2 a "deviceId" here could
+            // remove any other saved phone. The phone app never sends one.
+            let forgotten = liveDeviceId
             if !forgotten.isEmpty {
                 book.forget(id: forgotten)
             }
