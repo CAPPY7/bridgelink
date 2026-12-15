@@ -67,6 +67,19 @@ public struct TransferPace: Equatable {
         )
     }
 
+    /// The same numbers for a file the phone is sending to this Mac. Only the label differs.
+    public static func receiving(name: String, got: Int64, total: Int64, startedMs: Int64, nowMs: Int64) -> TransferPace {
+        var pace = advance(name: name, sent: got, total: total, startedMs: startedMs, nowMs: nowMs)
+        pace.label = "Receiving \(name) — \(pace.percent)%"
+        return pace
+    }
+
+    /// Redraw the receive card when the percent moves or once a second, not on every 32 KB chunk.
+    public static func showReceive(lastPercent: Int, percent: Int, lastShownMs: Int64, nowMs: Int64) -> Bool {
+        if lastPercent < 0 || percent != lastPercent { return true }
+        return nowMs - lastShownMs >= 1_000
+    }
+
     public static func speedText(sent: Int64, elapsedMs: Int64) -> String {
         if elapsedMs <= 0 || sent < 0 { return "" }
         let perSec = Double(sent) / (Double(elapsedMs) / 1000.0)

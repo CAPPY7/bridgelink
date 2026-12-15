@@ -70,6 +70,7 @@ extension LinkModel {
             return
         }
         loads.begin("photos")
+        photos.phoneSaysOff = false
         if offset == 0 { phonePhotos = [] }
         send(type: "photo_list", payload: ["offset": String(max(0, offset))], on: live)
     }

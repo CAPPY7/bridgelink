@@ -83,6 +83,18 @@ A waiting connection must send hello within 10 seconds. A fifth waiting connecti
 
 A sender waits up to one second for `file_have`. It skips that many bytes and continues. The same file keeps the same id, so a dropped link can resume. The receiver keeps the partial until the hash matches. A file name is the last path segment, with control characters removed. `..` is not a name. The receiver checks the SHA-256 and deletes the file if it does not match. Files over 4 GB are refused. A folder is zipped first. `file_cancel` drops the partial. A link that is not http or https is refused. Clipboard images use `clipboard_image` and must fit in one frame.
 
+Since 1.3.2 (no new message types):
+
+- `file_cancel` from the receiver, for a file the other side is sending, stops the sender's loop. The sender clears its progress row. The Mac sends it once when it refuses a file (bad chunk, write error) and when you press Cancel on its Receiving card. Chunks that arrive after that are dropped without another message.
+- A sender that did not get `file_have` in time starts at offset 0. If the Mac already holds a partial for that id, a chunk at offset 0 restarts the partial instead of being refused.
+- Camera, screen, and photos answers use `error` with `code` and `feature` (`camera`, `mirror`, or `photos`) and a plain `body`:
+  - `feature_off`: the switch for that feature is off on the phone. The phone also shows a notification that opens Settings.
+  - `ask_wait`: the phone is showing its Allow screen. The Mac says "Tap Allow on your phone" until a frame or an answer arrives.
+  - `denied`: you tapped Don't allow, or closed Android's screen-share dialog.
+  Older Macs only show `body`. Older phones send no `feature`; the Mac then reads the old sentence.
+- `cam_state` with `on` = `1` means the phone turned its camera on from its own screen. A `mirror_on` the Mac did not ask for means the phone started screen share itself. The Mac shows both and posts a notification.
+- `folder_root` is a phone-only command from the phone screen to its own folder code. It is never sent to the Mac.
+
 ## Types in 0.12.0
 
 | type | payload | Who sends it |

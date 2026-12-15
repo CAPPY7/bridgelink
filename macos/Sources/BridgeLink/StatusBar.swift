@@ -262,6 +262,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             model.declineCall(key)
         } else if response.actionIdentifier == "open" || response.actionIdentifier == UNNotificationDefaultActionIdentifier {
             if !path.isEmpty { NSWorkspace.shared.open(url) }
+            if path.isEmpty, (response.notification.request.content.userInfo["desk"] as? String) == "1" {
+                // "Your phone is sharing its screen" and similar banners open the window.
+                model.showDesk()
+            }
         } else if response.actionIdentifier == "finder", !path.isEmpty {
             NSWorkspace.shared.activateFileViewerSelecting([url])
         }

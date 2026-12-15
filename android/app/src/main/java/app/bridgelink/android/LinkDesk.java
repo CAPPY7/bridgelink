@@ -26,6 +26,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import app.bridgelink.android.protocol.Envelope;
 import app.bridgelink.android.protocol.Features;
 import app.bridgelink.android.protocol.StageRules;
+import app.bridgelink.android.protocol.TransferEnd;
 import app.bridgelink.android.protocol.Transfers;
 
 /** Clipboard, alerts, files, ringing, and battery. The socket stays in LinkCore. */
@@ -99,18 +100,22 @@ final class LinkDesk {
         new Thread(() -> deliver(source), "bridgelink-file").start();
     }
 
+    /**
+     * Sends, then always clears the "in progress" row. The empty transfer extra is what hides the
+     * percent bar and the Cancel button after a finished, failed, or cancelled send.
+     */
     void deliver(String source) {
         if (!core.paired || core.files == null) {
-            core.publish("Connect and pair before sending", null);
+            core.publish("Connect and pair before sending", null, TransferEnd.CLEAR);
             return;
         }
         try {
             core.files.sendMany(source, fileOut());
-            core.publish("Sent the file", null);
+            core.publish("Sent the file", null, TransferEnd.CLEAR);
         } catch (Exception error) {
-            core.publish(error instanceof app.bridgelink.android.protocol.PlainFailure plain
-                    ? plain.line
-                    : "Could not send the file. Check the file, then try again.", null);
+            core.publish(TransferEnd.line(error, "Could not send the file. Check the file, then try again."), null, TransferEnd.CLEAR);
+        } finally {
+            core.fileCancel.set(false);
         }
     }
 
@@ -411,11 +416,9 @@ final class LinkDesk {
             if (!core.paired || core.files == null) return;
             try {
                 core.files.send(source, fileOut());
-                core.publish("Sent the photo", null);
+                core.publish("Sent the photo", null, TransferEnd.CLEAR);
             } catch (Exception error) {
-                core.publish(error instanceof app.bridgelink.android.protocol.PlainFailure plain
-                        ? plain.line
-                        : "Could not send the photo. Try again.", null);
+                core.publish(TransferEnd.line(error, "Could not send the photo. Try again."), null, TransferEnd.CLEAR);
             }
         }, "bridgelink-photo").start();
     }

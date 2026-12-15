@@ -87,6 +87,7 @@ extension LinkModel {
             six.mirrorStatus = mirrorLive.line
             return true
         case "mirror_on":
+            let wasOn = six.mirrorOn
             let w = Int(envelope.text("w")) ?? six.picW
             let h = Int(envelope.text("h")) ?? six.picH
             if w > 0 { six.picW = w }
@@ -95,6 +96,7 @@ extension LinkModel {
             if !mirrorLive.sawFrame { mirrorLive.mirrorOn(nowMs: clockMs()) }
             six.mirrorStatus = mirrorLive.line
             armMirrorWatch()
+            phoneMirrorOn(wasOn: wasOn)
             return true
         case "mirror_error":
             mirrorLive.failedDecode()
@@ -106,6 +108,10 @@ extension LinkModel {
             return true
         case "cam_state":
             let body = envelope.text("body")
+            if envelope.text("on") == "1" {
+                phoneCameraOn(body)
+                return true
+            }
             if !body.isEmpty { six.camStatus = body }
             return true
         default:

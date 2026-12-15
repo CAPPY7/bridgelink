@@ -133,7 +133,8 @@ private fun SendProgress(model: PhoneModel, actions: PhoneActions) {
                     drawStopIndicator = {},
                 )
             }
-            BigButton("Cancel send", "cancel-file", actions::cancelFile, outlined = true)
+            // Only a running send can be cancelled. A finished one clears the row, so no stale button stays.
+            if (detail.isNotEmpty()) BigButton("Cancel send", "cancel-file", actions::cancelFile, outlined = true)
         }
     }
 }

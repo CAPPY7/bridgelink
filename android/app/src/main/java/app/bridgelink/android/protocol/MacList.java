@@ -31,18 +31,35 @@ public final class MacList {
     public static String add(String existing, String name, String host, int port, String fingerprint, String deviceId) {
         JsonArray array = parse(existing);
         JsonArray next = new JsonArray();
+        String kept = "";
         for (int i = 0; i < array.size(); i++) {
             JsonObject row = array.get(i).getAsJsonObject();
-            if (!host.equals(text(row, "host"))) next.add(row);
+            boolean sameHost = host.equals(text(row, "host"));
+            boolean sameKey = fingerprint != null && !fingerprint.isEmpty() && fingerprint.equals(text(row, "fp"));
+            if ((sameHost || sameKey) && kept.isEmpty()) kept = text(row, "name");
+            if (!sameHost) next.add(row);
         }
+        // A reconnect saves the row again as "Mac". Keep the name you gave this Mac instead.
+        String chosen = name == null || name.isEmpty() || "Mac".equals(name) ? (kept.isEmpty() ? "Mac" : kept) : name;
         JsonObject row = new JsonObject();
-        row.addProperty("name", name == null || name.isEmpty() ? "Mac" : name);
+        row.addProperty("name", chosen);
         row.addProperty("host", host);
         row.addProperty("port", port);
         row.addProperty("fp", fingerprint == null ? "" : fingerprint);
         row.addProperty("deviceId", deviceId == null ? "" : deviceId);
         next.add(row);
         return next.toString();
+    }
+
+    /** The saved name for this address, or "" when none is saved. */
+    public static String nameFor(String existing, String host) {
+        if (host == null || host.isBlank()) return "";
+        JsonArray array = parse(existing);
+        for (int i = 0; i < array.size(); i++) {
+            JsonObject row = array.get(i).getAsJsonObject();
+            if (host.trim().equals(text(row, "host"))) return text(row, "name");
+        }
+        return "";
     }
 
     public static Saved findByName(String existing, String name) {

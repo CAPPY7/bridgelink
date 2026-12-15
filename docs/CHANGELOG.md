@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.2
+
+Fixes for the five problems the owner found in 1.3.1. Build 31. Not yet tested on a phone or a Mac.
+
+- Android Send to Mac: after 100% (or a failure, or Cancel) the In progress row and Cancel send stayed. `LinkDesk.deliver` and `sendPhoto` ended with `publish(status, null)`, which carries no transfer line, so the screen never cleared it. They now always send an empty transfer line (`TransferEnd.CLEAR`), and Cancel send shows only while a file is going. Cancel is reset after every send.
+- Big files (over 1 GB) from the phone: the Mac had no incoming card at all, and a resumed partial over 32 KB rejected every chunk (`IncomingFile.seed` kept only the last piece instead of adding up). The Mac now shows a Receiving card on Home and Files with percent, speed, time left, and Cancel, plus one notification for files of 20 MB or more. A phone that starts again from byte 0 is accepted (the partial restarts). A refused file is reported once and the Mac sends `file_cancel`, which now stops the phone's send loop and clears its row ("The Mac stopped the file."). Cancel on the Mac card does the same.
+- Webcam, Mirror, Photos: the other side now hears about it. When the Mac asks and the phone switch is off, the phone shows a notification that opens Settings, and the Mac shows the reason and a notification. When the switch is on, the Mac shows "Tap Allow on your phone" until the phone answers. Tapping Don't allow (camera now asks with Allow / Don't allow) or closing Android's screen-share dialog tells the Mac. Starting the camera or screen share from the phone shows a Mac notification. Photos off shows a card on the Mac Photos page.
+- Android Settings said "No Mac paired yet" while connected: the name it read was never loaded. It now reads the saved name for the connected Mac, and says "Your Mac" when connected with no saved name. A reconnect no longer renames your saved Mac back to "Mac".
+- Shared folder: picking a phone folder sent `folder_root` to the Mac instead of the phone's folder code, so the phone kept syncing its hidden app folder. `folder_root` is now handled on the phone and reloads the folder you picked.
+- New tests: `OwnerBugsTest` and `OwnerBugsUiTest` (Android), `OwnerBugsTests` (Mac).
+
 ## 1.3.1
 
 Mac test-suite crash fix. Build 30. No other behaviour change from 1.3.0.

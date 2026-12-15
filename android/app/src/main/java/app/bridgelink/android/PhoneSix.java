@@ -10,6 +10,7 @@ import android.os.Build;
 
 import com.google.gson.JsonObject;
 
+import app.bridgelink.android.protocol.AskWords;
 import app.bridgelink.android.protocol.AutoClock;
 import app.bridgelink.android.protocol.CamControl;
 import app.bridgelink.android.protocol.ControlGate;
@@ -119,10 +120,35 @@ public final class PhoneSix {
     }
 
     public boolean known(String kind) {
-        return "mirror_stop".equals(kind) || "cam_stop".equals(kind);
+        return "mirror_stop".equals(kind) || "cam_stop".equals(kind) || "ask_no".equals(kind);
+    }
+
+    /** The phone started its camera from its own screen. The Mac shows it and tells you. */
+    public void tellCameraOn() {
+        try {
+            JsonObject state = new JsonObject();
+            state.addProperty("on", "1");
+            state.addProperty("body", AskWords.PHONE_CAMERA_ON);
+            out.frame("cam_state", state);
+        } catch (Exception ignored) {
+        }
     }
 
     public void command(String kind, String body) {
+        if ("ask_no".equals(kind)) {
+            // You tapped no (or closed the Android screen-share dialog). Tell the Mac so it stops waiting.
+            String feature = AskWords.feature(body);
+            try {
+                JsonObject error = new JsonObject();
+                error.addProperty("code", AskWords.CODE_DENIED);
+                error.addProperty("feature", feature);
+                error.addProperty("body", AskWords.denied(feature));
+                out.frame("error", error);
+            } catch (Exception ignored) {
+            }
+            out.status(AskWords.denied(feature));
+            return;
+        }
         if ("mirror_stop".equals(kind)) {
             context.stopService(new android.content.Intent(context, MirrorService.class));
             reply("mirror_stop", "");
@@ -142,10 +168,12 @@ public final class PhoneSix {
             case "mirror_start" -> {
                 if (!mayAsk("mirror")) {
                     out.status("Screen share is off on the phone.");
-                    refuse(app.bridgelink.android.protocol.ScreenAsk.MIRROR_HINT);
+                    refuse(AskWords.MIRROR, app.bridgelink.android.protocol.ScreenAsk.MIRROR_HINT);
+                    AskNote.postOff(context, AskWords.MIRROR);
                     return true;
                 }
                 ask("mirror", StageSix.qualityName(message.text("quality")), "back", 1, false, false);
+                waiting(AskWords.MIRROR);
                 out.status("Allow screen share");
                 return true;
             }
@@ -157,7 +185,8 @@ public final class PhoneSix {
             case "cam_start" -> {
                 if (!mayAsk("cam")) {
                     out.status("The camera is off on the phone.");
-                    refuse(app.bridgelink.android.protocol.ScreenAsk.CAM_HINT);
+                    refuse(AskWords.CAMERA, app.bridgelink.android.protocol.ScreenAsk.CAM_HINT);
+                    AskNote.postOff(context, AskWords.CAMERA);
                     return true;
                 }
                 int zoom = 1;
@@ -167,6 +196,7 @@ public final class PhoneSix {
                 }
                 ask("cam", "medium", StageSix.facing(message.text("facing")), StageSix.zoom(zoom),
                         "1".equals(message.text("flash")), "1".equals(message.text("mic")));
+                waiting(AskWords.CAMERA);
                 out.status("Allow the camera");
                 return true;
             }
@@ -239,12 +269,25 @@ public final class PhoneSix {
         return ControlGate.allow(paired, Features.enabled(flags, "control", false), mirrorActive);
     }
 
-    private void refuse(String line) {
+    private void refuse(String feature, String line) {
         try {
             JsonObject error = new JsonObject();
-            error.addProperty("code", "feature_off");
+            error.addProperty("code", AskWords.CODE_OFF);
+            error.addProperty("feature", feature);
             error.addProperty("body", line);
             out.frame("error", error);
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** The phone is showing the Allow screen. The Mac shows "tap Allow on the phone" instead of a silent wait. */
+    private void waiting(String feature) {
+        try {
+            JsonObject wait = new JsonObject();
+            wait.addProperty("code", AskWords.CODE_WAIT);
+            wait.addProperty("feature", feature);
+            wait.addProperty("body", AskWords.WAIT);
+            out.frame("error", wait);
         } catch (Exception ignored) {
         }
     }
@@ -279,7 +322,7 @@ public final class PhoneSix {
         Notification.Builder builder = new Notification.Builder(context, "bridgelink.ask")
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle("mirror".equals(kind) ? "Mac wants to see your screen" : "Mac wants the camera")
-                .setContentText("Tap to allow")
+                .setContentText(AskWords.text(kind, false))
                 .setContentIntent(pending)
                 .setAutoCancel(true);
         if (fullScreen) builder.setFullScreenIntent(pending, true);

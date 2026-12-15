@@ -47,9 +47,25 @@ public final class PhotoShelf {
         IO.execute(() -> sendNow(core, id));
     }
 
+    /** Tell the Mac why its Photos page is empty, so it can say so instead of showing nothing. */
+    static void tellPhotosOff(LinkCore core) {
+        try {
+            JsonObject error = new JsonObject();
+            error.addProperty("code", app.bridgelink.android.protocol.AskWords.CODE_OFF);
+            error.addProperty("feature", app.bridgelink.android.protocol.AskWords.PHOTOS);
+            error.addProperty("body", app.bridgelink.android.protocol.AskWords.PHOTOS_OFF);
+            core.writeEnvelope(Envelope.make("error", "android", error));
+        } catch (Exception ignored) {
+        }
+    }
+
     private static void listNow(LinkCore core, String offsetText) {
         if (!allowed(core)) {
             sendPage(core, 0, listed(false, List.of(), 0), false);
+            if (core.paired) {
+                tellPhotosOff(core);
+                AskNote.postOff(core, app.bridgelink.android.protocol.AskWords.PHOTOS);
+            }
             core.publish("Turn on phone photos, then try again.", null);
             return;
         }

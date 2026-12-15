@@ -30,6 +30,19 @@ struct PhotosPane: View {
                     }
                 }
             }
+            if model.photosOn && model.photos.phoneSaysOff {
+                ThemeCard {
+                    HStack(spacing: Theme.s12) {
+                        ThemeWell(symbol: "iphone")
+                        Text(AskWords.photosOff)
+                            .font(Theme.body)
+                            .foregroundStyle(Theme.text)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: Theme.s8)
+                        ThemeButton("Try again", expands: false) { model.askPhotos(0) }
+                    }
+                }
+            }
             if !model.phonePhotos.isEmpty {
                 HStack(spacing: Theme.s12) {
                     ThemeButton(model.photoGrid.selectLabel(), symbol: "checkmark.circle", expands: false) {

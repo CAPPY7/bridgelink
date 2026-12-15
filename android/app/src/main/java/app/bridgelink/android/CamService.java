@@ -72,6 +72,11 @@ public final class CamService extends Service {
                 mic
         );
         LinkService.postStatus("The Mac can see the camera.");
+        LinkCore live = LinkCore.running;
+        if (live != null && live.paired && live.six != null) {
+            // Socket writes never run on the main thread. The Mac shows the camera and posts a notice.
+            live.outbox.submit(live.six::tellCameraOn);
+        }
         return START_NOT_STICKY;
     }
 

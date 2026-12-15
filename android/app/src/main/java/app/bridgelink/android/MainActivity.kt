@@ -131,6 +131,7 @@ class MainActivity : AppCompatActivity(), PhoneActions {
             }
             if (!line.isNullOrEmpty()) work.remember(line)
             if (intent?.hasExtra(LinkService.EXTRA_LINKED) == true) refreshMacBattery()
+            if (model.linked) work.refreshMacName()
             val macVolume = app.bridgelink.android.protocol.VolumeStep.parse(prefs.getString("macVolume", ""))
             if (macVolume != null && macVolume != seenMacVolume) {
                 seenMacVolume = macVolume

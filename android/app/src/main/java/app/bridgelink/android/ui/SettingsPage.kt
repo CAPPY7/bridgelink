@@ -32,7 +32,7 @@ fun SettingsPage(model: PhoneModel, actions: PhoneActions) {
                 {
                     SettingRow(
                         R.drawable.lc_laptop,
-                        model.macName.ifBlank { "No Mac paired yet" },
+                        SettingsWords.macTitle(model.macName, model.linked),
                         LinkFace.explain(LinkFace.look(model.linked, model.linkPhase, model.status), model.status),
                         "settings-mac",
                     ) { LinkStrip(model, "link-settings", compact = true, showMac = false) }
@@ -217,4 +217,17 @@ private fun Field(value: String, change: (String) -> Unit, label: String, tag: S
         singleLine = true,
         shape = RoundedCornerShape(BridgeTokens.fieldRadius),
     )
+}
+
+/** Plain words for Settings. No Android types, so the unit test can run it. */
+object SettingsWords {
+    /**
+     * The Connection card title. The saved or typed Mac name first. A connected phone with no saved
+     * name says "Your Mac", never "No Mac paired yet" (that was the 1.3.1 bug).
+     */
+    fun macTitle(macName: String, linked: Boolean): String {
+        val name = macName.trim()
+        if (name.isNotEmpty()) return name
+        return if (linked) "Your Mac" else "No Mac paired yet"
+    }
 }

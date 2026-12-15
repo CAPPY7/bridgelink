@@ -78,6 +78,9 @@ struct DeskDetail: View {
             if model.fileSending {
                 sendingCard(cancelKind: .secondary, showsResult: true)
             }
+            if !model.fileArea.receiveId.isEmpty {
+                receivingCard(cancelKind: .secondary)
+            }
             quickActions
             SplitColumns(fixed: Theme.sideColumn + 40) {
                 recentCard
@@ -120,6 +123,39 @@ struct DeskDetail: View {
                     .font(Theme.body)
                     .foregroundStyle(Theme.text)
             }
+        }
+    }
+
+    /// A file the phone is sending here: name, percent, speed, time left, and Cancel.
+    func receivingCard(cancelKind: ThemeButton.Kind) -> some View {
+        let pace = model.fileArea.receive
+        return ThemeCard {
+            HStack(spacing: Theme.s12) {
+                FileBadge(kind: DeskWords.fileKind(model.fileArea.receiveName))
+                VStack(alignment: .leading, spacing: Theme.s2) {
+                    Text(pace.label.isEmpty ? "Receiving from the phone…" : pace.label)
+                        .font(Theme.rowTitle)
+                        .foregroundStyle(Theme.text)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Text(pace.detail)
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.secondary)
+                    if !pace.sizeLine.isEmpty {
+                        Text(pace.sizeLine)
+                            .font(Theme.caption)
+                            .foregroundStyle(Theme.secondary)
+                    }
+                }
+                Spacer(minLength: Theme.s8)
+                ThemeButton("Cancel", kind: cancelKind, expands: false) { model.cancelReceive() }
+                    .help("Stop this file on both devices")
+            }
+            ProgressView(value: Double(pace.percent), total: 100)
+                .tint(Theme.accent)
+            Text("Saved in Downloads/BridgeLink when it finishes.")
+                .font(Theme.caption)
+                .foregroundStyle(Theme.secondary)
         }
     }
 
@@ -345,6 +381,9 @@ struct DeskDetail: View {
             }
             if model.fileSending {
                 sendingCard(cancelKind: .danger, showsResult: false)
+            }
+            if !model.fileArea.receiveId.isEmpty {
+                receivingCard(cancelKind: .danger)
             }
             HStack(spacing: Theme.s12) {
                 Text("Transfers").font(Theme.cardTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)

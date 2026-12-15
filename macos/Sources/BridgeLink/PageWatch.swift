@@ -44,6 +44,8 @@ struct HomeWatch<Page: View>: View {
             fileArea.fileSending ? "1" : "0",
             fileArea.transfer.detail,
             fileArea.transfer.sizeLine,
+            fileArea.receiveId,
+            fileArea.receive.detail,
             media.nowPlaying,
             media.volumeText,
             settings.macBattery,
@@ -74,7 +76,7 @@ struct FileWatch<Page: View>: View {
     @ViewBuilder let page: () -> Page
 
     var body: some View {
-        page().environment(\.pageStamp, "\(fileArea.fileSending)\(fileArea.transfer.detail)\(notes.lines.count)\(notes.shown.first ?? "")\(loads.sentence("files"))")
+        page().environment(\.pageStamp, "\(fileArea.fileSending)\(fileArea.transfer.detail)\(fileArea.receiveId)\(fileArea.receive.detail)\(notes.lines.count)\(notes.shown.first ?? "")\(loads.sentence("files"))")
     }
 }
 
@@ -122,7 +124,7 @@ struct PhotoWatch<Page: View>: View {
     @ViewBuilder let page: () -> Page
 
     var body: some View {
-        page().environment(\.pageStamp, "\(photos.photosOn)\(photos.phonePhotos.count)\(photos.photoMore)\(grid.shown)\(grid.selected.count)\(loads.sentence("photos"))")
+        page().environment(\.pageStamp, "\(photos.photosOn)\(photos.phoneSaysOff)\(photos.phonePhotos.count)\(photos.photoMore)\(grid.shown)\(grid.selected.count)\(loads.sentence("photos"))")
     }
 }
 

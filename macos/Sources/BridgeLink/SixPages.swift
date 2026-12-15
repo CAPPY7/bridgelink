@@ -19,6 +19,8 @@ final class SixHold: ObservableObject {
     @Published var picW = 1280
     @Published var picH = 720
     @Published var typeText = ""
+    /// Title of the last "look at your phone" banner. Tests read it, because tests post no banner.
+    var lastNote = ""
     let video = H264Decoder()
     let pump: PicturePump
     var onDecoded: (() -> Void)?

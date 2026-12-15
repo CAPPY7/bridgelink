@@ -492,6 +492,33 @@ What 3.16, 3.22, 4.2, and 4.5 mean in this build:
 
 Pass / Fail / Notes:
 
+## 21. Version 1.3.2 checks (the five fixes)
 
+Install the new phone app and the new Mac app first. Connect them as usual.
 
+1. Send to Mac finishes cleanly.
+   1. On the phone, open Send, tap Choose file, and pick a small photo.
+   2. Wait for it to reach 100%.
+   3. Pass if the In progress row and the Cancel send button disappear.
+2. Big file (over 1 GB) from the phone.
+   1. On the phone, send a video bigger than 1 GB.
+   2. On the Mac, open the BridgeLink window. Home and Files should show "Receiving (name)" with a percent, speed, and time left. A Mac notification should say it is arriving.
+   3. Press Cancel on the Mac card. Pass if the phone row also goes away and says "The Mac stopped the file."
+   4. Send the big file again and this time tap Cancel send on the phone. Pass if the row and button go away on both sides.
+   5. Send it a third time and let it finish. Pass if the file is in Downloads/BridgeLink on the Mac and both rows go away.
+3. Webcam, Mirror, Photos tell the other side.
+   1. On the phone, in Settings, turn OFF the camera switch. On the Mac, press Start camera.
+   2. Pass if the phone shows a notification ("The camera is off") and the Mac says the camera is off on your phone.
+   3. Turn the camera switch ON. On the Mac, press Start camera. The phone should ask Allow / Don't allow, and the Mac should say "Tap Allow on your phone". Tap Don't allow. Pass if the Mac says the phone said no.
+   4. Do the same for Mirror (screen share). Closing Android's screen-share box should also tell the Mac.
+   5. On the phone, start the camera from the phone itself. Pass if the Mac shows a notification that the phone turned on its camera.
+   6. Turn Phone photos OFF on the phone, then open Photos on the Mac. Pass if the Mac says photos are off on the phone.
+4. Settings name.
+   1. While connected, open Settings on the phone.
+   2. Pass if the top of the Connection card shows your Mac's name (or "Your Mac"), not "No Mac paired yet".
+5. Shared folder.
+   1. On the phone, open Files, then Shared folder, and pick a folder that has a few files.
+   2. Turn the shared folder on.
+   3. Pass if those files appear in the Mac shared folder, and a file you add on the Mac appears in the phone folder you picked.
 
+Write Pass or Fail next to each number, with a short note if something looks wrong.

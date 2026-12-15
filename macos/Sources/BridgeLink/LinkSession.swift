@@ -180,10 +180,13 @@ extension LinkModel {
             }
             let from = Int(envelope.text("from")) ?? 0
             let scan = envelope.text("scan") == "1" || envelope.text("scan") == "true"
-            files.begin(id: fileId, name: envelope.text("name"), size: Int(envelope.text("size")) ?? -1, from: from, scan: scan) { [weak self] line, have in
+            let size = Int(envelope.text("size")) ?? -1
+            let shownName = Transfers.sanitizeName(envelope.text("name"))
+            files.begin(id: fileId, name: envelope.text("name"), size: size, from: from, scan: scan) { [weak self] line, have in
                 Task { @MainActor in
                     self?.send(type: "file_have", payload: ["id": fileId, "offset": String(have)], on: self?.live)
                     self?.note(line)
+                    if line.hasPrefix("Receiving") { self?.startReceive(id: fileId, name: shownName, size: size) }
                 }
             }
         case "file_chunk":
@@ -204,8 +207,9 @@ extension LinkModel {
                 }
                 break
             }
-            files.chunk(id: envelope.text("id"), offset: Int(envelope.text("offset")) ?? -1, base64: envelope.text("data")) { [weak self] line in
-                if let line { Task { @MainActor in self?.note(line) } }
+            let chunkId = envelope.text("id")
+            files.chunkTracked(id: chunkId, offset: Int(envelope.text("offset")) ?? -1, base64: envelope.text("data")) { [weak self] outcome in
+                Task { @MainActor in self?.onIncomingChunk(id: chunkId, outcome) }
             }
         case "file_end":
             if folderSink.has(envelope.text("id")) {
@@ -214,8 +218,10 @@ extension LinkModel {
                 }
                 break
             }
-            files.finish(id: envelope.text("id"), sha256: envelope.text("sha256")) { [weak self] line, url, opened in
+            let endId = envelope.text("id")
+            files.finish(id: endId, sha256: envelope.text("sha256")) { [weak self] line, url, opened in
                 Task { @MainActor in
+                    self?.finishReceive(id: endId)
                     self?.note(line)
                     if let url {
                         self?.notifySaved(url.lastPathComponent, url, opened: opened)
@@ -227,7 +233,11 @@ extension LinkModel {
         case "file_cancel":
             if folderSink.has(envelope.text("id")) { folderSink.drop(envelope.text("id")) }
             files.cancel(id: envelope.text("id"))
-            note("File cancelled")
+            if fileArea.receiveId == envelope.text("id") {
+                phoneStoppedReceive(id: envelope.text("id"))
+            } else {
+                note("File cancelled")
+            }
         case "file_have":
             noteHave(id: envelope.text("id"), offset: Int(envelope.text("offset")) ?? 0)
         case "find_mac":
@@ -319,6 +329,7 @@ extension LinkModel {
         case "error":
             let body = envelope.text("body")
             let code = envelope.text("code")
+            if handleAsk(code: code, feature: envelope.text("feature"), body: body) { break }
             if code == "remote_switch" || !body.isEmpty {
                 note(body)
                 if body.contains("show this phone's screen") { six.mirrorStatus = body }

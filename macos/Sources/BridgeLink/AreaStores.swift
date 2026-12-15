@@ -85,6 +85,8 @@ final class ClipStore: ObservableObject {
 @MainActor
 final class PhotoArea: ObservableObject {
     @Published var photosOn: Bool
+    /// The phone said its own Phone photos switch is off. The page says so instead of staying empty.
+    @Published var phoneSaysOff = false
     @Published var phonePhotos: [PhonePhoto] = []
     @Published var photoMore = false
     @Published var photoPicked: Set<String> = []
@@ -112,6 +114,12 @@ final class FileArea: ObservableObject {
     @Published var folderPath = ""
     @Published var transfer = TransferPace()
     @Published var fileSending = false
+    /// A file the phone is sending to this Mac. Empty id means nothing is arriving.
+    @Published var receive = TransferPace()
+    @Published var receiveId = ""
+    var receiveName = ""
+    var receiveStartMs: Int64 = 0
+    var receiveShownMs: Int64 = 0
     var onFolder: (() -> Void)?
 }
 

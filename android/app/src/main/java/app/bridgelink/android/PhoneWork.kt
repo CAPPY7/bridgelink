@@ -56,7 +56,16 @@ class PhoneWork(private val activity: MainActivity) {
             }
         }
         model.restricted = restrictedBlocked()
+        refreshMacName()
         searchHistory()
+    }
+
+    /** Fill the Mac name from the saved list, so Settings shows it. A name you are typing is kept. */
+    fun refreshMacName() {
+        if (model.macName.isNotBlank()) return
+        val prefs = Prefs.open(activity)
+        val host = (prefs.getString("host", "") ?: "").ifBlank { model.host }
+        model.macName = MacList.nameFor(prefs.getString("macs", "[]"), host)
     }
 
     fun openLink(intent: Intent?) {
@@ -68,10 +77,15 @@ class PhoneWork(private val activity: MainActivity) {
     }
 
     fun openPage(intent: Intent?) {
-        if (intent?.getStringExtra("page") != "received") return
-        model.page = app.bridgelink.android.ui.Page.History
-        model.historyQuery = "file"
-        searchHistory()
+        when (intent?.getStringExtra("page")) {
+            "received" -> {
+                model.page = app.bridgelink.android.ui.Page.History
+                model.historyQuery = "file"
+                searchHistory()
+            }
+            // The "Your Mac wants ..." notification opens the switches it talks about.
+            "settings" -> model.page = app.bridgelink.android.ui.Page.Settings
+        }
     }
 
     fun connect() {
@@ -354,6 +368,7 @@ class PhoneWork(private val activity: MainActivity) {
         val forget = Intent(activity, LinkService::class.java)
         forget.action = LinkService.ACTION_FORGET
         ContextCompat.startForegroundService(activity, forget)
+        model.macName = ""
         model.status = activity.getString(R.string.forgot_mac)
     }
 

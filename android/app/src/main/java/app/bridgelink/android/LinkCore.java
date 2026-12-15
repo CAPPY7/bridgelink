@@ -580,6 +580,17 @@ class LinkCore extends Service {
         }
     }
 
+    /**
+     * Commands the phone screen sends that PhoneFive handles itself. folder_root reloads the folder you
+     * just picked. Before 1.3.2 it was missing here, so it went to the Mac as an unknown message and the
+     * phone kept syncing its old hidden folder.
+     */
+    static boolean fiveKind(String kind) {
+        return "pointer".equals(kind) || "sms_push".equals(kind) || "folder_sync".equals(kind)
+                || "folder_pause".equals(kind) || "folder_root".equals(kind) || "wifi".equals(kind)
+                || "input_on".equals(kind) || "input_ask".equals(kind);
+    }
+
     public void send(String kind, String body) {
         outbox.submit(() -> {
             if (!paired) {
@@ -626,9 +637,7 @@ class LinkCore extends Service {
                     publish("Sent lock settings", null);
                     return;
                 }
-                if (five != null && ("pointer".equals(kind) || "sms_push".equals(kind) || "folder_sync".equals(kind)
-                        || "folder_pause".equals(kind) || "wifi".equals(kind) || "input_on".equals(kind)
-                        || "input_ask".equals(kind))) {
+                if (five != null && fiveKind(kind)) {
                     five.command(kind, text);
                     return;
                 }

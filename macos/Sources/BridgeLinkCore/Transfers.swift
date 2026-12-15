@@ -80,13 +80,24 @@ public final class IncomingFile {
         self.size = size
     }
 
+    /// Hash bytes already on disk so a later chunk can continue this file. Called once per piece,
+    /// so the count adds up. Before 1.3.2 it kept only the last piece, so a resumed file over 32 KB
+    /// rejected every chunk and the Mac showed nothing.
     public func seed(_ prefix: Data) {
-        if failed || prefix.count > size {
+        if failed || prefix.isEmpty { return }
+        if written > size || prefix.count > size - written {
             failed = true
             return
         }
         digest.update(data: prefix)
-        written = prefix.count
+        written += prefix.count
+    }
+
+    /// The sender started again from byte 0 (it did not get our resume offset in time). Start over.
+    public func restart() {
+        digest = SHA256()
+        written = 0
+        failed = false
     }
 
     public func accept(offset: Int, base64: String) -> Data? {

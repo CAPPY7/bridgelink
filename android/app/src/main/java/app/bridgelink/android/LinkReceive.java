@@ -253,9 +253,16 @@ final class LinkReceive {
                     }
                 }
                 case "file_cancel" -> {
-                    if (core.five != null && core.five.hasFolderFile(message.text("id"))) core.five.dropFolderFile(message.text("id"));
-                    core.files.cancel(message.text("id"));
-                    core.publish("File cancelled", null);
+                    String cancelId = message.text("id");
+                    if (core.five != null && core.five.hasFolderFile(cancelId)) core.five.dropFolderFile(cancelId);
+                    if (core.files != null && core.files.peerCancel(cancelId)) {
+                        // The Mac stopped (or refused) the file this phone is sending. Stop the send loop too.
+                        core.fileCancel.set(true);
+                        core.publish(app.bridgelink.android.protocol.TransferEnd.MAC_STOPPED, null);
+                    } else {
+                        if (core.files != null) core.files.cancel(cancelId);
+                        core.publish("File cancelled", null);
+                    }
                 }
                 case "media" -> {
                     MediaControl.Result result = MediaControl.fromMac(core, message.text("action"), message.text("volume"));

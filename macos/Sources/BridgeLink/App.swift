@@ -207,6 +207,8 @@ final class LinkModel: ObservableObject {
         if case .paired = phase { up = true } else { up = false }
         folderFlags.setLinked(up)
         refreshFolderWatch()
+        // A dropped link ends any file arriving from the phone. The partial stays for a resume.
+        if !up && !fileArea.receiveId.isEmpty { clearReceive() }
     }
 
     func refreshMacBatteryLabel() {

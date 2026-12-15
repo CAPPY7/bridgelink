@@ -12,6 +12,20 @@ final class MacFiles {
     private var incoming: [String: IncomingFile] = [:]
     private var handles: [String: FileHandle] = [:]
     private var partials: [String: URL] = [:]
+    /// Ids whose chunks were already refused once. Later chunks are dropped without a new line each,
+    /// so a broken 1 GB send does not write 30,000 "rejected" lines.
+    private var refused: Set<String> = []
+
+    /// What one incoming chunk did. `dropped` is true only for the first refusal, so the caller
+    /// tells the phone to stop once.
+    struct ChunkOutcome {
+        var line: String?
+        var got = 0
+        var total = 0
+        var name = ""
+        var dropped = false
+        var ignored = false
+    }
 
     func begin(id: String, name: String, size: Int, from: Int, scan: Bool = false, done: @escaping (String, Int) -> Void) {
         queue.async {
@@ -22,19 +36,47 @@ final class MacFiles {
     }
 
     func chunk(id: String, offset: Int, base64: String, done: @escaping (String?) -> Void) {
+        chunkTracked(id: id, offset: offset, base64: base64) { outcome in
+            done(outcome.ignored ? nil : outcome.line)
+        }
+    }
+
+    /// Writes one chunk and reports how far the file is, for the receive card.
+    func chunkTracked(id: String, offset: Int, base64: String, done: @escaping (ChunkOutcome) -> Void) {
         queue.async {
-            guard let file = self.incoming[id], let raw = file.accept(offset: offset, base64: base64), let handle = self.handles[id] else {
-                self.cancelNow(id)
-                done("A file chunk was rejected.")
-                return
-            }
+            done(self.chunkNow(id: id, offset: offset, base64: base64))
+        }
+    }
+
+    private func chunkNow(id: String, offset: Int, base64: String) -> ChunkOutcome {
+        if refused.contains(id) && incoming[id] == nil { return ChunkOutcome(ignored: true) }
+        guard let file = incoming[id], let handle = handles[id] else {
+            refused.insert(id)
+            return ChunkOutcome(line: "A file chunk was rejected.", dropped: true)
+        }
+        if offset == 0 && file.written > 0 {
+            // The phone did not get our resume offset in time and started again from the top.
             do {
-                try handle.write(contentsOf: raw)
-                done(nil)
+                try handle.truncate(atOffset: 0)
+                file.restart()
             } catch {
-                self.cancelNow(id)
-                done("Could not store the file.")
+                cancelNow(id)
+                refused.insert(id)
+                return ChunkOutcome(line: "Could not store the file.", dropped: true)
             }
+        }
+        guard let raw = file.accept(offset: offset, base64: base64) else {
+            cancelNow(id)
+            refused.insert(id)
+            return ChunkOutcome(line: "A file chunk was rejected.", name: file.name, dropped: true)
+        }
+        do {
+            try handle.write(contentsOf: raw)
+            return ChunkOutcome(line: nil, got: file.written, total: file.size, name: file.name)
+        } catch {
+            cancelNow(id)
+            refused.insert(id)
+            return ChunkOutcome(line: "Could not store the file.", name: file.name, dropped: true)
         }
     }
 
@@ -46,7 +88,11 @@ final class MacFiles {
     }
 
     func cancel(id: String) {
-        queue.async { self.cancelNow(id) }
+        queue.async {
+            self.cancelNow(id)
+            // Chunks already on the way are dropped quietly, not reported as "rejected".
+            self.refused.insert(id)
+        }
     }
 
     func send(url: URL, emit: @escaping (String, [String: String], @escaping () -> Void) -> Void, wait: @escaping (String, Int) -> Int, progress: @escaping (TransferPace) -> Void, cancelled: @escaping () -> Bool, done: @escaping (String) -> Void) {
@@ -164,6 +210,7 @@ final class MacFiles {
     }
 
     private func beginNow(id: String, name: String, size: Int, scan: Bool) -> (status: String, have: Int) {
+        refused.remove(id)
         guard safe(id), let file = IncomingFile(id: id, name: name, size: size) else {
             return ("Refused that file.", 0)
         }

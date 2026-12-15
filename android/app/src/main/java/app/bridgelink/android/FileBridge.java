@@ -59,6 +59,8 @@ public final class FileBridge {
     private final Map<String, Slot> incoming = new ConcurrentHashMap<>();
     private Uri lastUri;
     private String lastName = "";
+    /** The id of the file this phone is sending now, or "". The Mac can stop it with file_cancel. */
+    private volatile String sendingId = "";
 
     public FileBridge(Context context) {
         this.context = context.getApplicationContext();
@@ -217,6 +219,7 @@ public final class FileBridge {
             throw new PlainFailure("That file is over 4 GB.");
         }
         String id = stableId(source, opened.size);
+        sendingId = id;
         try (InputStream in = opened.stream) {
             JsonObject begin = new JsonObject();
             begin.addProperty("id", id);
@@ -268,8 +271,14 @@ public final class FileBridge {
             end.addProperty("sha256", hex(digest.digest()));
             out.frame("file_end", end);
         } finally {
+            sendingId = "";
             opened.deleteTemp();
         }
+    }
+
+    /** True when file_cancel from the Mac is for the file this phone is sending right now. */
+    public boolean peerCancel(String id) {
+        return id != null && !id.isEmpty() && id.equals(sendingId);
     }
 
     public void sendLink(String raw, Out out) throws Exception {
