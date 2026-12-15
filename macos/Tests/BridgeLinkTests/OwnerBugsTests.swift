@@ -44,7 +44,7 @@ final class OwnerBugsTests: XCTestCase {
     // MARK: Bug 2: big files from the phone
 
     func testSeedAddsUpSoAResumeOver32KBContinues() {
-        guard let file = IncomingFile(id: "seed1", name: "a.bin", size: 100_000) else { return XCTFail("file") }
+        guard let file = IncomingFile(id: "5eed01", name: "a.bin", size: 100_000) else { return XCTFail("file") }
         file.seed(Data(repeating: 1, count: Transfers.chunk))
         file.seed(Data(repeating: 2, count: Transfers.chunk))
         XCTAssertEqual(file.written, Transfers.chunk * 2)
@@ -87,7 +87,7 @@ final class OwnerBugsTests: XCTestCase {
         let root = tempRoot()
         files.saveRoot = root
         defer { try? FileManager.default.removeItem(at: root) }
-        let id = "resume" + String(UUID().uuidString.prefix(8))
+        let id = "a1" + String(UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "").prefix(12))
         let bytes = Data((0..<50_000).map { UInt8($0 % 251) })
         let part = incomingURL(id)
         try FileManager.default.createDirectory(at: part.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -104,7 +104,7 @@ final class OwnerBugsTests: XCTestCase {
         let root = tempRoot()
         files.saveRoot = root
         defer { try? FileManager.default.removeItem(at: root) }
-        let id = "restart" + String(UUID().uuidString.prefix(8))
+        let id = "a2" + String(UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "").prefix(12))
         let bytes = Data((0..<50_000).map { UInt8($0 % 241) })
         let part = incomingURL(id)
         try FileManager.default.createDirectory(at: part.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -123,9 +123,9 @@ final class OwnerBugsTests: XCTestCase {
         let files = MacFiles()
         var outcomes: [MacFiles.ChunkOutcome] = []
         let done = expectation(description: "refused")
-        files.chunkTracked(id: "nobody", offset: 0, base64: "AAAA") { first in
+        files.chunkTracked(id: "0bad0bad", offset: 0, base64: "AAAA") { first in
             outcomes.append(first)
-            files.chunkTracked(id: "nobody", offset: 3, base64: "AAAA") { second in
+            files.chunkTracked(id: "0bad0bad", offset: 3, base64: "AAAA") { second in
                 outcomes.append(second)
                 done.fulfill()
             }
@@ -141,7 +141,7 @@ final class OwnerBugsTests: XCTestCase {
         let root = tempRoot()
         model.files.saveRoot = root
         defer { try? FileManager.default.removeItem(at: root) }
-        let id = "big" + String(UUID().uuidString.prefix(8))
+        let id = "b1" + String(UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "").prefix(12))
         phone(model, "file_begin", ["id": id, "name": "holiday.mov", "size": String(1_200_000_000)])
         XCTAssertTrue(waitUntil(3) { model.fileArea.receiveId == id }, "no receive card")
         XCTAssertTrue(model.fileArea.receive.label.hasPrefix("Receiving holiday.mov"), model.fileArea.receive.label)
@@ -160,12 +160,12 @@ final class OwnerBugsTests: XCTestCase {
         let root = tempRoot()
         model.files.saveRoot = root
         defer { try? FileManager.default.removeItem(at: root) }
-        let stop = "stop" + String(UUID().uuidString.prefix(8))
+        let stop = "c1" + String(UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "").prefix(12))
         phone(model, "file_begin", ["id": stop, "name": "a.bin", "size": "100"])
         XCTAssertTrue(waitUntil(3) { model.fileArea.receiveId == stop })
         phone(model, "file_cancel", ["id": stop])
         XCTAssertEqual(model.fileArea.receiveId, "")
-        let done = "done" + String(UUID().uuidString.prefix(8))
+        let done = "d1" + String(UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "").prefix(12))
         let bytes = Data("hello mac".utf8)
         phone(model, "file_begin", ["id": done, "name": "note.txt", "size": String(bytes.count)])
         XCTAssertTrue(waitUntil(3) { model.fileArea.receiveId == done })
@@ -213,7 +213,10 @@ final class OwnerBugsTests: XCTestCase {
         let model = quietModel()
         phone(model, "error", ["code": "feature_off", "feature": "photos", "body": ""])
         XCTAssertTrue(model.photos.phoneSaysOff)
+        model.phase = .paired("Pixel")
+        model.photosOn = true
         model.askPhotos(0)
+        XCTAssertTrue(model.sent.contains("photo_list"))
         XCTAssertFalse(model.photos.phoneSaysOff)
     }
 
