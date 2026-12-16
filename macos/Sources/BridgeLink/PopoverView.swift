@@ -22,54 +22,12 @@ struct PopoverView: View {
     private var popoverBody: some View {
         VStack(alignment: .leading, spacing: Theme.s10) {
             header
-            ScrollView {
-                VStack(alignment: .leading, spacing: Theme.s10) {
-                    Text(MenuPanelCopy.latest(model.latestNote))
-                        .font(Theme.caption)
-                        .foregroundStyle(Theme.secondary)
-                        .lineLimit(1)
-                    transfers
-                    LazyVGrid(
-                        columns: Array(repeating: GridItem(.flexible(), spacing: Theme.s6), count: 3),
-                        spacing: Theme.s6
-                    ) {
-                        action("arrow.up.doc", "Send file") { model.pickFile() }
-                        action("doc.on.clipboard", "Send clipboard") { model.sendClipboard() }
-                        action("bell.and.waves.left.and.right", "Ring phone") { model.ring() }
-                        action("bell.slash", "Stop ring") { model.stopRing() }
-                        action("rectangle.on.rectangle", "Mirror screen") { model.mirrorLater() }
-                    }
-                    ThemeCard(pad: 10) {
-                        FlagToggle(
-                            symbol: "bell.slash",
-                            title: "Pause phone notifications",
-                            isOn: Binding(get: { model.phonePause }, set: { model.pausePhone($0) })
-                        )
-                        FlagToggle(
-                            symbol: "battery.75",
-                            title: "Show battery on the icon",
-                            isOn: Binding(get: { model.menuBattery }, set: { model.setMenuBattery($0) })
-                        )
-                    }
-                    ThemeCard(pad: 10) {
-                        HStack(spacing: Theme.s8) {
-                            SongArt(base64: model.nowArt, size: 28)
-                            Text(model.nowPlaying).font(Theme.caption).foregroundStyle(Theme.text).lineLimit(1)
-                            Spacer(minLength: Theme.s0)
-                            ThemeRoundButton(symbol: "play.fill", helpText: "Play on phone") { model.sendMedia("play") }
-                            ThemeRoundButton(symbol: "pause.fill", helpText: "Pause") { model.sendMedia("pause") }
-                            ThemeRoundButton(symbol: "forward.fill", helpText: "Next") { model.sendMedia("next") }
-                        }
-                        PhoneVolume(model: model)
-                    }
-                    Text("RECENT")
-                        .font(Theme.section)
-                        .kerning(0.8)
-                        .foregroundStyle(Theme.faint)
-                        .accessibilityLabel("Recent")
-                        .accessibilityAddTraits(.isHeader)
-                    recent
-                }
+            // ViewThatFits: the middle keeps its own height when it fits (a ScrollView alone grew to
+            // the cap and left a big empty gap). Only when it is taller than the cap does it scroll.
+            ViewThatFits(in: .vertical) {
+                middle
+                ScrollView { middle }
+                    .frame(height: middleCap)
             }
             .frame(maxHeight: middleCap)
             ThemeButton("Open BridgeLink", symbol: "macwindow", kind: .accent, expands: true) { model.showDesk() }
@@ -94,6 +52,56 @@ struct PopoverView: View {
     private var middleCap: CGFloat {
         let visible = Double(NSScreen.main?.visibleFrame.height ?? 0)
         return CGFloat(PopoverFit.height(visible: visible)) - 250
+    }
+
+    private var middle: some View {
+        VStack(alignment: .leading, spacing: Theme.s10) {
+            Text(MenuPanelCopy.latest(model.latestNote))
+                .font(Theme.caption)
+                .foregroundStyle(Theme.secondary)
+                .lineLimit(1)
+            transfers
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(), spacing: Theme.s6), count: 3),
+                spacing: Theme.s6
+            ) {
+                action("arrow.up.doc", "Send file") { model.pickFile() }
+                action("doc.on.clipboard", "Send clipboard") { model.sendClipboard() }
+                action("bell.and.waves.left.and.right", "Ring phone") { model.ring() }
+                action("bell.slash", "Stop ring") { model.stopRing() }
+                action("rectangle.on.rectangle", "Mirror screen") { model.mirrorLater() }
+            }
+            ThemeCard(pad: 10) {
+                FlagToggle(
+                    symbol: "bell.slash",
+                    title: "Pause phone notifications",
+                    isOn: Binding(get: { model.phonePause }, set: { model.pausePhone($0) })
+                )
+                FlagToggle(
+                    symbol: "battery.75",
+                    title: "Show battery on the icon",
+                    isOn: Binding(get: { model.menuBattery }, set: { model.setMenuBattery($0) })
+                )
+            }
+            ThemeCard(pad: 10) {
+                HStack(spacing: Theme.s8) {
+                    SongArt(base64: model.nowArt, size: 28)
+                    Text(model.nowPlaying).font(Theme.caption).foregroundStyle(Theme.text).lineLimit(1)
+                    Spacer(minLength: Theme.s0)
+                    ThemeRoundButton(symbol: "play.fill", helpText: "Play on phone") { model.sendMedia("play") }
+                    ThemeRoundButton(symbol: "pause.fill", helpText: "Pause") { model.sendMedia("pause") }
+                    ThemeRoundButton(symbol: "forward.fill", helpText: "Next") { model.sendMedia("next") }
+                }
+                PhoneVolume(model: model)
+            }
+            Text("RECENT")
+                .font(Theme.section)
+                .kerning(0.8)
+                .foregroundStyle(Theme.faint)
+                .accessibilityLabel("Recent")
+                .accessibilityAddTraits(.isHeader)
+            recent
+        }
     }
 
     /// A send or a file from the phone, with its bar and Cancel, so progress shows here too.

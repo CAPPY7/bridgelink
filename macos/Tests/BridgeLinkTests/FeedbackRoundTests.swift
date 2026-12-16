@@ -252,6 +252,22 @@ final class FeedbackRoundTests: XCTestCase {
         withExtendedLifetime(host) {}
     }
 
+    func testMenuPanelMiddleKeepsItsOwnHeightAndScrollsOnlyWhenTooTall() throws {
+        // A plain ScrollView grew to the cap and left a big empty gap in the menu-bar panel.
+        let file = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/BridgeLink/PopoverView.swift")
+        let text = try String(contentsOf: file, encoding: .utf8)
+        XCTAssertTrue(text.contains("ViewThatFits(in: .vertical)"), "the middle must keep its own height when it fits")
+        XCTAssertTrue(text.contains("ScrollView { middle }"), "a middle taller than the cap must still scroll")
+        let model = quietModel()
+        let host = NSHostingView(rootView: PopoverView(model: model))
+        host.layoutSubtreeIfNeeded()
+        XCTAssertGreaterThan(host.fittingSize.height, 200, "the panel lost its middle")
+        XCTAssertLessThanOrEqual(host.fittingSize.height, CGFloat(PopoverFit.tallest) + 1)
+        withExtendedLifetime(host) {}
+    }
+
     func testMenuPanelRedrawsForSendsAndRecent() {
         let model = quietModel()
         let first = popoverStamp(model.session, model.notes, model.settings, model.media, model.fileArea)
