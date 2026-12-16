@@ -47,7 +47,7 @@ fun HomePage(model: PhoneModel, actions: PhoneActions) {
             ActionTile(R.drawable.lc_clipboard_list, c.amberWell, c.amberInk, "Clipboard", if (on) "Copy to the Mac" else wait, "quick-clipboard", actions::sendClipboard, Modifier.weight(1f), dimmed = !on)
             ActionTile(R.drawable.lc_radar, c.roseWell, c.roseInk, "Find my Mac", if (on) "Ring the laptop" else wait, "find-sound", actions::ringMac, Modifier.weight(1f), dimmed = !on)
         }
-        if (!on) {
+        if (!on && !model.macSaved) {
             SectionHeader("How to connect")
             HowToConnect()
         }

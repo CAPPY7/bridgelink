@@ -123,7 +123,19 @@ final class MenuHost: NSObject, NSWindowDelegate {
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             window.isReleasedWhenClosed = false
             window.delegate = self
+            if let screen = NSScreen.main {
+                let fitted = WindowMemory.fit(size, into: screen.visibleFrame.size)
+                window.setContentSize(NSSize(width: fitted.width, height: fitted.height))
+            }
+            window.center()
             desk = window
+        }
+        // A window left partly off the screen (or moved from a bigger display) comes back fully into view.
+        if let window = desk, let screen = window.screen ?? NSScreen.main, !screen.visibleFrame.contains(window.frame) {
+            let fitted = WindowMemory.fit(window.contentLayoutRect.size, into: screen.visibleFrame.size)
+            window.setContentSize(NSSize(width: fitted.width, height: fitted.height))
+            window.setFrame(window.constrainFrameRect(window.frame, to: screen), display: false)
+            if !screen.visibleFrame.contains(window.frame) { window.center() }
         }
         NSApp.setActivationPolicy(.regular)
         desk?.makeKeyAndOrderFront(nil)

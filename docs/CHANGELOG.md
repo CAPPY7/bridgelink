@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased (1.3.4)
+
+UI round after the owner's 1.3.3 photos. Not yet tested on a phone or a Mac.
+
+- Mac Devices: after Forget phone or Forget all phones the card now says "No phone paired" with a Pair new phone button. Before, it kept "Paired phone · Connecting" with Forget, Rename and Phone battery, because the card had no "no phone" state and the waiting state was called "Connecting". A paired phone that is away now says "Waiting for phone".
+- Mac Devices redraws when the phone drops or its battery changes (the page watcher missed both).
+- Forget phone and Forget all phones do nothing when there is nothing to forget, so History no longer fills with repeats. The words count what is left ("No phones are paired now" instead of "Other paired phones stay linked" when none are left). The same History line twice within 10 seconds is one row.
+- The Mac tells the phone it was forgotten before closing the link. A forgotten phone that comes back gets a clear "not paired" answer (`bad_token`) and stops retrying; strangers are still dropped silently while pairing is closed.
+- The pairing link shows only while pairing is open, never with an empty `pin=`. The help text points to Pair new phone.
+- The BridgeLink window opens fitted to the screen and centred.
+- Send note, link, clipboard, Ring phone, Start mirror and Start camera no longer say "Sent" or "Asking the phone" when no phone is connected.
+- Phone battery, signal, camera and mirror states clear when the phone drops; Photos and Texts stop spinning and show Try again.
+- Rename needs a name, and the card shows the new name at once. The "Linked" tag shows only while connected.
+- Home, toolbar and menu bar say "Not paired" with no paired phone instead of "Connecting" / "Listening on port".
+- Android: the old Mac name goes away when the Mac forgets this phone. Forget this Mac and Switch to this saved Mac show only when a Mac is saved. Home and messages say "press Pair new phone on the Mac" instead of "show the QR code".
+- New tests: `UiRoundTests` (Mac), `UiRoundTest` and `UiRoundWiringTest` (Android).
+
 ## 1.3.3 — 16 Dec 2026
 
 Security round. Not yet tested on a phone or a Mac.

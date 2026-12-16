@@ -132,6 +132,9 @@ final class LinkModel: ObservableObject {
     var blockAlerted: [String: Int64] = [:]
     /// Tests set this to see Mac banners. swift test has no app bundle, so the real center cannot run there.
     var alertSink: ((MacAlert) -> Void)?
+    /// Token hashes of phones this Mac forgot. Such a phone gets a clear "not paired" answer instead
+    /// of a silent drop, so it stops retrying. Hashes only, never tokens. Capped at 50.
+    var forgottenHashes: [String] = UserDefaults.standard.stringArray(forKey: "forgottenPhones") ?? []
     var gateStarted = Int64(Date().timeIntervalSince1970 * 1000)
 
     init() {
@@ -219,17 +222,49 @@ final class LinkModel: ObservableObject {
         finishSas(connection: connection, id: sid)
     }
 
+    /// Forget phone. Acts on the phone on the link. Pressing it with nothing to forget does nothing,
+    /// so History never fills with repeats.
     func forget() {
-        if !liveDeviceId.isEmpty {
-            send(type: "forget", payload: ["deviceId": liveDeviceId], on: live)
-            book.forget(id: liveDeviceId)
+        let id = liveDeviceId
+        guard !id.isEmpty || live != nil else { return }
+        let name = book.devices.first { $0.id == id }?.name ?? ""
+        if !id.isEmpty, let device = book.devices.first(where: { $0.id == id }) {
+            rememberForgotten([device.tokenHash])
+            book.forget(id: id)
             saveBook()
         }
-        liveDeviceId = ""
-        live?.cancel()
+        dropLiveAfterForget(tell: id)
+        note(ForgetWords.one(name: name, left: book.devices.count))
+    }
+
+    /// Tells the phone (when it is on the link) and closes the link after the message is out.
+    /// A fresh liveID stops the close handler from adding "Phone disconnected" on top.
+    func dropLiveAfterForget(tell id: String) {
+        let link = live
+        if let link, !id.isEmpty {
+            send(type: "forget", payload: ["deviceId": id], on: link, done: { link.cancel() })
+        } else {
+            link?.cancel()
+        }
         live = nil
+        liveID = UUID()
+        liveDeviceId = ""
+        MacInput.releaseHeld()
         phase = .listening
-        note("Forgot the connected phone. Other paired phones stay linked.")
+    }
+
+    func rememberForgotten(_ hashes: [String]) {
+        var next = forgottenHashes.filter { !hashes.contains($0) } + hashes.filter { !$0.isEmpty }
+        if next.count > 50 { next.removeFirst(next.count - 50) }
+        forgottenHashes = next
+        UserDefaults.standard.set(next, forKey: "forgottenPhones")
+    }
+
+    /// True when a phone is on the link. Otherwise one plain line, and nothing pretends it was sent.
+    func phoneReady() -> Bool {
+        if case .paired = phase, live != nil { return true }
+        note(phoneList.isEmpty ? ForgetWords.nothing : "Your phone is not connected. Nothing was sent.")
+        return false
     }
 
     func toggleLogin() {
@@ -257,10 +292,29 @@ final class LinkModel: ObservableObject {
         refreshFolderWatch()
         // A dropped link ends any file arriving from the phone. The partial stays for a resume.
         if !up && !fileArea.receiveId.isEmpty { clearReceive() }
+        // Phone facts are only true while it is on the link. Old values must not stay on screen.
+        if !up { clearPhoneFacts() }
         // An unfinished shared-folder file is dropped too; it restarts from the start next time.
         if !up {
             let box = sharedBox
             folderPartQueue.async { box.dropPartials() }
+        }
+    }
+
+    func clearPhoneFacts() {
+        if !phoneBattery.isEmpty { phoneBattery = "" }
+        if phoneSignal != "Signal —" { phoneSignal = "Signal —" }
+        // A page waiting for the phone (photos, texts) would spin forever. It shows Try again instead.
+        for page in ["photos", "messages"] where loads.loading(page) { loads.fail(page) }
+        if six.camOn {
+            six.camOn = false
+            six.camStatus = "The phone disconnected. The camera stopped."
+        }
+        if six.mirrorOn {
+            six.mirrorOn = false
+            mirrorLive.stoppedSharing()
+            six.mirrorStatus = "The phone disconnected. The mirror stopped."
+            stopMirrorClock()
         }
     }
 
@@ -337,6 +391,10 @@ final class LinkModel: ObservableObject {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         draft = ""
         guard !text.isEmpty else { return }
+        guard phoneReady() else {
+            draft = text
+            return
+        }
         send(type: "text", payload: ["body": text], on: live)
         note("Sent")
         toast.show("Sent")
@@ -359,6 +417,7 @@ final class LinkModel: ObservableObject {
             note("Only http and https links can be sent.")
             return
         }
+        guard phoneReady() else { return }
         linkDraft = ""
         send(type: "link", payload: ["url": url], on: live)
         note("Sent a link")
@@ -453,6 +512,7 @@ final class LinkModel: ObservableObject {
     }
 
     func sendClipboard() {
+        guard phoneReady() else { return }
         let board = NSPasteboard.general
         if pasteMarked(board) {
             note("Skipped a password-manager clipboard")
@@ -489,11 +549,13 @@ final class LinkModel: ObservableObject {
     }
 
     func ring() {
+        guard phoneReady() else { return }
         send(type: "ring", payload: ["flash": "0", "vibrate": "1"], on: live)
         note("Ringing the phone")
     }
 
     func stopRing() {
+        guard phoneReady() else { return }
         send(type: "find_stop", payload: [:], on: live)
         note("Asked the phone to stop")
     }

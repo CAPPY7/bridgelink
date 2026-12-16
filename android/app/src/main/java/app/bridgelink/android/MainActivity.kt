@@ -132,6 +132,10 @@ class MainActivity : AppCompatActivity(), PhoneActions {
             if (!line.isNullOrEmpty()) work.remember(line)
             if (intent?.hasExtra(LinkService.EXTRA_LINKED) == true) refreshMacBattery()
             if (model.linked) work.refreshMacName()
+            // The Mac forgot this phone (or a pairing was refused): the old Mac name must not stay on screen.
+            val saved = app.bridgelink.android.protocol.PairState.tokenSaved(prefs.getString("token", ""))
+            if (app.bridgelink.android.protocol.PairState.dropName(model.macSaved, saved, model.linked)) model.macName = ""
+            model.macSaved = saved
             val macVolume = app.bridgelink.android.protocol.VolumeStep.parse(prefs.getString("macVolume", ""))
             if (macVolume != null && macVolume != seenMacVolume) {
                 seenMacVolume = macVolume

@@ -247,8 +247,8 @@ struct LinkToolbar: View {
     }
 
     private var label: some View {
-        let line = MacLinkFace.line(session.phase, host: session.chosenAddress, port: session.listenPort)
-        let look = MacLinkFace.look(session.phase)
+        let line = MacLinkFace.line(session.phase, host: session.chosenAddress, port: session.listenPort, paired: session.phoneList.count)
+        let look = MacLinkFace.look(session.phase, paired: session.phoneList.count)
         var words = MacLinkFace.label(look)
         if case .paired(let name) = session.phase { words += " · " + name }
         return HStack(spacing: Theme.s8) {
@@ -271,7 +271,7 @@ struct LinkToolbar: View {
         case .connected: return Theme.connected
         case .failed: return Theme.failed
         case .connecting: return Theme.warning
-        case .disconnected: return Theme.secondary
+        case .disconnected, .notPaired: return Theme.secondary
         }
     }
 }

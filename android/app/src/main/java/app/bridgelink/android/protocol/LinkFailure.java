@@ -52,7 +52,7 @@ public final class LinkFailure extends IOException {
         return switch (kind) {
             case KEY_CHANGED -> "This Mac key changed. Tap Forget this Mac, then scan the Mac QR again.";
             case WRONG_CODE -> "The match code was wrong. Tap Connect to try again.";
-            case TOKEN_REJECTED -> "The Mac rejected this phone. Scan the Mac QR to pair again.";
+            case TOKEN_REJECTED -> "The Mac does not know this phone any more. Press Pair new phone on the Mac, then scan its QR.";
             case VERSION_MISMATCH -> "The phone and the Mac are different versions. Update both copies, then pair again.";
             case TIMEOUT -> "The Mac did not answer in time. Check that both are on the same Wi-Fi and the Mac app is open.";
             case REFUSED -> "The Mac refused the connection. On the Mac, open System Settings, Network, Firewall, and allow BridgeLink.";

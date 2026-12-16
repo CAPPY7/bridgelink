@@ -63,9 +63,10 @@ struct DeskDetail: View {
                 host: listenHost,
                 port: model.listenPort,
                 phoneBattery: model.phoneBattery,
-                macBattery: model.macBattery
+                macBattery: model.macBattery,
+                pairedCount: model.phoneList.count
             ) { tab = .devices }
-            .accessibilityLabel(MacLinkFace.line(model.phase, host: listenHost, port: model.listenPort))
+            .accessibilityLabel(MacLinkFace.line(model.phase, host: listenHost, port: model.listenPort, paired: model.phoneList.count))
             if TrackpadAsk.shows(model.trackpadAsk) {
                 TrackpadAskBanner(model: model)
             }

@@ -579,4 +579,37 @@ Install the new phone app and the new Mac app first.
    1. Under the phone list on the Mac, press Forget all phones, then confirm.
    2. Pass if the list is empty and every phone has to pair again.
 
+## 23. Version 1.3.4 checks (Devices page and History)
+
+Install the new phone app and the new Mac app first. Pair the phone once (Pair new phone on the Mac, scan the QR).
+
+1. Forget phone.
+   1. On the Mac, open BridgeLink, then Devices. The card shows your phone's name and "Connected".
+   2. Press Forget phone.
+   3. Pass if the card now says "No phone paired" and "Not paired", there is a Pair new phone button, and there is no Forget phone button, no rename box and no "Connecting".
+   4. Pass if the phone says the Mac forgot it, and it does not keep showing "Reconnecting".
+2. History has one line.
+   1. Open History on the Mac.
+   2. Pass if there is one line "Forgot (phone name). No phones are paired now. Press Pair new phone to add one." and no repeats.
+3. Forget all phones.
+   1. Pair the phone again. Under Paired phones, press Forget all phones, then confirm.
+   2. Pass if the card says "No phone paired", the Forget all phones button is gone, and History has one "Forgot all phones" line.
+4. No pairing link while pairing is closed.
+   1. With pairing closed, look at the Paired phones box on Devices.
+   2. Pass if there is no "bridgelink://pair" text and no "pin=". The Mac key line may show.
+   3. Press Pair new phone. Pass if the QR code and the PIN show. Press Cancel. Pass if they go away again.
+5. Phone away.
+   1. With a paired phone, turn off Wi-Fi on the phone and wait 1 minute.
+   2. Pass if the Mac card says "Waiting for phone" (not "Connected"), the battery says "Not connected", and the menu bar no longer shows the old phone battery.
+   3. Turn Wi-Fi back on. Pass if it says "Connected" again by itself.
+6. Buttons with no phone.
+   1. With the phone away, press Ring phone on Home, Start camera on Webcam and Start mirror on Mirror.
+   2. Pass if the Mac says the phone is not connected, and nothing says "Sent", "Ringing" or "Asking the phone".
+7. Window fits.
+   1. Make the BridgeLink window big, quit BridgeLink, open it again.
+   2. Pass if the whole window fits on the screen and no card is cut off at the right edge.
+8. Phone screens.
+   1. On the phone, with no Mac paired, open Settings. Pass if there is no Forget this Mac button.
+   2. On Home, pass if it says to press Pair new phone on the Mac.
+
 Write Pass or Fail next to each number, with a short note if something looks wrong.

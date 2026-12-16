@@ -37,6 +37,8 @@ class PhoneModel {
     var restricted by mutableStateOf(false)
     var version by mutableStateOf("")
     var macName by mutableStateOf("")
+    /** True while this phone holds a pairing token for a Mac. Forget and "reconnects by itself" depend on it. */
+    var macSaved by mutableStateOf(false)
     /** The phone's own name for the Home hero, like "OnePlus 9". Empty shows "This phone". */
     var phoneName by mutableStateOf("")
     var blockApp by mutableStateOf("")

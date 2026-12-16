@@ -24,6 +24,14 @@ extension LinkModel {
             let name = envelope.text("name").isEmpty ? "Phone" : envelope.text("name")
             let ip = Self.endpointHost(connection)
             let device = token.isEmpty ? nil : book.match(token: token)
+            if device == nil, !token.isEmpty, forgottenHashes.contains(sha256Hex(token)) {
+                // A phone this Mac forgot. Tell it once, so it stops retrying and shows "pair again".
+                send(type: "error", payload: ["code": "bad_token", "body": "This Mac forgot this phone. Pair again."],
+                     on: connection, done: { connection.cancel() })
+                finishPending(id)
+                DiagRing.add("hello result=forgotten ip=\(ip)")
+                return
+            }
             let sasBusy = sasConnectionID.map { $0 != id && pendingLinks[$0] != nil } ?? false
             let route = HelloRoute.decide(
                 tokenMatched: device != nil,

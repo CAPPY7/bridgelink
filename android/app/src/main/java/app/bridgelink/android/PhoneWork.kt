@@ -63,8 +63,9 @@ class PhoneWork(private val activity: MainActivity) {
 
     /** Fill the Mac name from the saved list, so Settings shows it. A name you are typing is kept. */
     fun refreshMacName() {
-        if (model.macName.isNotBlank()) return
         val prefs = Prefs.open(activity)
+        model.macSaved = app.bridgelink.android.protocol.PairState.tokenSaved(prefs.getString("token", ""))
+        if (model.macName.isNotBlank()) return
         val host = (prefs.getString("host", "") ?: "").ifBlank { model.host }
         model.macName = MacList.nameFor(prefs.getString("macs", "[]"), host)
     }
@@ -370,6 +371,7 @@ class PhoneWork(private val activity: MainActivity) {
         forget.action = LinkService.ACTION_FORGET
         ContextCompat.startForegroundService(activity, forget)
         model.macName = ""
+        model.macSaved = false
         model.status = activity.getString(R.string.forgot_mac)
     }
 

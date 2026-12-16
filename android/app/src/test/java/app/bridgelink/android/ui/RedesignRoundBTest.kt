@@ -140,6 +140,9 @@ class RedesignRoundBTest {
     @Test
     fun settingsRowsCallTheirActions() {
         val model = PhoneModel()
+        // Switch and Forget show only with a saved, paired Mac (1.3.4). SecurityRoundTest checks they hide otherwise.
+        model.macName = "Studio"
+        model.macSaved = true
         compose.setContent { SettingsPage(model, recorder()) }
         val rows = listOf(
             "battery" to "batterySettings", "find-mac" to "findMac", "scan-settings" to "scan", "confirm-settings" to "confirm",

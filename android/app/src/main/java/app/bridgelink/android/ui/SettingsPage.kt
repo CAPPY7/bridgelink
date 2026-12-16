@@ -43,11 +43,16 @@ fun SettingsPage(model: PhoneModel, actions: PhoneActions) {
         )
         SettingGroup(
             "Pairing",
-            listOf(
+            listOf<@Composable () -> Unit>(
                 { ActionSetting(R.drawable.lc_qr_code, "Scan a new Mac QR", "", "scan-settings", actions::scan) },
                 { ActionSetting(R.drawable.lc_shield_check, "Codes match", "Confirm the code shown on both screens.", "confirm-settings", actions::confirm) },
-                { ActionSetting(R.drawable.lc_laptop, "Switch to this saved Mac", "", "use-saved-mac", actions::useSavedMac) },
-                { ActionSetting(R.drawable.lc_key_round, "Forget this Mac", "", "forget", actions::forget) },
+            ) + SettingsWords.savedMacRows(model.macName, model.macSaved, model.linked).map<String, @Composable () -> Unit> { row ->
+                if (row == "use-saved-mac") {
+                    { ActionSetting(R.drawable.lc_laptop, "Switch to this saved Mac", "", "use-saved-mac", actions::useSavedMac) }
+                } else {
+                    { ActionSetting(R.drawable.lc_key_round, "Forget this Mac", "", "forget", actions::forget) }
+                }
+            } + listOf<@Composable () -> Unit>(
                 { ActionSetting(R.drawable.lc_pencil, if (byHand) "Hide details" else "Pair or rename by hand", "Pairing link, address, PIN, Mac name.", "pair-by-hand") { byHand = !byHand } },
             ),
         )
@@ -229,5 +234,16 @@ object SettingsWords {
         val name = macName.trim()
         if (name.isNotEmpty()) return name
         return if (linked) "Your Mac" else "No Mac paired yet"
+    }
+
+    /**
+     * Forget and Switch show only when they can do something: Switch needs a saved Mac name,
+     * Forget needs a paired (or connected) Mac. Pressing Forget with nothing paired used to say "Forgot".
+     */
+    fun savedMacRows(macName: String, macSaved: Boolean, linked: Boolean): List<String> {
+        val rows = mutableListOf<String>()
+        if (macName.isNotBlank()) rows += "use-saved-mac"
+        if (macSaved || linked) rows += "forget"
+        return rows
     }
 }

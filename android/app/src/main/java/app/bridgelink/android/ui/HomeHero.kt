@@ -47,6 +47,12 @@ data class HeroFace(
 )
 
 object HeroWords {
+    const val PAIR_HINT = "On your Mac, open BridgeLink and press Pair new phone. Then scan the QR code."
+    const val SAVED_HINT = "This phone is paired. It reconnects by itself when both are on the same Wi-Fi."
+    val STEPS = listOf("Open BridgeLink on your Mac", "Press Pair new phone on the Mac", "Scan the QR with this phone")
+
+    fun hint(macSaved: Boolean): String = if (macSaved) SAVED_HINT else PAIR_HINT
+
     fun face(model: PhoneModel): HeroFace {
         val phone = model.phoneName.trim()
         val battery = model.phoneBattery.takeIf { it.isNotBlank() && it != "—" }
@@ -152,7 +158,7 @@ fun HeroCard(model: PhoneModel, actions: PhoneActions) {
                 Modifier.padding(top = BridgeTokens.s14),
             )
             Text(
-                "Open BridgeLink on your Mac, then scan the QR code to start an encrypted link.",
+                HeroWords.hint(model.macSaved),
                 color = c.muted,
                 fontFamily = Jakarta,
                 fontWeight = FontWeight.Medium,
@@ -258,7 +264,7 @@ private fun StatusDot(model: PhoneModel) {
 @Composable
 fun HowToConnect() {
     val c = Bridge.colors
-    val steps = listOf("Open BridgeLink on your Mac", "Show the QR code on the Mac", "Scan it with this phone")
+    val steps = HeroWords.STEPS
     ListCard(Modifier.testTag("how-to-connect")) {
         steps.forEachIndexed { index, step ->
             if (index > 0) RowDivider()

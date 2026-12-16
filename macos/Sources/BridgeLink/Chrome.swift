@@ -99,7 +99,9 @@ func phoneTitle(_ phase: Phase) -> String {
 func statusLine(_ model: LinkModel) -> String {
     switch model.phase {
     case .idle: return "Starting…"
-    case .listening: return "Listening on port \(model.listenPort)"
+    case .listening:
+        if model.phoneList.isEmpty { return "No phone paired. Open BridgeLink, then Pair new phone." }
+        return "Waiting for your phone on port \(model.listenPort)"
     case .paired: return "Connected"
     case .failed(let reason): return reason
     }

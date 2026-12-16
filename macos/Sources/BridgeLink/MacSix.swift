@@ -6,6 +6,10 @@ import Security
 
 extension LinkModel {
     func startMirror() {
+        guard phoneReady() else {
+            six.mirrorStatus = "Connect your phone first. Then press Start mirror."
+            return
+        }
         let picture = StageSix.quality(six.quality)
         six.mirrorOn = true
         six.picW = picture.width
@@ -31,6 +35,10 @@ extension LinkModel {
     }
 
     func startCamera() {
+        guard phoneReady() else {
+            six.camStatus = "Connect your phone first. Then press Start camera."
+            return
+        }
         six.camOn = true
         six.camStatus = "Asking the phone for the camera."
         send(type: "cam_start", payload: [

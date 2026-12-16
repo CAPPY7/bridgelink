@@ -171,6 +171,8 @@ The Mac picks a route for each `hello`, in this order:
 
 Waiting connections (not yet past hello) are kept by connection id. At most 4 in total and 2 per address. Each is dropped after 10 seconds without a hello. 3 failures from one address block it for 60 seconds; the Mac shows one notification when a block starts. Log lines show the address, never the token.
 
+Forgotten phones (1.3.4). The Mac keeps the token hashes (never the tokens) of phones it forgot, at most 50. A `hello` with such a token gets error `bad_token` even while pairing is closed, so the phone deletes its token and stops retrying. The Mac sends `forget` to a phone on the link and closes the link only after that message is out.
+
 "Codes match" confirms only the connection that showed the match code, and only the exact code on screen. A new code clears it. A new phone is saved only after it connects.
 
 The Mac keeps the TLS identity in the login keychain so the fingerprint does not change on restart.

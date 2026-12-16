@@ -28,6 +28,12 @@ extension LinkModel {
     }
 
     func note(_ line: String) {
+        // The same line again within 10 seconds is one event, not two History rows.
+        let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let newest = activity.first, newest.line == trimmed,
+           Date().timeIntervalSince1970 - newest.at < 10 {
+            return
+        }
         lines = HistoryFile.append(line: line, url: historyURL())
         publishHistory()
     }

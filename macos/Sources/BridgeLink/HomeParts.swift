@@ -84,10 +84,11 @@ struct HomeHero: View {
     let port: UInt16
     let phoneBattery: String
     let macBattery: String
+    var pairedCount = 1
     let openDevices: () -> Void
 
     var body: some View {
-        let look = MacLinkFace.look(phase)
+        let look = MacLinkFace.look(phase, paired: pairedCount)
         HStack(alignment: .center, spacing: Theme.s20) {
             // Lowest priority, can shrink to zero. Clipped so it does not draw over the status line.
             HStack(spacing: Theme.s0) {
@@ -110,7 +111,7 @@ struct HomeHero: View {
                         .foregroundStyle(Theme.onHero)
                         .lineLimit(1)
                 }
-                Text(MacLinkFace.explain(phase, host: host, port: port))
+                Text(MacLinkFace.explain(phase, host: host, port: port, paired: pairedCount))
                     .font(Theme.listen)
                     .foregroundStyle(Theme.heroMuted)
                     .lineLimit(2)
@@ -164,7 +165,7 @@ struct HomeHero: View {
 
     private var title: String {
         if case .paired(let name) = phase { return name }
-        return MacLinkFace.label(MacLinkFace.look(phase))
+        return MacLinkFace.label(MacLinkFace.look(phase, paired: pairedCount))
     }
 
     private var phoneName: String {

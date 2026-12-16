@@ -19,6 +19,7 @@ final class SecurityRoundTests: XCTestCase {
     }
 
     override func tearDown() {
+        UserDefaults.standard.removeObject(forKey: "forgottenPhones")
         if let savedDevices {
             UserDefaults.standard.set(savedDevices, forKey: "devices")
         } else {

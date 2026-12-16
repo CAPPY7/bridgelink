@@ -65,3 +65,55 @@ public enum PairWords {
         "A device at \(ip) failed to connect 3 times. It is blocked for 1 minute."
     }
 }
+
+/// What the Mac says after Forget. It never claims other phones stay linked when none are left.
+public enum ForgetWords {
+    public static let all = "Forgot all phones. Press Pair new phone to add one again."
+    public static let nothing = "No phone is paired. Press Pair new phone to add one."
+
+    public static func tail(left: Int) -> String {
+        if left <= 0 { return "No phones are paired now. Press Pair new phone to add one." }
+        if left == 1 { return "1 other paired phone stays linked." }
+        return "\(left) other paired phones stay linked."
+    }
+
+    public static func one(name: String, left: Int) -> String {
+        let shown = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return "Forgot \(shown.isEmpty ? "the phone" : shown). " + tail(left: left)
+    }
+}
+
+/// The Devices card in plain words. Pure, so tests can check exactly what the owner sees.
+public struct DevicesFace: Equatable {
+    public enum State: Equatable { case noPhone, waiting, connected }
+    public let state: State
+    public let title: String
+    public let tag: String
+    public let line: String
+    /// The phone that Forget phone and Rename act on. Nil means those buttons are hidden.
+    public let targetId: String?
+    public let showRing: Bool
+    public let battery: String
+
+    public var showForget: Bool { targetId != nil }
+    public var showRename: Bool { targetId != nil }
+
+    public static func make(connectedName: String?, phones: [(id: String, name: String)], liveDeviceId: String, battery: String) -> DevicesFace {
+        if phones.isEmpty && connectedName == nil {
+            return DevicesFace(state: .noPhone, title: "No phone paired", tag: "Not paired",
+                               line: "Press Pair new phone, then scan the QR with the phone.",
+                               targetId: nil, showRing: false, battery: "–")
+        }
+        let live = phones.first { $0.id == liveDeviceId }
+        if let connectedName {
+            return DevicesFace(state: .connected, title: connectedName, tag: "Connected",
+                               line: "Encrypted link on this Wi-Fi.",
+                               targetId: live?.id, showRing: true, battery: battery.isEmpty ? "–" : battery)
+        }
+        let target = live ?? (phones.count == 1 ? phones[0] : nil)
+        let title = target?.name ?? "\(phones.count) paired phones"
+        return DevicesFace(state: .waiting, title: title, tag: "Waiting for phone",
+                           line: "Open BridgeLink on the phone, on the same Wi-Fi. It reconnects by itself.",
+                           targetId: target?.id, showRing: false, battery: "Not connected")
+    }
+}

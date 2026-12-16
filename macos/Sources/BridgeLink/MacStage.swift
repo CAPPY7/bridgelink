@@ -27,12 +27,26 @@ extension LinkModel {
     }
 
     func renamePhone() {
-        guard !liveDeviceId.isEmpty else {
+        renamePhone(id: liveDeviceId)
+    }
+
+    /// Renames the phone shown on the Devices card (the live one, or the only saved one).
+    func renamePhone(id: String) {
+        let name = renameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !id.isEmpty, book.devices.contains(where: { $0.id == id }) else {
             note("Pair a phone before renaming it")
             return
         }
-        book.rename(id: liveDeviceId, name: renameDraft)
+        guard !name.isEmpty else {
+            note("Type a new name first")
+            return
+        }
+        book.rename(id: id, name: name)
         saveBook()
+        if case .paired = phase, id == liveDeviceId, let renamed = book.devices.first(where: { $0.id == id }) {
+            phase = .paired(renamed.name)
+        }
+        renameDraft = ""
         note("Renamed the phone")
     }
 
@@ -41,25 +55,23 @@ extension LinkModel {
             forget()
             return
         }
-        let name = book.devices.first { $0.id == id }?.name ?? "that phone"
+        guard let device = book.devices.first(where: { $0.id == id }) else { return }
+        rememberForgotten([device.tokenHash])
         book.forget(id: id)
         saveBook()
-        note("Forgot \(name). The phone you are using stays linked.")
+        note(ForgetWords.one(name: device.name, left: book.devices.count))
     }
 
     /// Forget all phones (after the confirm). The phone on the link is told, like Forget phone.
     func forgetAllPhones() {
-        if !liveDeviceId.isEmpty {
-            send(type: "forget", payload: ["deviceId": liveDeviceId], on: live)
-        }
+        // Nothing saved and nothing on the link: nothing to do, and no extra History line.
+        guard !book.devices.isEmpty || live != nil else { return }
+        rememberForgotten(book.devices.map(\.tokenHash))
+        let id = liveDeviceId
         book = DeviceBook()
         saveBook()
-        liveDeviceId = ""
-        live?.cancel()
-        live = nil
-        MacInput.releaseHeld()
-        phase = .listening
-        note("Forgot all phones. Press Pair new phone to add one again.")
+        dropLiveAfterForget(tell: id)
+        note(ForgetWords.all)
     }
 
     func setLinksAlways(_ on: Bool) {

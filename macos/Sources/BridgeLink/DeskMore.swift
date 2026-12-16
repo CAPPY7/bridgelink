@@ -100,60 +100,74 @@ extension DeskDetail {
         return nil
     }
 
+    var devicesFace: DevicesFace {
+        model.devicesFace(battery: phoneBatteryValue)
+    }
+
     private var phoneCard: some View {
-        let live = model.phoneList.first(where: { $0.id == model.liveDeviceId })
+        let face = devicesFace
+        let target = model.phoneList.first(where: { $0.id == face.targetId })
         return ThemeCard(pad: 20) {
             HStack(alignment: .top, spacing: Theme.s16) {
-                Image(systemName: "iphone.gen3")
+                Image(systemName: face.state == .noPhone ? "iphone.slash" : "iphone.gen3")
                     .font(Theme.pin)
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(face.state == .noPhone ? Theme.faint : Theme.accent)
                     .frame(width: 72, height: 96)
                     .background(RoundedRectangle(cornerRadius: Theme.radiusL + 2, style: .continuous).fill(Theme.mintSoft))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Theme.s6) {
                     HStack(spacing: Theme.s8) {
-                        Text(pairedName ?? live?.name ?? "Paired phone")
+                        Text(face.title)
                             .font(Theme.statusTitle)
                             .foregroundStyle(Theme.text)
                             .lineLimit(1)
-                        if pairedName != nil {
-                            ThemeTag(text: "Connected", kind: .ok)
-                        } else {
-                            ThemeTag(text: MacLinkFace.label(MacLinkFace.look(model.phase)), kind: .plain)
-                        }
+                        ThemeTag(text: face.tag, kind: face.state == .connected ? .ok : .plain)
                     }
-                    if let live {
-                        Text(model.deviceLine(live))
-                            .font(Theme.body)
-                            .foregroundStyle(model.deviceLine(live) == DeviceLine.connected ? Theme.connected : Theme.secondary)
+                    Text(face.line)
+                        .font(Theme.body)
+                        .foregroundStyle(face.state == .connected ? Theme.connected : Theme.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let target, face.state == .waiting {
+                        Text(model.deviceLine(target))
+                            .font(Theme.caption)
+                            .foregroundStyle(Theme.secondary)
                     }
                     Text(verbatim: DeviceLabels.thisMac(host: listenHost, port: model.listenPort))
                         .font(Theme.caption)
                         .foregroundStyle(Theme.secondary)
                         .textSelection(.enabled)
                     HStack(spacing: Theme.s8) {
-                        if pairedName != nil {
+                        if face.showRing {
                             ThemeButton("Ring phone", symbol: "bell.and.waves.left.and.right", kind: .soft) { model.ring() }
                         }
-                        ThemeButton("Forget phone", kind: .danger, expands: false) { model.forget() }
+                        if let id = face.targetId {
+                            ThemeButton("Forget phone", kind: .danger, expands: false) { model.forgetSaved(id) }
+                        }
+                        if face.state == .noPhone && !model.pairingOpen {
+                            ThemeButton("Pair new phone", symbol: "qrcode", kind: .accent, expands: false) { model.openPairing() }
+                        }
                     }
                     .padding(.top, Theme.s4)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            HStack(spacing: Theme.s8) {
-                ThemeStat(label: "Phone battery", value: phoneBatteryValue)
-                ThemeStat(label: "Address", value: "\(listenHost):\(model.listenPort)")
-                ThemeStat(label: "Paired phones", value: "\(model.phoneList.count)")
+            if face.state != .noPhone {
+                HStack(spacing: Theme.s8) {
+                    ThemeStat(label: "Phone battery", value: face.battery)
+                    ThemeStat(label: "Paired phones", value: "\(model.phoneList.count)")
+                }
             }
-            HStack(spacing: Theme.s12) {
-                ThemeField(
-                    placeholder: "Rename the paired phone",
-                    text: Binding(get: { model.renameDraft }, set: { model.renameDraft = $0 }),
-                    onSubmit: { model.renamePhone() },
-                    symbol: "pencil"
-                )
-                ThemeButton("Rename phone", height: 40) { model.renamePhone() }
+            if let id = face.targetId {
+                HStack(spacing: Theme.s12) {
+                    ThemeField(
+                        placeholder: "New name for \(face.title)",
+                        text: Binding(get: { model.renameDraft }, set: { model.renameDraft = $0 }),
+                        onSubmit: { model.renamePhone(id: id) },
+                        symbol: "pencil"
+                    )
+                    ThemeButton("Rename phone", height: 40) { model.renamePhone(id: id) }
+                        .disabled(model.renameDraft.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
             }
         }
     }
@@ -210,8 +224,31 @@ extension DeskDetail {
 
     private var detailsCard: some View {
         ThemeCard {
-            ThemeCardHeader(title: "Details") { EmptyView() }
-            if model.addressChoices.count > 1 {
+            ThemeCardHeader(title: "Paired phones") { EmptyView() }
+            if model.phoneList.isEmpty {
+                Text("No phone is paired with this Mac.")
+                    .font(Theme.body)
+                    .foregroundStyle(Theme.secondary)
+            }
+            ForEach(model.phoneList) { phone in
+                HStack(spacing: Theme.s8) {
+                    ThemeWell(symbol: "iphone.gen3")
+                    Text(phone.name).font(Theme.rowTitle).foregroundStyle(Theme.text).lineLimit(1)
+                    Text(model.deviceLine(phone))
+                        .font(Theme.caption)
+                        .foregroundStyle(model.deviceLine(phone) == DeviceLine.connected ? Theme.connected : Theme.secondary)
+                        .lineLimit(1)
+                    if phone.id == model.liveDeviceId, pairedName != nil {
+                        ThemeTag(text: "Linked", kind: .mint)
+                    }
+                    Spacer(minLength: Theme.s8)
+                    ThemeButton("Forget", height: 32, access: "Forget \(phone.name)") { model.forgetSaved(phone.id) }
+                }
+            }
+            if !model.phoneList.isEmpty {
+                ForgetAllButton(model: model)
+            }
+            if model.pairingOpen && model.addressChoices.count > 1 {
                 Picker("Address in the QR", selection: Binding(get: { model.chosenAddress }, set: { model.chosenAddress = $0 })) {
                     ForEach(model.addressChoices, id: \.self) { Text($0).tag($0) }
                 }
@@ -220,41 +257,25 @@ extension DeskDetail {
                 .frame(maxWidth: 360)
                 .accessibilityLabel("Address in the QR")
             }
-            if !model.pairedSummary.isEmpty {
-                Text("Paired phones: \(model.pairedSummary)")
-                    .font(Theme.body)
-                    .foregroundStyle(Theme.text)
-            }
-            ForEach(model.phoneList) { phone in
-                HStack(spacing: Theme.s8) {
-                    ThemeWell(symbol: "iphone.gen3")
-                    Text(phone.name).font(Theme.rowTitle).foregroundStyle(Theme.text)
-                    Text(model.deviceLine(phone))
-                        .font(Theme.caption)
-                        .foregroundStyle(model.deviceLine(phone) == DeviceLine.connected ? Theme.connected : Theme.secondary)
-                    if phone.id == model.liveDeviceId {
-                        ThemeTag(text: "Linked", kind: .mint)
-                    }
-                    Spacer()
-                    ThemeButton("Forget", height: 32, access: "Forget \(phone.name)") { model.forgetSaved(phone.id) }
-                }
-            }
-            if !model.phoneList.isEmpty {
-                ForgetAllButton(model: model)
-            }
-            Text("If this Mac key changed, forget the phone and scan the QR again. That is the safe re-pair.")
+            ThemeDivider()
+            Text(DeviceHelp.keyChanged)
                 .font(Theme.caption)
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(pairingText(model))
-                .font(Theme.caption)
-                .foregroundStyle(Theme.secondary)
-                .textSelection(.enabled)
-                .lineLimit(3)
-            Text("Key \(model.fingerprint)")
-                .font(Theme.caption)
-                .foregroundStyle(Theme.secondary)
-                .textSelection(.enabled)
+            if let link = DeviceHelp.pairingLink(open: model.pairingOpen, pin: model.pin, text: pairingText(model)) {
+                Text(link)
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.secondary)
+                    .textSelection(.enabled)
+                    .lineLimit(3)
+            }
+            if !model.fingerprint.isEmpty {
+                Text("Mac key \(model.fingerprint)")
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.secondary)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -442,5 +463,30 @@ struct ResetBridgeButton: View {
             } message: {
                 Text("This removes the saved phone, the settings, and the pairing keys.")
             }
+    }
+}
+
+/// Words and rules for the Devices details box. Pure, so tests can check them.
+enum DeviceHelp {
+    static let keyChanged = "If this Mac key changed, forget the phone, press Pair new phone, and scan the new QR on the phone."
+
+    /// The pairing link shows only while pairing is open and has a real PIN. Never with an empty pin=.
+    static func pairingLink(open: Bool, pin: String, text: String) -> String? {
+        guard open, !pin.isEmpty, !text.hasSuffix("pin=") else { return nil }
+        return text
+    }
+}
+
+extension LinkModel {
+    /// What the Devices card shows, from the same fields the page reads.
+    func devicesFace(battery: String) -> DevicesFace {
+        var connected: String?
+        if case .paired(let name) = phase { connected = name }
+        return DevicesFace.make(
+            connectedName: connected,
+            phones: phoneList.map { (id: $0.id, name: $0.name) },
+            liveDeviceId: liveDeviceId,
+            battery: battery
+        )
     }
 }

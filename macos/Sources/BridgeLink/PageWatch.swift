@@ -36,6 +36,7 @@ struct HomeWatch<Page: View>: View {
         [
             String(describing: session.phase),
             session.phoneBattery,
+            String(session.phoneList.count),
             session.addresses,
             session.chosenAddress,
             String(session.listenPort),
@@ -99,8 +100,28 @@ struct DeviceWatch<Page: View>: View {
     @ViewBuilder let page: () -> Page
 
     var body: some View {
-        page().environment(\.pageStamp, "\(session.pairingOpen)\(session.pin)\(session.pinLeft)\(session.matchCode)\(session.phoneList.count)\(session.fingerprint)\(session.pairedSummary)\(session.chosenAddress)\(settings.renameDraft.count)")
+        page().environment(\.pageStamp, deviceStamp(session, settings))
     }
+}
+
+/// Everything the Devices page shows. Before 1.3.4 the link phase and the phone battery were missing,
+/// so the card could keep "Connected" or an old battery after the phone dropped.
+@MainActor
+func deviceStamp(_ session: LinkSessionStore, _ settings: SettingsArea) -> String {
+    [
+        String(describing: session.phase),
+        session.phoneBattery,
+        String(session.pairingOpen),
+        session.pin,
+        String(session.pinLeft),
+        session.matchCode,
+        session.phoneList.map { $0.id + ":" + $0.name }.joined(separator: ","),
+        session.fingerprint,
+        session.chosenAddress,
+        String(session.addressChoices.count),
+        String(session.listenPort),
+        String(settings.renameDraft.count),
+    ].joined(separator: "|")
 }
 
 struct SettingsWatch<Page: View>: View {
@@ -159,6 +180,6 @@ struct PopoverWatch<Page: View>: View {
     @ViewBuilder let page: () -> Page
 
     var body: some View {
-        page().environment(\.pageStamp, "\(session.phase)\(session.phoneBattery)\(session.phoneSignal)\(session.phonePause)\(notes.latestNote)\(settings.menuBattery)\(media.nowPlaying)")
+        page().environment(\.pageStamp, "\(session.phase)\(session.phoneList.count)\(session.phoneBattery)\(session.phoneSignal)\(session.phonePause)\(notes.latestNote)\(settings.menuBattery)\(media.nowPlaying)")
     }
 }
