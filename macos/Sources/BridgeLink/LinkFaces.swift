@@ -11,6 +11,10 @@ extension LinkModel {
         get { session.pinLeft }
         set { session.pinLeft = newValue }
     }
+    var pairingOpen: Bool {
+        get { session.pairingOpen }
+        set { session.pairingOpen = newValue }
+    }
     var matchCode: String {
         get { session.matchCode }
         set { session.matchCode = newValue }

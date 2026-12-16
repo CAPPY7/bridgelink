@@ -12,7 +12,9 @@ On the Mac, the setup window also explains Finder. Right-click a file, then Quic
 
 ## Day to day
 
-- Pair on the same Wi-Fi. Scan the Mac QR. That is the first button on the phone. The code lasts 2 minutes.
+- Pair on the same Wi-Fi. On the Mac, open Devices and press Pair new phone. The QR code shows for 2 minutes. Scan it on the phone. That is the first button on the phone. Pairing closes after one phone pairs, after 2 minutes, or when you press Cancel. While it is closed, the Mac ignores phones that are not paired.
+- The phone shows the Mac address and the whole Mac key before you pair. Only pair with a Mac you are looking at right now.
+- When a new phone pairs, the Mac shows a notification. If it was not you, click Remove this phone. Forget all phones, under the phone list on the Mac, removes every phone after you confirm.
 - Send a note, a link, or files either way. Drop files on the Mac window or the menu-bar icon.
 - Clipboard stays off until you turn it on. A mode you already chose is kept. Passwords and card numbers are skipped. Clipboard history is a separate switch, off until you turn it on.
 - Notifications can mirror, with reply when the phone app allows it. Texts can be read and sent from the Mac after you allow SMS. Files stay with files. There is no combined list.

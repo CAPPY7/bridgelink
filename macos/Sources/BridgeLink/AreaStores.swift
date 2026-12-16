@@ -8,6 +8,8 @@ final class LinkSessionStore: ObservableObject {
     @Published var pin = ""
     @Published var pinLeft = 120
     @Published var matchCode = ""
+    /// Pairing mode. The QR and PIN show only while this is on.
+    @Published var pairingOpen = false
     @Published var phase: Phase = .idle { didSet { onPhase?() } }
     @Published var addresses = ""
     @Published var addressChoices: [String] = []

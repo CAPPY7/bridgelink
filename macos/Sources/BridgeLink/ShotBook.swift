@@ -18,6 +18,7 @@ enum ShotBook {
             "Waiting for the phone.",
         ]
         model.pin = "482913"
+        model.pairingOpen = true
         model.pinLeft = 90
         model.fingerprint = "ab12cd34ef56"
         model.addresses = "192.168.1.20"
@@ -155,6 +156,7 @@ enum ShotBook {
             "Listening for a phone",
         ]
         model.pin = "482913"
+        model.pairingOpen = true
         model.pinLeft = 45
         model.fingerprint = "ab12cd34ef56"
         model.addresses = "192.168.1.109"

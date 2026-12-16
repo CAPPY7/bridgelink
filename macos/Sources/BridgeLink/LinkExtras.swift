@@ -175,6 +175,21 @@ extension LinkModel {
         return true
     }
 
+    /// Security banners (new phone paired, blocked address). Tests catch them with alertSink.
+    func postAlert(_ alert: MacAlert) {
+        if let alertSink {
+            alertSink(alert)
+            return
+        }
+        ensureNoteCategories()
+        let content = UNMutableNotificationContent()
+        content.title = alert.title
+        content.body = alert.body
+        if !alert.category.isEmpty { content.categoryIdentifier = alert.category }
+        content.userInfo = alert.info
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: alert.id, content: content, trigger: nil))
+    }
+
     func notify(_ title: String, _ body: String) {
         postNote(key: "", title: title, body: body, reply: false)
     }
@@ -218,7 +233,9 @@ extension LinkModel {
         let note = UNNotificationCategory(identifier: "bridgelink.reply", actions: [reply], intentIdentifiers: [], options: [])
         let decline = UNNotificationAction(identifier: "decline", title: "Decline", options: [])
         let call = UNNotificationCategory(identifier: "bridgelink.call", actions: [decline], intentIdentifiers: [], options: [])
-        UNUserNotificationCenter.current().setNotificationCategories([file, note, call])
+        let remove = UNNotificationAction(identifier: MacAlert.removeAction, title: "Remove this phone", options: [.destructive])
+        let newPhone = UNNotificationCategory(identifier: MacAlert.newPhone, actions: [remove], intentIdentifiers: [], options: [])
+        UNUserNotificationCenter.current().setNotificationCategories([file, note, call, newPhone])
     }
 
     func notifySaved(_ name: String, _ url: URL, opened: Bool) {
@@ -262,4 +279,16 @@ extension LinkModel {
             return "unknown"
         }
     }
+}
+
+/// A Mac banner about pairing safety.
+struct MacAlert: Equatable {
+    static let newPhone = "bridgelink.newphone"
+    static let removeAction = "removephone"
+    static let deviceKey = "removeDevice"
+    var id: String
+    var title: String
+    var body: String
+    var category: String
+    var info: [String: String]
 }

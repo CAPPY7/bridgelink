@@ -219,6 +219,8 @@ final class Laser {
 
 /// A big shared file arrives as file_begin / file_chunk / file_end and is checked with the normal sha256.
 final class FolderSink {
+    /// At most this many shared-folder files arrive at once.
+    static let maxOpen = 4
     private let flags: FolderFlags
     private let lock = NSLock()
     private var incoming: [String: IncomingFile] = [:]
@@ -263,9 +265,19 @@ final class FolderSink {
         }
     }
 
+    /// Files still arriving. Tests read it.
+    func openCount() -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return incoming.count
+    }
+
     private func beginNow(_ id: String, _ path: String, _ size: Int) -> Bool {
         guard flags.allows() else { return false }
         guard StageFive.folderUsesChunks(Int64(size)), let file = IncomingFile(id: id, name: path, size: size) else { return false }
+        // The same id again (the phone started this file over): close and drop the old handle first.
+        if has(id) { dropNow(id) }
+        if openCount() >= FolderSink.maxOpen { return false }
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("bridgelink-folder-\(id)")
         FileManager.default.createFile(atPath: tmp.path, contents: nil)
         guard let handle = try? FileHandle(forWritingTo: tmp) else { return false }

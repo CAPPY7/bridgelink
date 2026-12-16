@@ -102,9 +102,10 @@ final class LinkModel: ObservableObject {
     var lastMedia = ""
     /// Message types this process asked send() to write. The socket may still be down.
     var sent: [String] = []
-    var pending: NWConnection?
-    var pendingID = UUID()
+    /// Every connection that has not paired yet, by its own id. A newer one never replaces an older one.
     var pendingLinks: [UUID: NWConnection] = [:]
+    /// The address of each waiting connection, for the per-address cap.
+    var pendingIPs: [UUID: String] = [:]
     var pendingSet = PendingSet()
     var liveID = UUID()
     let queue = DispatchQueue(label: "app.bridgelink.mac")
@@ -121,20 +122,29 @@ final class LinkModel: ObservableObject {
     var sasMacConfirmed = false
     var sasPhoneCode: String?
     var sasFails = 0
+    /// The code that was on screen when this Mac tapped Codes match. Empty until then.
+    var sasConfirmedCode = ""
     var gate: PairingGate
+    /// Pairing mode. Off by default; Pair new phone opens it for two minutes.
+    var pairWindow = PairWindow()
+    var lastClosedNoteMs: Int64 = 0
+    /// Last time a blocked-address banner was shown, per address.
+    var blockAlerted: [String: Int64] = [:]
+    /// Tests set this to see Mac banners. swift test has no app bundle, so the real center cannot run there.
+    var alertSink: ((MacAlert) -> Void)?
     var gateStarted = Int64(Date().timeIntervalSince1970 * 1000)
 
     init() {
         folderSink = FolderSink(flags: folderFlags)
-        let token = PairingGate.newToken()
-        gate = PairingGate(token: token, now: Int64(Date().timeIntervalSince1970 * 1000))
+        // Pairing starts closed: this gate expired long ago, and no PIN is shown.
+        gate = PairingGate(token: PairingGate.newToken(), now: 0)
         session.onPhase = { [weak self] in self?.refreshFolderWatchFromPhase() }
         fileArea.onFolder = { [weak self] in
             guard let self else { return }
             self.folderFlags.update(on: self.fileArea.folderOn, paused: self.fileArea.folderPaused)
             self.refreshFolderWatch()
         }
-        pin = token
+        pin = ""
         loadBook()
         let saved = HistoryFile.load(from: historyURL())
         if !saved.isEmpty {
@@ -152,26 +162,61 @@ final class LinkModel: ObservableObject {
         armSilenceClock()
     }
 
+    /// A fresh PIN. It also restarts the two-minute pairing window.
     func newPin() {
         let token = PairingGate.newToken()
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
         pin = token
         pinLeft = 120
-        gateStarted = Int64(Date().timeIntervalSince1970 * 1000)
-        gate = PairingGate(token: token, now: gateStarted)
+        gateStarted = now
+        gate = PairingGate(token: token, now: now)
+        pairWindow.open(now: now)
+        session.pairingOpen = true
         if case .paired = phase {} else { phase = .listening }
         note("New PIN. Phones that are already paired stay linked.")
     }
 
-    func confirmMatch() {
-        guard sasConnectionID != nil else {
+    /// The Pair new phone button.
+    func openPairing() {
+        newPin()
+        note(PairWords.opened)
+    }
+
+    /// Cancel, the two-minute timeout, or one new phone paired. The PIN stops working at once.
+    func closePairing(_ why: String) {
+        pairWindow.close()
+        session.pairingOpen = false
+        gate = PairingGate(token: PairingGate.newToken(), now: 0)
+        pin = ""
+        pinLeft = 0
+        if let sid = sasConnectionID, sid != liveID {
+            pendingLinks[sid]?.cancel()
+            finishPending(sid)
+        }
+        clearSas()
+        note(why)
+    }
+
+    func pairingIsOpen(now: Int64 = Int64(Date().timeIntervalSince1970 * 1000)) -> Bool {
+        pairWindow.isOpen(now: now)
+    }
+
+    /// The Codes match button. It confirms only the match-code connection and only the code that was on screen.
+    func confirmMatch(shown: String) {
+        guard let sid = sasConnectionID, let connection = pendingLinks[sid] else {
             note("No phone is waiting to match a code.")
             return
         }
-        sasMacConfirmed = true
-        note("This Mac confirmed \(matchCode). Confirm the same code on the phone.")
-        if let connection = pending, let id = sasConnectionID {
-            finishSas(connection: connection, id: id)
+        guard !sasExpected.isEmpty, !shown.isEmpty, constantTimeEquals(shown, sasExpected) else {
+            sasMacConfirmed = false
+            sasConfirmedCode = ""
+            note("The match code changed. Check both screens again.")
+            return
         }
+        sasMacConfirmed = true
+        sasConfirmedCode = shown
+        note("This Mac confirmed \(shown). Confirm the same code on the phone.")
+        finishSas(connection: connection, id: sid)
     }
 
     func forget() {

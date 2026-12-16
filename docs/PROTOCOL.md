@@ -158,6 +158,21 @@ A correct PIN returns a long `token`. The phone stores that token in encrypted p
 
 The Mac does not drop an already paired phone when a new connection fails the PIN.
 
+Pairing mode (1.3.3). Pairing is closed by default. The Mac opens it only when the user presses "Pair new phone", and closes it after 2 minutes, after one phone pairs, or on Cancel. The QR code and PIN exist only while it is open.
+
+The Mac picks a route for each `hello`, in this order:
+
+1. The token matches a saved phone: connect. This works whether pairing is open or closed.
+2. Pairing is closed: drop the connection with no reply. A wrong token still counts as a failure.
+3. A token that does not match: error `bad_token`.
+4. A match-code `commit` while another match-code pairing is running: error `pair_busy`.
+5. A match-code `commit`: start the match code.
+6. Otherwise a PIN `proof`.
+
+Waiting connections (not yet past hello) are kept by connection id. At most 4 in total and 2 per address. Each is dropped after 10 seconds without a hello. 3 failures from one address block it for 60 seconds; the Mac shows one notification when a block starts. Log lines show the address, never the token.
+
+"Codes match" confirms only the connection that showed the match code, and only the exact code on screen. A new code clears it. A new phone is saved only after it connects.
+
 The Mac keeps the TLS identity in the login keychain so the fingerprint does not change on restart.
 
 ## Transport

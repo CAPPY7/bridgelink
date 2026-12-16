@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased (1.3.3)
+
+Security round. Not yet tested on a phone or a Mac.
+
+- Mac pairing mode. Pairing is now closed by default. Press "Pair new phone" on the Mac to open it. It closes after 2 minutes, after one phone pairs, or when you press Cancel. While it is closed, the Mac shows no QR code or PIN, and it silently drops any connection that has no valid saved token (no PIN, no match code, no reply). The Mac shows "Pairing is closed". Phones that are already paired reconnect as before.
+- A new connection can no longer push out a phone that is still saying hello. The Mac keeps every waiting connection by its own id, so a paired phone's token hello works even when other connections are open. At most 2 waiting connections per address (4 in total), still dropped after 10 seconds. Closed connections are always removed from the waiting list (this list used to leak).
+- Match code: only one match-code pairing at a time (a second phone gets `pair_busy`). "Codes match" on the Mac now confirms that exact connection and the exact code on screen; if the code changes, the confirmation is cleared. The new phone is saved only after it is really connected.
+- A Mac notification shows when a new phone pairs, with a "Remove this phone" button. A new "Forget all phones" button (with a confirm) is under the phone list.
+- The Mac log line for a wrong token shows the address, never the token. A Mac notification shows when an address is blocked after 3 failures, once per block (and at most once per 30 minutes per address).
+- Incoming files on the Mac: at most 4 at the same time. A repeated file id closes the old half-file first.
+- Android: the pair question shows every Mac address in the link, the whole 64-character Mac key, and "Only pair with a Mac you are looking at right now."
+- Android: the empty test-only screen in the release app is no longer open to other apps (`exported="false"`).
+- New tests: `SecurityRoundTests` (Mac), `SecurityRoundTest` (Android).
+
 ## 1.3.2
 
 Fixes for the five problems the owner found in 1.3.1. Build 31. Not yet tested on a phone or a Mac.

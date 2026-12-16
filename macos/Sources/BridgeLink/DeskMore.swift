@@ -160,33 +160,51 @@ extension DeskDetail {
 
     private var pairCard: some View {
         ThemeCard(pad: 20) {
-            ThemeCardHeader(title: "Pair a new phone") { ThemeTag(text: "PIN", symbol: "lock", kind: .indigo) }
-            HStack {
-                Spacer(minLength: Theme.s0)
-                qrTile
-                Spacer(minLength: Theme.s0)
+            ThemeCardHeader(title: "Pair a new phone") {
+                ThemeTag(text: model.pairingOpen ? "Open" : "Closed", symbol: "lock", kind: model.pairingOpen ? .indigo : .plain)
             }
-            Text("Pairing PIN").font(Theme.caption).foregroundStyle(Theme.secondary)
-            Text(groupedCode(model.pin))
-                .font(Theme.pin)
-                .foregroundStyle(Theme.text)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .accessibilityLabel("Pairing PIN \(groupedCode(model.pin))")
-            Text("Expires in \(model.pinLeft) seconds")
-                .font(Theme.listen)
-                .foregroundStyle(Theme.warning)
-            Text("Scan this QR on the phone. That is the safe way to pair. If a phone stops linking, forget it and scan again.")
-                .font(Theme.caption)
-                .foregroundStyle(Theme.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            if !model.matchCode.isEmpty {
-                Text("Match code \(groupedCode(model.matchCode))")
-                    .font(Theme.statusTitle)
+            if model.pairingOpen {
+                HStack {
+                    Spacer(minLength: Theme.s0)
+                    qrTile
+                    Spacer(minLength: Theme.s0)
+                }
+                Text("Pairing PIN").font(Theme.caption).foregroundStyle(Theme.secondary)
+                Text(groupedCode(model.pin))
+                    .font(Theme.pin)
                     .foregroundStyle(Theme.text)
-                ThemeButton("Codes match", kind: .accent, expands: false) { model.confirmMatch() }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .accessibilityLabel("Pairing PIN \(groupedCode(model.pin))")
+                Text("Pairing closes in \(model.pinLeft) seconds")
+                    .font(Theme.listen)
+                    .foregroundStyle(Theme.warning)
+                Text("Scan this QR on the phone. That is the safe way to pair. Pairing closes after one phone is added.")
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !model.matchCode.isEmpty {
+                    let shown = model.matchCode
+                    Text("Match code \(groupedCode(shown))")
+                        .font(Theme.statusTitle)
+                        .foregroundStyle(Theme.text)
+                    ThemeButton("Codes match", kind: .accent, expands: false) { model.confirmMatch(shown: shown) }
+                }
+                HStack(spacing: Theme.s8) {
+                    ThemeButton("New PIN", symbol: "arrow.clockwise", kind: .accent, expands: true) { model.newPin() }
+                    ThemeButton("Cancel", expands: false) { model.closePairing(PairWords.cancelled) }
+                }
+            } else {
+                Text(PairWords.closed)
+                    .font(Theme.body)
+                    .foregroundStyle(Theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Phones you already paired still connect. Strangers on the same Wi-Fi cannot pair while this is closed.")
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                ThemeButton("Pair new phone", symbol: "qrcode", kind: .accent, expands: true) { model.openPairing() }
             }
-            ThemeButton("New PIN", symbol: "arrow.clockwise", kind: .accent, expands: true) { model.newPin() }
         }
     }
 
@@ -220,6 +238,9 @@ extension DeskDetail {
                     Spacer()
                     ThemeButton("Forget", height: 32, access: "Forget \(phone.name)") { model.forgetSaved(phone.id) }
                 }
+            }
+            if !model.phoneList.isEmpty {
+                ForgetAllButton(model: model)
             }
             Text("If this Mac key changed, forget the phone and scan the QR again. That is the safe re-pair.")
                 .font(Theme.caption)
@@ -389,6 +410,22 @@ extension DeskDetail {
                 ThemeButton("Quit", expands: false) { model.quit() }
             }
         }
+    }
+}
+
+struct ForgetAllButton: View {
+    var model: LinkModel
+    @State private var confirm = false
+
+    var body: some View {
+        ThemeButton("Forget all phones", kind: .danger, expands: false) { confirm = true }
+            .accessibilityLabel("Forget all phones")
+            .confirmationDialog("Forget all phones?", isPresented: $confirm, titleVisibility: .visible) {
+                Button("Forget all phones", role: .destructive) { model.forgetAllPhones() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Every phone must pair again with Pair new phone.")
+            }
     }
 }
 

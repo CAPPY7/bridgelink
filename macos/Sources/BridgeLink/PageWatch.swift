@@ -99,7 +99,7 @@ struct DeviceWatch<Page: View>: View {
     @ViewBuilder let page: () -> Page
 
     var body: some View {
-        page().environment(\.pageStamp, "\(session.pin)\(session.pinLeft)\(session.matchCode)\(session.phoneList.count)\(session.fingerprint)\(session.pairedSummary)\(session.chosenAddress)\(settings.renameDraft.count)")
+        page().environment(\.pageStamp, "\(session.pairingOpen)\(session.pin)\(session.pinLeft)\(session.matchCode)\(session.phoneList.count)\(session.fingerprint)\(session.pairedSummary)\(session.chosenAddress)\(settings.renameDraft.count)")
     }
 }
 

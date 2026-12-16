@@ -257,6 +257,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
            let typed = response as? UNTextInputNotificationResponse {
             let key = response.notification.request.content.userInfo["key"] as? String ?? ""
             model.replyFromBanner(key, typed.userText)
+        } else if response.actionIdentifier == MacAlert.removeAction {
+            // "Remove this phone" on the New phone paired banner.
+            let device = response.notification.request.content.userInfo[MacAlert.deviceKey] as? String ?? ""
+            if !device.isEmpty { model.forgetSaved(device) }
         } else if response.actionIdentifier == "decline" {
             let key = response.notification.request.content.userInfo["key"] as? String ?? ""
             model.declineCall(key)

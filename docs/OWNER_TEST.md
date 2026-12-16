@@ -548,4 +548,35 @@ Install the new phone app and the new Mac app first. Connect them as usual.
    1. On phone A, tap Forget this Mac.
    2. Pass if phone B still connects to the Mac without pairing again.
 
+## 22. Version 1.3.3 checks (pairing mode)
+
+Install the new phone app and the new Mac app first.
+
+1. Pairing is closed at first.
+   1. On the Mac, open BridgeLink, then Devices.
+   2. Pass if there is no QR code and no PIN, the text says "Pairing is closed", and there is a Pair new phone button.
+2. Already paired phone still connects.
+   1. With pairing closed, open BridgeLink on a phone that was paired before.
+   2. Pass if it connects without pairing again.
+3. Pair a new phone.
+   1. On the Mac, press Pair new phone. Pass if a QR code, a PIN, and "Pairing closes in ... seconds" appear.
+   2. On the phone, scan the QR. Pass if the pair question shows the Mac address, a long key (64 letters and numbers), and "Only pair with a Mac you are looking at right now."
+   3. Tap Pair. Pass if the phone connects, the QR code goes away on the Mac, and a Mac notification says "New phone paired".
+4. Remove this phone.
+   1. On that notification, click Remove this phone (hover over it, or open Options).
+   2. Pass if the phone is no longer in the Mac phone list and has to pair again.
+5. Pairing closes by itself.
+   1. Press Pair new phone, then wait 2 minutes without pairing.
+   2. Pass if the QR code goes away and the Mac says "Pairing closed after 2 minutes".
+   3. Press Pair new phone again, then press Cancel. Pass if the QR code goes away at once.
+6. Closed pairing ignores strangers.
+   1. With pairing closed, on a second phone that is not paired, try to pair with an old QR link or a PIN.
+   2. Pass if the Mac does not ask anything, does not pair, and shows "Pairing is closed".
+7. Match code (no QR key).
+   1. Press Pair new phone, and pair a phone with the match code instead of the QR.
+   2. Pass if both screens show the same code and pairing works after you press Codes match on the Mac and the phone.
+8. Forget all phones.
+   1. Under the phone list on the Mac, press Forget all phones, then confirm.
+   2. Pass if the list is empty and every phone has to pair again.
+
 Write Pass or Fail next to each number, with a short note if something looks wrong.

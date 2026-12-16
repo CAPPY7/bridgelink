@@ -159,16 +159,21 @@ extension LinkModel {
         clock.schedule(deadline: .now() + 1, repeating: 1)
         clock.setEventHandler { [weak self] in
             Task { @MainActor in
-                guard let self else { return }
-                if self.pinLeft <= 1 {
-                    self.newPin()
-                } else {
-                    self.pinLeft -= 1
-                }
+                self?.pinTick(now: Int64(Date().timeIntervalSince1970 * 1000))
             }
         }
         pinClock = clock
         clock.resume()
+    }
+
+    /// One second of pairing mode. It closes by itself after two minutes; it never renews on its own.
+    func pinTick(now: Int64) {
+        guard session.pairingOpen else { return }
+        if !pairWindow.isOpen(now: now) {
+            closePairing(PairWords.timedOut)
+            return
+        }
+        pinLeft = pairWindow.secondsLeft(now: now)
     }
 
     func armSilenceClock() {
@@ -201,17 +206,11 @@ extension LinkModel {
     func accept(_ connection: NWConnection) {
         let now = Int64(Date().timeIntervalSince1970 * 1000)
         let ip = Self.endpointHost(connection)
-        if !pendingGate.admit(ip: ip, openCount: pendingCount, now: now) {
+        guard let id = admitPending(connection, ip: ip, now: now) else {
             connection.cancel()
             note("Refused an extra connection so a real phone can still pair.")
             return
         }
-        let id = UUID()
-        pendingCount += 1
-        pendingID = id
-        pending = connection
-        pendingLinks[id] = connection
-        pendingSet.add(id.uuidString)
         connection.stateUpdateHandler = { [weak self] state in
             Task { @MainActor in
                 guard let self, self.pendingSet.contains(id.uuidString), self.liveID != id else { return }
@@ -244,14 +243,26 @@ extension LinkModel {
         }
     }
 
+    /// Puts a new connection on the waiting list under its own id. Nil when the total cap (4),
+    /// the per-address cap (2), or an address block says no. Nothing here replaces another waiting connection.
+    func admitPending(_ connection: NWConnection, ip: String, now: Int64) -> UUID? {
+        let fromIP = pendingIPs.values.filter { $0 == ip }.count
+        if !pendingGate.admit(ip: ip, openCount: pendingSet.count, openFromIP: fromIP, now: now) { return nil }
+        let id = UUID()
+        pendingLinks[id] = connection
+        pendingIPs[id] = ip
+        pendingSet.add(id.uuidString)
+        pendingCount = pendingSet.count
+        return id
+    }
+
+    /// Takes one id off the waiting list. Safe to call twice, and for an id that was promoted.
     func finishPending(_ id: UUID) {
         pendingLinks.removeValue(forKey: id)
-        if pendingSet.remove(id.uuidString) {
-            pendingCount = pendingSet.count
-        }
-        if pendingID == id {
-            pending = pendingLinks.values.first
-        }
+        pendingIPs.removeValue(forKey: id)
+        _ = pendingSet.remove(id.uuidString)
+        pendingCount = pendingSet.count
+        if sasConnectionID == id { clearSas() }
     }
 
     func receive(_ connection: NWConnection, id: UUID, buffer: FrameBuffer) {
@@ -286,7 +297,8 @@ extension LinkModel {
                     self.handle(message, connection: connection, id: id, pending: stillPending)
                 }
                 if isComplete || error != nil {
-                    if self.pendingSet.contains(id.uuidString) && self.liveID != id { self.finishPending(id) }
+                    // Always clear the id, live or not, so the waiting count can never fill up with old links.
+                    self.finishPending(id)
                     if self.liveID == id {
                         self.live = nil
                         MacInput.releaseHeld()

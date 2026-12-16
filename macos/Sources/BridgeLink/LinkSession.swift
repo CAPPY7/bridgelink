@@ -22,51 +22,77 @@ extension LinkModel {
             let token = envelope.text("token")
             let proof = envelope.text("proof")
             let name = envelope.text("name").isEmpty ? "Phone" : envelope.text("name")
-            if !token.isEmpty, let device = book.match(token: token) {
-                book.touch(id: device.id, now: now)
-                saveBook()
-                promote(connection, id: id, name: device.name, token: token, deviceId: device.id)
+            let ip = Self.endpointHost(connection)
+            let device = token.isEmpty ? nil : book.match(token: token)
+            let sasBusy = sasConnectionID.map { $0 != id && pendingLinks[$0] != nil } ?? false
+            let route = HelloRoute.decide(
+                tokenMatched: device != nil,
+                hasToken: !token.isEmpty,
+                hasProof: !proof.isEmpty,
+                hasCommit: !envelope.text("commit").isEmpty,
+                pairingOpen: pairingIsOpen(now: now),
+                sasBusy: sasBusy
+            )
+            switch route {
+            case .token:
+                guard let device else { return }
+                if promote(connection, id: id, name: device.name, token: token, deviceId: device.id) {
+                    book.touch(id: device.id, now: now)
+                    saveBook()
+                }
                 DiagRing.add("hello result=token ok")
-                return
-            }
-            if !token.isEmpty {
-                pendingGate.fail(ip: Self.endpointHost(connection), now: now)
+            case .closed:
+                // No reply and no prompt. A stranger learns nothing. The token itself is never logged.
+                if !token.isEmpty {
+                    failFrom(ip: ip, now: now)
+                    DiagRing.add("hello result=bad_token ip=\(ip)")
+                } else {
+                    DiagRing.add("hello result=closed ip=\(ip)")
+                }
+                connection.cancel()
+                finishPending(id)
+                if now - lastClosedNoteMs > 30_000 {
+                    lastClosedNoteMs = now
+                    note(PairWords.dropped)
+                }
+            case .badToken:
+                failFrom(ip: ip, now: now)
                 send(type: "error", payload: ["code": "bad_token", "body": "This phone is not paired"], on: connection)
-                DiagRing.add("hello result=bad_token")
+                DiagRing.add("hello result=bad_token ip=\(ip)")
                 connection.cancel()
                 finishPending(id)
                 note("Rejected an unknown phone. Paired phones stay linked.")
-                return
-            }
-            let phoneCommit = envelope.text("commit")
-            if proof.isEmpty && !phoneCommit.isEmpty {
+            case .sasBusy:
+                send(type: "error", payload: ["code": "pair_busy", "body": PairWords.busy], on: connection)
+                connection.cancel()
+                finishPending(id)
+                note("A second phone tried to pair during a match code. It was refused.")
+            case .sasStart:
                 let macNonce = UUID().uuidString.replacingOccurrences(of: "-", with: "")
                 sasConnectionID = id
-                sasPhoneCommit = phoneCommit
+                sasPhoneCommit = envelope.text("commit")
                 sasMacNonce = macNonce
                 sasPhoneNonce = ""
                 sasName = name
                 sasExpected = ""
                 sasMacConfirmed = false
+                sasConfirmedCode = ""
                 sasPhoneCode = nil
                 sasFails = 0
                 matchCode = ""
                 send(type: "sas", payload: ["commit": sasCommit(macNonce)], on: connection)
                 note("Phone started a match. The code appears after both sides commit.")
-                return
-            }
-            let expected = pairingProof(pin: pin, fingerprint: fingerprint)
-            if !proof.isEmpty && gate.observe(matched: constantTimeEquals(expected, proof), now: now) {
-                let issued = UUID().uuidString.replacingOccurrences(of: "-", with: "")
-                let device = book.remember(name: name, token: issued, now: now)
-                saveBook()
-                promote(connection, id: id, name: name, token: issued, deviceId: device.id)
-            } else {
-                pendingGate.fail(ip: Self.endpointHost(connection), now: now)
-                send(type: "error", payload: ["code": "bad_proof", "body": "Wrong or expired PIN"], on: connection)
-                connection.cancel()
-                finishPending(id)
-                note("Rejected a PIN. Paired phones stay linked.")
+            case .pinProof:
+                let expected = pairingProof(pin: pin, fingerprint: fingerprint)
+                if !proof.isEmpty && gate.observe(matched: constantTimeEquals(expected, proof), now: now) {
+                    pairNew(connection, id: id, name: name, now: now)
+                } else {
+                    failFrom(ip: ip, now: now)
+                    send(type: "error", payload: ["code": "bad_proof", "body": "Wrong or expired PIN"], on: connection)
+                    connection.cancel()
+                    finishPending(id)
+                    note("Rejected a PIN. Paired phones stay linked.")
+                }
             }
             return
         }
@@ -83,7 +109,13 @@ extension LinkModel {
             }
             sasPhoneNonce = revealed
             send(type: "sas_reveal", payload: ["nonce": sasMacNonce], on: connection)
-            sasExpected = sasCode(macFingerprint: fingerprint, phoneNonce: revealed, macNonce: sasMacNonce)
+            let code = sasCode(macFingerprint: fingerprint, phoneNonce: revealed, macNonce: sasMacNonce)
+            if code != sasExpected {
+                // A new code on screen: an earlier Codes match tap does not carry over.
+                sasMacConfirmed = false
+                sasConfirmedCode = ""
+            }
+            sasExpected = code
             matchCode = sasExpected
             note("Match code \(sasExpected). Tap Codes match on both screens.")
             return
@@ -345,21 +377,16 @@ extension LinkModel {
         }
     }
 
-    func promote(_ connection: NWConnection, id: UUID, name: String, token: String, deviceId: String) {
-        guard pendingID == id || liveID == id else { return }
-        if !SecondPhone.allow(liveDeviceId, deviceId, live != nil && liveID != id) {
-            send(type: "error", payload: ["code": "busy", "body": "Another phone is connected"], on: connection)
-            connection.cancel()
-            finishPending(id)
-            note("Another phone tried to connect. This one stays paired.")
-            return
-        }
+    /// Makes a waiting connection the live link. Looks the id up in the waiting list, so a newer
+    /// connection never blocks an older one. Returns false when it did not happen.
+    @discardableResult
+    func promote(_ connection: NWConnection, id: UUID, name: String, token: String, deviceId: String) -> Bool {
+        guard promoteAllowed(connection, id: id, deviceId: deviceId) else { return false }
         live?.cancel()
         liveID = id
         live = connection
         liveDeviceId = deviceId
-        pending = nil
-        pendingCount = max(0, pendingCount - 1)
+        finishPending(id)
         phase = .paired(name)
         clearLeaveLock()
         send(type: "paired", payload: ["token": token, "deviceId": deviceId], on: connection)
@@ -372,25 +399,57 @@ extension LinkModel {
         sawMacBattery = BatteryResend.sawAfterNewLink()
         sendMacBattery()
         startFive()
+        return true
+    }
+
+    /// The checks promote makes, without changing anything except refusing a busy second phone.
+    func promoteAllowed(_ connection: NWConnection, id: UUID, deviceId: String) -> Bool {
+        guard pendingSet.contains(id.uuidString) || liveID == id else { return false }
+        if !SecondPhone.allow(liveDeviceId, deviceId, live != nil && liveID != id) {
+            send(type: "error", payload: ["code": "busy", "body": "Another phone is connected"], on: connection)
+            connection.cancel()
+            finishPending(id)
+            note("Another phone tried to connect. This one stays paired.")
+            return false
+        }
+        return true
+    }
+
+    /// A new phone passed the PIN or the match code. It is saved only when it can really become the live link.
+    func pairNew(_ connection: NWConnection, id: UUID, name: String, now: Int64) {
+        guard promoteAllowed(connection, id: id, deviceId: "") else { return }
+        let issued = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+        let device = book.remember(name: name, token: issued, now: now)
+        guard promote(connection, id: id, name: name, token: issued, deviceId: device.id) else {
+            book.forget(id: device.id)
+            return
+        }
+        saveBook()
+        closePairing("Pairing closed. \(name) was added.")
+        postAlert(MacAlert(
+            id: "newphone-" + device.id,
+            title: "New phone paired",
+            body: "\(name) can now use this Mac. If this was not you, remove it.",
+            category: MacAlert.newPhone,
+            info: [MacAlert.deviceKey: device.id]
+        ))
     }
 
     func finishSas(connection: NWConnection, id: UUID) {
         guard id == sasConnectionID else { return }
-        let decision = sasDecision(macConfirmed: sasMacConfirmed, phoneCode: sasPhoneCode, expected: sasExpected)
+        let confirmed = sasMacConfirmed && !sasConfirmedCode.isEmpty && constantTimeEquals(sasConfirmedCode, sasExpected)
+        let decision = sasDecision(macConfirmed: confirmed, phoneCode: sasPhoneCode, expected: sasExpected)
         switch decision {
         case .waitForMac:
             note("The phone confirmed. Tap Codes match on this Mac if the codes are the same.")
         case .accept:
-            let now = Int64(Date().timeIntervalSince1970 * 1000)
-            let issued = UUID().uuidString.replacingOccurrences(of: "-", with: "")
-            let device = book.remember(name: sasName, token: issued, now: now)
-            saveBook()
+            let name = sasName
             clearSas()
-            promote(connection, id: id, name: sasName, token: issued, deviceId: device.id)
+            pairNew(connection, id: id, name: name, now: Int64(Date().timeIntervalSince1970 * 1000))
         case .reject:
             sasFails += 1
             if sasFails >= 3 {
-                pendingGate.fail(ip: Self.endpointHost(connection), now: Int64(Date().timeIntervalSince1970 * 1000))
+                failFrom(ip: Self.endpointHost(connection), now: Int64(Date().timeIntervalSince1970 * 1000))
                 send(type: "error", payload: ["code": "bad_code", "body": "The match codes did not agree"], on: connection)
                 connection.cancel()
                 clearSas()
@@ -403,10 +462,23 @@ extension LinkModel {
         }
     }
 
+    /// One failed try from an address. A banner shows only when this starts a block, and at most
+    /// once every 30 minutes per address, so a forgotten phone that keeps retrying is not noisy.
+    func failFrom(ip: String, now: Int64) {
+        guard pendingGate.fail(ip: ip, now: now) else { return }
+        DiagRing.add("blocked ip=\(ip)")
+        note(PairWords.blocked(ip))
+        if let last = blockAlerted[ip], now - last < 30 * 60_000 { return }
+        blockAlerted[ip] = now
+        postAlert(MacAlert(id: "blocked-" + ip, title: "Blocked a device", body: PairWords.blocked(ip), category: "", info: [:]))
+    }
+
     func clearSas() {
         sasConnectionID = nil
         sasPhoneCode = nil
         sasMacConfirmed = false
+        sasConfirmedCode = ""
+        sasExpected = ""
         matchCode = ""
     }
 

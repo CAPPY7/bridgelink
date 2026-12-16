@@ -9,6 +9,7 @@ extension LinkModel {
     func finishSetup() {
         UserDefaults.standard.set(true, forKey: "didFinishSetup")
         note("Setup finished. Scan the QR with the phone.")
+        openPairing()
         closeSetup?()
         showDesk()
     }
@@ -121,7 +122,7 @@ struct FirstRunView: View {
         case 4:
             return "Right-click a file in Finder, then Quick Actions or Services, then Send to phone. The same steps work on macOS 13, 14, and 15. The app must be in Applications. Allow Input Monitoring if you use Cmd-Shift-D."
         default:
-            return "On the next screen, scan the QR with the phone. Scan the Mac QR is the first button. The PIN lasts two minutes."
+            return "On the next screen, scan the QR with the phone. Scan the Mac QR is the first button. Pairing stays open for two minutes. Later, press Pair new phone on the Devices page to add another phone."
         }
     }
 }

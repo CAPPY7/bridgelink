@@ -237,6 +237,8 @@ public struct DeviceBook {
 
 public struct PendingGate {
     public static let maxPending = 4
+    /// One address may hold at most this many connections that have not paired yet.
+    public static let maxPerIP = 2
     public static let failLimit = 3
     public static let blockMs: Int64 = 60_000
     private var blockedUntil: [String: Int64] = [:]
@@ -245,18 +247,34 @@ public struct PendingGate {
     public init() {}
 
     public mutating func admit(ip: String, openCount: Int, now: Int64) -> Bool {
+        admit(ip: ip, openCount: openCount, openFromIP: 0, now: now)
+    }
+
+    public mutating func admit(ip: String, openCount: Int, openFromIP: Int, now: Int64) -> Bool {
         if openCount >= PendingGate.maxPending { return false }
+        if openFromIP >= PendingGate.maxPerIP { return false }
         if let until = blockedUntil[ip], now < until { return false }
         return true
     }
 
-    public mutating func fail(ip: String, now: Int64) {
+    public func blocked(ip: String, now: Int64) -> Bool {
+        if let until = blockedUntil[ip], now < until { return true }
+        return false
+    }
+
+    /// Counts one failure. Returns true only on the failure that starts a block, so a caller
+    /// can alert once per block. Failures while the address is already blocked are not counted.
+    @discardableResult
+    public mutating func fail(ip: String, now: Int64) -> Bool {
+        if blocked(ip: ip, now: now) { return false }
         let count = (failures[ip] ?? 0) + 1
         failures[ip] = count
         if count >= PendingGate.failLimit {
             blockedUntil[ip] = now + PendingGate.blockMs
             failures[ip] = 0
+            return true
         }
+        return false
     }
 }
 

@@ -47,6 +47,21 @@ extension LinkModel {
         note("Forgot \(name). The phone you are using stays linked.")
     }
 
+    /// Forget all phones (after the confirm). The phone on the link is told, like Forget phone.
+    func forgetAllPhones() {
+        if !liveDeviceId.isEmpty {
+            send(type: "forget", payload: ["deviceId": liveDeviceId], on: live)
+        }
+        book = DeviceBook()
+        saveBook()
+        liveDeviceId = ""
+        live?.cancel()
+        live = nil
+        MacInput.releaseHeld()
+        phase = .listening
+        note("Forgot all phones. Press Pair new phone to add one again.")
+    }
+
     func setLinksAlways(_ on: Bool) {
         linksAlways = on
         UserDefaults.standard.set(on, forKey: "linksAlways")

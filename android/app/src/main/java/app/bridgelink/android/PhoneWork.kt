@@ -117,7 +117,7 @@ class PhoneWork(private val activity: MainActivity) {
         val prefs = Prefs.open(activity)
         val savedFp = prefs.getString("fp", "") ?: ""
         val savedToken = prefs.getString("token", "") ?: ""
-        val offer = PairGate.offer(savedFp, savedToken, link.fingerprint, link.host)
+        val offer = PairGate.offer(savedFp, savedToken, link.fingerprint, link.host, link.hosts)
         model.host = link.host
         model.port = link.port.toString()
         model.pin = link.pin
