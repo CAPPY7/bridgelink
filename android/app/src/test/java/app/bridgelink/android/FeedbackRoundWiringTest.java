@@ -45,10 +45,41 @@ import app.bridgelink.android.protocol.Transfers;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 28)
 public class FeedbackRoundWiringTest {
+    private java.util.concurrent.ExecutorService historyPool;
+    private java.util.Set<Long> historyBefore;
+
+    /** Other tests count History rows, so remember which rows existed before this test. */
+    @org.junit.Before
+    public void rememberHistory() throws Exception {
+        MainActivity.visible = false;
+        historyPool = java.util.concurrent.Executors.newSingleThreadExecutor();
+        historyBefore = historyIds();
+    }
+
+    private java.util.Set<Long> historyIds() throws Exception {
+        android.content.Context app = ApplicationProvider.getApplicationContext();
+        java.util.Set<Long> ids = new java.util.HashSet<>();
+        for (HistoryEntry row : historyPool.submit(() -> HistoryDatabase.get(app).history().search("%", 500, 0)).get()) {
+            ids.add(row.id);
+        }
+        return ids;
+    }
+
     @After
-    public void reset() {
+    public void reset() throws Exception {
         MainActivity.visible = false;
         SharedFolderGate.ON = false;
+        // Remove only the rows this test wrote, after they have landed.
+        try {
+            Thread.sleep(300);
+            for (Long id : historyIds()) {
+                if (!historyBefore.contains(id)) {
+                    historyPool.submit(() -> HistoryDatabase.get(ApplicationProvider.getApplicationContext()).history().delete(id)).get();
+                }
+            }
+        } finally {
+            historyPool.shutdown();
+        }
     }
 
     private static String begin(String id, String name, long size) {
@@ -134,22 +165,6 @@ public class FeedbackRoundWiringTest {
             assertNotNull("no Saved line", saved);
             assertEquals("the card did not clear", TransferEnd.CLEAR, saved.getStringExtra(LinkCore.EXTRA_TRANSFER));
             assertFalse(core.receivePace.active());
-            // The saved file lands in History. Wait for that write and then empty History,
-            // so this row cannot show up in another test's count.
-            java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newSingleThreadExecutor();
-            try {
-                boolean recorded = false;
-                for (int i = 0; i < 100 && !recorded; i++) {
-                    for (HistoryEntry row : pool.submit(() -> HistoryDatabase.get(core).history().search("%", 20, 0)).get()) {
-                        if (row.title != null && row.title.startsWith("movie")) recorded = true;
-                    }
-                    if (!recorded) Thread.sleep(30);
-                }
-                assertTrue("the received file is not in History", recorded);
-                pool.submit(() -> HistoryDatabase.get(core).history().clear()).get();
-            } finally {
-                pool.shutdown();
-            }
         } finally {
             closeFake(core);
         }

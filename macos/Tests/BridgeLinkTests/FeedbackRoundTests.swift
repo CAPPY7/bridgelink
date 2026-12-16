@@ -252,12 +252,14 @@ final class FeedbackRoundTests: XCTestCase {
         withExtendedLifetime(host) {}
     }
 
-    func testMenuPanelMiddleKeepsItsOwnHeightAndScrollsOnlyWhenTooTall() throws {
+    func testMenuPanelMiddleKeepsItsOwnHeightUnderTheCap() throws {
         // A plain ScrollView grew to the cap and left a big empty gap in the menu-bar panel.
         let file = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Sources/BridgeLink/PopoverView.swift")
-        let text = try String(contentsOf: file, encoding: .utf8)
+        let source = try String(contentsOf: file, encoding: .utf8)
+        // Only the code counts, not the comments that explain why.
+        let text = source.split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
         XCTAssertFalse(text.contains("ScrollView"), "a ScrollView in the panel draws as an empty box and grows to the cap")
         XCTAssertFalse(text.contains("ViewThatFits"), "ViewThatFits can pick the empty ScrollView in the screenshot tool")
         XCTAssertTrue(text.contains(".frame(maxHeight: middleCap, alignment: .top)"), "the middle must stay under the cap")
