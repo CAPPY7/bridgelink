@@ -22,14 +22,12 @@ struct PopoverView: View {
     private var popoverBody: some View {
         VStack(alignment: .leading, spacing: Theme.s10) {
             header
-            // ViewThatFits: the middle keeps its own height when it fits (a ScrollView alone grew to
-            // the cap and left a big empty gap). Only when it is taller than the cap does it scroll.
-            ViewThatFits(in: .vertical) {
-                middle
-                ScrollView { middle }
-                    .frame(height: middleCap)
-            }
-            .frame(maxHeight: middleCap)
+            // No ScrollView here: the screenshot tool (ImageRenderer) draws a ScrollView, or a
+            // ViewThatFits that picks one, as an empty box. The middle is already short (3 Recent
+            // rows, small tiles), and the cap below stops it from growing past the screen.
+            middle
+                .frame(maxHeight: middleCap, alignment: .top)
+                .clipped()
             ThemeButton("Open BridgeLink", symbol: "macwindow", kind: .accent, expands: true) { model.showDesk() }
             HStack {
                 ThemeButton("Quit", height: 32) { model.quit() }
