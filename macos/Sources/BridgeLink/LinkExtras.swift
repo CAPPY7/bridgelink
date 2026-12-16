@@ -250,7 +250,7 @@ extension LinkModel {
 
     func notifySaved(_ name: String, _ url: URL, opened: Bool) {
         // swift test has no app bundle, and the notification center needs one.
-        if Bundle.main.bundleIdentifier == nil { return }
+        if !runningAsApp() { return }
         ensureNoteCategories()
         let content = UNMutableNotificationContent()
         content.title = "\(name) saved"

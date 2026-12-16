@@ -11,7 +11,7 @@ extension LinkModel {
         let pick: (String, String, @escaping (URL?) -> Void) -> Void
         if let custom = pickSavePlace {
             pick = custom
-        } else if ProcessInfo.processInfo.environment["BRIDGELINK_SHOTS"] != nil || Bundle.main.bundleIdentifier == nil {
+        } else if ProcessInfo.processInfo.environment["BRIDGELINK_SHOTS"] != nil || !runningAsApp() {
             // Screenshot and test runs have no one to answer a panel.
             return
         } else {
@@ -103,4 +103,10 @@ extension LinkModel {
         note(line)
         toast.show(line)
     }
+}
+
+/// True only inside BridgeLink.app. swift test runs inside xctest, which has no app bundle
+/// for the notification center or save windows.
+func runningAsApp() -> Bool {
+    Bundle.main.bundleURL.pathExtension == "app"
 }
