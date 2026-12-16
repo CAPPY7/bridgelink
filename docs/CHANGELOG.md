@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.3.5 — 16 Dec 2026
+
+Owner feedback round after the owner's 1.3.4 test. Not yet tested on a phone or a Mac.
+
+- Files, both ways: the Mac asks where to save a file from the phone, and the phone asks where to save a file from the Mac. If the Mac save window is cancelled, the file stays in Downloads/BridgeLink. On the phone, the save screen opens by itself only while BridgeLink is on screen; otherwise tap the notification.
+- Progress on both devices: the card shows the file name, where it is going, the percent and how much is left. The phone now shows progress while it receives.
+- Cancel on both sides really stops the transfer and removes the partial file. A cancel on the phone now also stops a send on the Mac.
+- Pop-ups: important buttons in both apps now answer with a short pop-up.
+- Mac Photos: tiles redrew only after a click. They now show by themselves, with a spinner while loading.
+- Mac Notifications, Messages, Files and Recent: no progress lines, no repeats, and long lists scroll inside a box. The phone Home Recent, Settings Recent and History drop old progress lines and repeats the same way.
+- Mac Files: the "Drop files here" box is gone. There is a Choose files button and the list.
+- Mac sidebar: no blue outline, and no second "Webcam" label.
+- Shared Folder is hidden on the Mac and the phone by one switch. No code was deleted.
+- Mac menu-bar panel: short and compact, about 510 points tall, with 3 Recent lines. Open BridgeLink stays visible. The switch label now says "Battery icon", so it is not cut off.
+
 ## 1.3.4 — 16 Dec 2026
 
 UI round after the owner's 1.3.3 photos. Not yet tested on a phone or a Mac.

@@ -80,4 +80,25 @@ final class ButtonPopUpTests: XCTestCase {
         XCTAssertTrue(text.contains("MenuPanelCopy.latest("))
         XCTAssertTrue(text.contains("Open BridgeLink"))
     }
+
+    func testPanelSwitchLabelsAreShortAndKeepTheirFullWidth() throws {
+        let file = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/BridgeLink/PopoverView.swift")
+        let text = try String(contentsOf: file, encoding: .utf8)
+        XCTAssertFalse(text.contains("\"Battery on icon\""), "the long label was cut to 'Battery on ic…'")
+        XCTAssertTrue(text.contains("compactSwitch(\"Battery icon\""))
+        XCTAssertTrue(text.contains("compactSwitch(\"Pause alerts\""))
+        // Each half of the switch row is about 160 points: a label plus a 40 point switch must fit.
+        for label in ["Pause alerts", "Battery icon"] {
+            XCTAssertLessThanOrEqual(label.count, 13, "\(label) is too long for half the switch row")
+        }
+        XCTAssertTrue(text.contains(".lineLimit(1).fixedSize(horizontal: true, vertical: false)"), "the switch label must keep its full width")
+        let model = quietModel()
+        let host = NSHostingView(rootView: PopoverView(model: model))
+        host.layoutSubtreeIfNeeded()
+        XCTAssertLessThanOrEqual(host.fittingSize.height, CGFloat(PopoverFit.tallest) + 1, "the panel is taller than its cap")
+        XCTAssertLessThanOrEqual(host.fittingSize.width, 360.5, "the panel is wider than 360")
+        withExtendedLifetime(host) {}
+    }
 }

@@ -63,7 +63,7 @@ struct PopoverView: View {
                 HStack(spacing: Theme.s8) {
                     compactSwitch("Pause alerts", isOn: Binding(get: { model.phonePause }, set: { model.pausePhone($0) }))
                     Divider().frame(height: 20)
-                    compactSwitch("Battery on icon", isOn: Binding(get: { model.menuBattery }, set: { model.setMenuBattery($0) }))
+                    compactSwitch("Battery icon", isOn: Binding(get: { model.menuBattery }, set: { model.setMenuBattery($0) }))
                 }
             }
             // Song, play controls and the phone volume in one row.
@@ -91,7 +91,8 @@ struct PopoverView: View {
 
     private func compactSwitch(_ title: String, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) {
-            Text(title).font(Theme.caption).foregroundStyle(Theme.text).lineLimit(1)
+            // fixedSize: the short label keeps its full width, so it is never cut to "Battery on ic…".
+            Text(title).font(Theme.caption).foregroundStyle(Theme.text).lineLimit(1).fixedSize(horizontal: true, vertical: false)
         }
         .toggleStyle(PillToggleStyle())
         .accessibilityLabel(title)
