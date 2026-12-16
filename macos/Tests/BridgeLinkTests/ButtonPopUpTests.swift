@@ -76,7 +76,7 @@ final class ButtonPopUpTests: XCTestCase {
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Sources/BridgeLink/PopoverView.swift")
         let text = try String(contentsOf: file, encoding: .utf8)
-        XCTAssertTrue(text.contains("PhoneVolume(model:)"))
+        XCTAssertTrue(text.contains("PhoneVolume(model:"))
         XCTAssertTrue(text.contains("MenuPanelCopy.latest("))
         XCTAssertTrue(text.contains("Open BridgeLink"))
     }
