@@ -26,6 +26,7 @@ import org.robolectric.shadows.ShadowContentResolver;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 
 import app.bridgelink.android.protocol.Envelope;
@@ -135,10 +136,13 @@ public class WiringTest {
         LinkService core = attachedService();
         core.files = new FileBridge(core);
         core.paired = true;
+        // Count only the rows this test writes. History is shared by all tests, and a row written
+        // late by an earlier test could land here. Remember the ids that exist before the send.
+        java.util.Set<Long> before = historyIds();
         // Real wiring: writes go through LinkCore.writeRaw into a real FrameChannel over a fake Mac socket.
         java.io.ByteArrayOutputStream wire = connectFakeMac(core);
         try {
-            sendTwoAndCheckRows(core, wire);
+            sendTwoAndCheckRows(core, wire, before);
         } finally {
             // Close through the real path so the channel's deadline thread ends before other tests count threads.
             core.closeSocket();
@@ -148,7 +152,20 @@ public class WiringTest {
         }
     }
 
-    private static void sendTwoAndCheckRows(LinkService core, java.io.ByteArrayOutputStream wire) throws Exception {
+    private static java.util.Set<Long> historyIds() throws Exception {
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newSingleThreadExecutor();
+        try {
+            java.util.Set<Long> ids = new java.util.HashSet<>();
+            for (HistoryEntry row : pool.submit(() -> HistoryDatabase.get(ApplicationProvider.getApplicationContext()).history().search("%", 500, 0)).get()) {
+                ids.add(row.id);
+            }
+            return ids;
+        } finally {
+            pool.shutdown();
+        }
+    }
+
+    private static void sendTwoAndCheckRows(LinkService core, java.io.ByteArrayOutputStream wire, java.util.Set<Long> before) throws Exception {
         Uri first = Uri.parse("content://app.bridgelink.test/one");
         Uri second = Uri.parse("content://app.bridgelink.test/two");
         ShadowContentResolver resolver = Shadows.shadowOf(core.getContentResolver());
@@ -170,6 +187,11 @@ public class WiringTest {
         } finally {
             pool.shutdown();
         }
+        List<HistoryEntry> mine = new ArrayList<>();
+        for (HistoryEntry row : rows) {
+            if (!before.contains(row.id)) mine.add(row);
+        }
+        rows = mine;
         assertEquals(2, rows.size());
         for (HistoryEntry row : rows) {
             assertFalse(row.body.contains("\n"));

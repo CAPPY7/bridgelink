@@ -56,6 +56,7 @@ extension LinkModel {
         UserDefaults.standard.set(on, forKey: "menuBattery")
         menuBattery = on
         onStatus?()
+        toast.show(on ? "Battery shows on the menu-bar icon" : "Battery hidden on the menu-bar icon")
     }
 
     func askPhotos(_ offset: Int) {
@@ -70,6 +71,7 @@ extension LinkModel {
             return
         }
         loads.begin("photos")
+        toast.show("Asking the phone for photos")
         photos.phoneSaysOff = false
         if offset == 0 { phonePhotos = [] }
         send(type: "photo_list", payload: ["offset": String(max(0, offset))], on: live)

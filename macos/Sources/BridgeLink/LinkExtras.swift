@@ -146,6 +146,7 @@ extension LinkModel {
             toast.show("Saved a diagnostics file in Downloads")
         } catch {
             note("Could not save the diagnostics file.")
+            toast.show("Could not save the diagnostics file.")
         }
     }
 

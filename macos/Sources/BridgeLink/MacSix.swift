@@ -8,6 +8,7 @@ extension LinkModel {
     func startMirror() {
         guard phoneReady() else {
             six.mirrorStatus = "Connect your phone first. Then press Start mirror."
+            toast.show(ButtonWords.notConnected)
             return
         }
         let picture = StageSix.quality(six.quality)
@@ -16,6 +17,7 @@ extension LinkModel {
         six.picH = picture.height
         mirrorLive.mirrorOn(nowMs: clockMs())
         six.mirrorStatus = mirrorLive.line
+        toast.show("Starting Mirror. Allow the screen on the phone.")
         armMirrorWatch()
         send(type: "mirror_start", payload: ["quality": StageSix.qualityName(six.quality)], on: live)
         six.pump.onNeedKey = { [weak self] in
@@ -30,6 +32,7 @@ extension LinkModel {
         six.mirrorOn = false
         mirrorLive.stoppedSharing()
         six.mirrorStatus = mirrorLive.line
+        toast.show("Mirror stopped")
         stopMirrorClock()
         send(type: "mirror_stop", payload: [:], on: live)
     }
@@ -37,10 +40,12 @@ extension LinkModel {
     func startCamera() {
         guard phoneReady() else {
             six.camStatus = "Connect your phone first. Then press Start camera."
+            toast.show(ButtonWords.notConnected)
             return
         }
         six.camOn = true
         six.camStatus = "Asking the phone for the camera."
+        toast.show("Asking the phone for the camera")
         send(type: "cam_start", payload: [
             "facing": StageSix.facing(six.facing),
             "zoom": String(StageSix.zoom(six.zoom)),
@@ -52,6 +57,7 @@ extension LinkModel {
     func stopCamera() {
         six.camOn = false
         six.camStatus = "Camera is off."
+        toast.show("Camera is off")
         send(type: "cam_stop", payload: [:], on: live)
     }
 

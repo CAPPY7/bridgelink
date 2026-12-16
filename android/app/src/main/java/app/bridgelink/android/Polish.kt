@@ -15,6 +15,7 @@ class Polish(private val activity: MainActivity) {
 
     fun showSetup() {
         activity.model.setupDone = false
+        activity.model.showToast("Setup will show again")
         activity.model.page = app.bridgelink.android.ui.Page.Home
     }
 

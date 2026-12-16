@@ -674,3 +674,18 @@ Install the new phone app and the new Mac app first. Pair the phone once. Use a 
 11. Menu bar fits.
    1. Click the BridgeLink icon in the Mac menu bar.
    2. Pass if the panel fits on the 13 inch screen, shows about 3 Recent lines, and Open BridgeLink is visible at the bottom without scrolling.
+
+More checks for this round:
+
+12. Short menu-bar panel.
+   1. Click the BridgeLink icon in the Mac menu bar.
+   2. Pass if the panel is short: the 5 action buttons are in one row, the two switches are in one row, and the song, play buttons and volume are in one row.
+   3. Pass if Recent shows at most 3 lines, none of them is hidden under Open BridgeLink, and the volume − / + buttons still change the phone volume.
+13. Pop-ups on more buttons.
+   1. On the Mac press Refresh on Messages and on Photos, Clear history on Clipboard, Pin and Delete on a clipboard row, and New PIN on Devices.
+   2. Pass if each shows a short pop-up at the bottom.
+   3. On the phone press Find my Mac, Connect, Delete on a History row, and Clear history.
+   4. Pass if each shows a short pop-up.
+14. Phone Recent lists.
+   1. Send a few files. On the phone open Home, then Settings, then More, History.
+   2. Pass if there are no "Sending … 40%" lines, no "Cancelling" lines, and no line repeated twice in a row.

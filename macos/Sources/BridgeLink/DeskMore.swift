@@ -358,6 +358,7 @@ extension DeskDetail {
                         set: {
                             openScans = $0
                             UserDefaults.standard.set($0, forKey: "openScans")
+                            model.toast.show($0 ? "Scans open automatically" : "Scans wait until you open them")
                         }
                     )
                 )

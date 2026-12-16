@@ -45,11 +45,13 @@ class EasyWork(private val activity: MainActivity) {
         val clip = ClipStore.load(activity).firstOrNull { it.id == id } ?: return
         ClipStore.save(activity, StageFour.pin(ClipStore.load(activity), id, !clip.pinned))
         refreshClips()
+        model.showToast(if (clip.pinned) "Unpinned" else "Pinned")
     }
 
     fun deleteClip(id: String) {
         ClipStore.save(activity, StageFour.delete(ClipStore.load(activity), id))
         refreshClips()
+        model.showToast("Deleted from clipboard history")
     }
 
     fun toggleClipHistory() {

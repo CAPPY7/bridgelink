@@ -82,6 +82,7 @@ extension LinkModel {
     func setLinksAlways(_ on: Bool) {
         linksAlways = on
         UserDefaults.standard.set(on, forKey: "linksAlways")
+        toast.show(on ? "Links from the phone open right away" : "Links from the phone ask first")
     }
 
     func setDndSync(_ on: Bool) {
@@ -110,6 +111,7 @@ extension LinkModel {
         let text = replyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !lastNotifyKey.isEmpty, !text.isEmpty else {
             note("There is no notification to reply to")
+            toast.show(text.isEmpty ? "Write a reply first" : "There is no notification to reply to")
             return
         }
         send(type: "notify_reply", payload: ["key": lastNotifyKey, "body": text], on: live)

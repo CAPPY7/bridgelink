@@ -185,6 +185,7 @@ final class LinkModel: ObservableObject {
         session.pairingOpen = true
         if case .paired = phase {} else { phase = .listening }
         note("New PIN. Phones that are already paired stay linked.")
+        toast.show("New PIN. Phones that are already paired stay linked.")
     }
 
     /// The Pair new phone button.
@@ -207,6 +208,7 @@ final class LinkModel: ObservableObject {
         }
         clearSas()
         note(why)
+        if why == PairWords.cancelled { toast.show("Pairing cancelled") }
     }
 
     func pairingIsOpen(now: Int64 = Int64(Date().timeIntervalSince1970 * 1000)) -> Bool {
@@ -285,6 +287,7 @@ final class LinkModel: ObservableObject {
                 try SMAppService.mainApp.register()
             }
             launchAtLogin = SMAppService.mainApp.status == .enabled
+            toast.show(launchAtLogin ? "BridgeLink opens at login" : "BridgeLink does not open at login")
         } catch {
             tell("Login item failed. Move BridgeLink to Applications, then try again.")
         }
@@ -371,6 +374,7 @@ final class LinkModel: ObservableObject {
     func setClipboardMode(_ mode: String) {
         clipboardMode = mode
         UserDefaults.standard.set(mode, forKey: "clipboardMode")
+        toast.show(mode == "off" ? "Clipboard from the phone is off" : mode == "auto" ? "Clipboard from the phone is automatic" : "Clipboard from the phone asks first")
     }
 
     func acceptClipboard() {
@@ -378,6 +382,7 @@ final class LinkModel: ObservableObject {
         pendingClipboard = ""
         guard !text.isEmpty else { return }
         applyClipboard(text)
+        toast.show("Copied the phone clipboard")
     }
 
     func notifications() {
@@ -404,7 +409,10 @@ final class LinkModel: ObservableObject {
     func sendDraft() {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         draft = ""
-        guard !text.isEmpty else { return }
+        guard !text.isEmpty else {
+            toast.show("Write a note or a link first")
+            return
+        }
         guard phoneReady() else {
             draft = text
             return
@@ -417,6 +425,10 @@ final class LinkModel: ObservableObject {
     /// One Home field. A single web link uses sendLink. Anything else uses sendDraft.
     func sendNoteOrLink() {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.isEmpty {
+            toast.show("Write a note or a link first")
+            return
+        }
         if NoteRoute.sendIsLink(text) {
             linkDraft = text
             draft = ""
@@ -442,6 +454,7 @@ final class LinkModel: ObservableObject {
         guard let url = URL(string: pendingLink) else { return }
         pendingLink = ""
         NSWorkspace.shared.open(url)
+        toast.show("Opened the link from the phone")
     }
 
     func pickFile() {
@@ -536,11 +549,13 @@ final class LinkModel: ObservableObject {
         let board = NSPasteboard.general
         if pasteMarked(board) {
             note("Skipped a password-manager clipboard")
+            toast.show("Skipped a password-manager clipboard")
             return
         }
         let text = board.string(forType: .string) ?? ""
         if !text.isEmpty && Features.sensitiveText(text) {
             note("Skipped sensitive clipboard")
+            toast.show("Skipped sensitive clipboard")
             return
         }
         if text.isEmpty {

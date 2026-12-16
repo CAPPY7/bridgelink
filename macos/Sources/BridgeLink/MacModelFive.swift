@@ -18,6 +18,7 @@ extension LinkModel {
         pointerExplained = true
         note("Allow BridgeLink under Accessibility so the phone can move the pointer.")
         MacInput.prompt()
+        toast.show("Allow BridgeLink under Accessibility")
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
             NSWorkspace.shared.open(url)
         }
@@ -49,14 +50,17 @@ extension LinkModel {
         let address = smsTo.trimmingCharacters(in: .whitespacesAndNewlines)
         if !StageFive.addressOk(address) {
             note("That number looks wrong")
+            toast.show("That number looks wrong")
             return
         }
         if smsBody.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             note("Write a message first")
+            toast.show("Write a message first")
             return
         }
         guard case .paired = phase else {
             note("Connect and pair before sending")
+            toast.show(ButtonWords.notConnected)
             return
         }
         send(type: "sms_send", payload: ["address": address, "body": smsBody, "sim": String(smsSim)], on: live)
@@ -73,6 +77,7 @@ extension LinkModel {
         }
         loads.begin("messages")
         send(type: "sms_ask", payload: [:], on: live)
+        toast.show("Asking the phone for texts")
     }
 
     func setShared(_ on: Bool) {

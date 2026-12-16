@@ -200,6 +200,7 @@ private struct WebcamBody: View {
                                 get: { six.flash },
                                 set: {
                                     six.flash = $0
+                                    model.toast.show($0 ? "Flash is on" : "Flash is off")
                                     if six.camOn { model.updateCamera() }
                                 }
                             )
@@ -211,6 +212,7 @@ private struct WebcamBody: View {
                                 get: { six.mic },
                                 set: {
                                     six.mic = $0
+                                    model.toast.show($0 ? "Camera sound is on" : "Camera sound is off")
                                     if six.camOn { model.updateCamera() }
                                 }
                             )

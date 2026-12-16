@@ -111,6 +111,7 @@ extension LinkModel {
             auto.keepOn(name, nowMs: now)
         }
         autoBanner = ""
+        toast.show("Keeping Mirror, Camera, phone control and trackpad on")
     }
 
     func armMirrorWatch() {

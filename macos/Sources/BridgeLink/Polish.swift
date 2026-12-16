@@ -17,6 +17,7 @@ extension LinkModel {
     func replaySetup() {
         UserDefaults.standard.set(false, forKey: "didFinishSetup")
         openSetup?()
+        toast.show("Setup will show again")
     }
 
     func resetBridgeLink() {

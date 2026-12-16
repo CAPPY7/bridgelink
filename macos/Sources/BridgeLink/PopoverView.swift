@@ -19,11 +19,11 @@ struct PopoverView: View {
     /// Now the middle scrolls inside a capped height, Recent shows 3 rows, the switches have no
     /// long caption, and Open BridgeLink always stays visible at the bottom.
     private var popoverBody: some View {
-        VStack(alignment: .leading, spacing: Theme.s10) {
+        VStack(alignment: .leading, spacing: Theme.s6) {
             header
             // Plain middle: it keeps its own height. The old ScrollView, and later a max-height
             // frame, grew to the cap and left an empty gap; a custom Layout drew Recent under
-            // the Open BridgeLink button. The middle is short now (3 Recent rows, small tiles).
+            // the Open BridgeLink button. The middle is short: compact rows and at most 3 Recent rows.
             middle
             ThemeButton("Open BridgeLink", symbol: "macwindow", kind: .accent, expands: true) { model.showDesk() }
             HStack {
@@ -34,7 +34,7 @@ struct PopoverView: View {
                 Text("Command-Shift-D").font(Theme.caption).foregroundStyle(Theme.secondary)
             }
         }
-        .padding(Theme.s14)
+        .padding(Theme.s10)
         .frame(width: 360)
         .background(Theme.window)
         .tint(Theme.accent)
@@ -44,44 +44,39 @@ struct PopoverView: View {
     }
 
     private var middle: some View {
-        VStack(alignment: .leading, spacing: Theme.s10) {
+        VStack(alignment: .leading, spacing: Theme.s6) {
             Text(MenuPanelCopy.latest(model.latestNote))
                 .font(Theme.caption)
                 .foregroundStyle(Theme.secondary)
                 .lineLimit(1)
             transfers
-            LazyVGrid(
-                columns: Array(repeating: GridItem(.flexible(), spacing: Theme.s6), count: 3),
-                spacing: Theme.s6
-            ) {
+            // Five actions in one row.
+            HStack(spacing: Theme.s6) {
                 action("arrow.up.doc", "Send file") { model.pickFile() }
-                action("doc.on.clipboard", "Send clipboard") { model.sendClipboard() }
+                action("doc.on.clipboard", "Clipboard") { model.sendClipboard() }
                 action("bell.and.waves.left.and.right", "Ring phone") { model.ring() }
                 action("bell.slash", "Stop ring") { model.stopRing() }
-                action("rectangle.on.rectangle", "Mirror screen") { model.mirrorLater() }
+                action("rectangle.on.rectangle", "Mirror") { model.mirrorLater() }
             }
-            ThemeCard(pad: 10) {
-                FlagToggle(
-                    symbol: "bell.slash",
-                    title: "Pause phone notifications",
-                    isOn: Binding(get: { model.phonePause }, set: { model.pausePhone($0) })
-                )
-                FlagToggle(
-                    symbol: "battery.75",
-                    title: "Show battery on the icon",
-                    isOn: Binding(get: { model.menuBattery }, set: { model.setMenuBattery($0) })
-                )
-            }
-            ThemeCard(pad: 10) {
+            // Both switches in one compact row. The long explanation lives in the main window.
+            ThemeCard(pad: 6) {
                 HStack(spacing: Theme.s8) {
-                    SongArt(base64: model.nowArt, size: 28)
+                    compactSwitch("Pause alerts", isOn: Binding(get: { model.phonePause }, set: { model.pausePhone($0) }))
+                    Divider().frame(height: 20)
+                    compactSwitch("Battery on icon", isOn: Binding(get: { model.menuBattery }, set: { model.setMenuBattery($0) }))
+                }
+            }
+            // Song, play controls and the phone volume in one row.
+            ThemeCard(pad: 6) {
+                HStack(spacing: Theme.s6) {
+                    SongArt(base64: model.nowArt, size: 22)
                     Text(model.nowPlaying).font(Theme.caption).foregroundStyle(Theme.text).lineLimit(1)
-                    Spacer(minLength: Theme.s0)
+                        .frame(maxWidth: 70, alignment: .leading)
                     ThemeRoundButton(symbol: "play.fill", helpText: "Play on phone") { model.sendMedia("play") }
                     ThemeRoundButton(symbol: "pause.fill", helpText: "Pause") { model.sendMedia("pause") }
                     ThemeRoundButton(symbol: "forward.fill", helpText: "Next") { model.sendMedia("next") }
+                    PhoneVolume(model: model)
                 }
-                PhoneVolume(model: model)
             }
             Text("RECENT")
                 .font(Theme.section)
@@ -91,6 +86,14 @@ struct PopoverView: View {
                 .accessibilityAddTraits(.isHeader)
             recent
         }
+    }
+
+    private func compactSwitch(_ title: String, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            Text(title).font(Theme.caption).foregroundStyle(Theme.text).lineLimit(1)
+        }
+        .toggleStyle(PillToggleStyle())
+        .accessibilityLabel(title)
     }
 
     /// A send or a file from the phone, with its bar and Cancel, so progress shows here too.
@@ -127,7 +130,7 @@ struct PopoverView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: Theme.s10) {
+        VStack(alignment: .leading, spacing: Theme.s6) {
             HStack(alignment: .center, spacing: Theme.s10) {
                 LinkDot(phase: model.phase, onHero: true)
                 VStack(alignment: .leading, spacing: Theme.s2) {
@@ -141,7 +144,8 @@ struct PopoverView: View {
                 pill("antenna.radiowaves.left.and.right", MenuPanelCopy.signal(model.phoneSignal))
             }
         }
-        .padding(Theme.s14)
+        .padding(.horizontal, Theme.s12)
+        .padding(.vertical, Theme.s8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.hero)
         .clipShape(RoundedRectangle(cornerRadius: Theme.radiusCard, style: .continuous))
@@ -162,16 +166,16 @@ struct PopoverView: View {
 
     private func action(_ symbol: String, _ title: String, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            VStack(spacing: Theme.s4) {
-                ThemeWell(symbol: symbol, size: 26)
+            VStack(spacing: Theme.s2) {
+                ThemeWell(symbol: symbol, size: 22)
                 Text(title)
                     .font(Theme.small)
                     .foregroundStyle(Theme.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            .padding(.vertical, Theme.s6)
-            .frame(maxWidth: .infinity, minHeight: 54)
+            .padding(.vertical, Theme.s4)
+            .frame(maxWidth: .infinity, minHeight: 44)
             .background(RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous).fill(Theme.card))
             .overlay(RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous).stroke(Theme.cardBorder, lineWidth: 1))
             .contentShape(Rectangle())
@@ -189,7 +193,7 @@ struct PopoverView: View {
             ForEach(Array(model.shown.prefix(PopoverFit.recentRows).enumerated()), id: \.offset) { _, line in
                 let parts = DeskWords.rowParts(line)
                 HStack(spacing: Theme.s8) {
-                    FileBadge(kind: DeskWords.fileKind(DeskWords.fileName(parts.title)), size: 28)
+                    FileBadge(kind: DeskWords.fileKind(DeskWords.fileName(parts.title)), size: 20)
                     VStack(alignment: .leading, spacing: Theme.s0) {
                         Text(parts.title).font(Theme.caption).foregroundStyle(Theme.text).lineLimit(1)
                         if !parts.sub.isEmpty {

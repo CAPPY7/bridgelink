@@ -102,6 +102,7 @@ class PhoneWork(private val activity: MainActivity) {
             .remove("pin")
             .apply()
         startLink(LinkService.ACTION_CONNECT, null)
+        model.showToast("Connecting to the Mac…")
     }
 
     fun applyLink() {
@@ -218,14 +219,23 @@ class PhoneWork(private val activity: MainActivity) {
         val confirm = Intent(activity, LinkService::class.java)
         confirm.action = LinkService.ACTION_CONFIRM
         ContextCompat.startForegroundService(activity, confirm)
+        model.showToast("Waiting for the Mac to confirm the same code")
     }
 
     fun sendNote() {
+        if (model.message.isBlank()) {
+            model.showToast("Write a note first")
+            return
+        }
         startLink(LinkService.ACTION_SEND, model.message)
         model.message = ""
     }
 
     fun sendLink() {
+        if (model.link.isBlank()) {
+            model.showToast("Paste a link first")
+            return
+        }
         val intent = Intent(activity, LinkService::class.java)
         intent.action = LinkService.ACTION_SEND
         intent.putExtra(LinkService.EXTRA_KIND, "link")
@@ -362,12 +372,14 @@ class PhoneWork(private val activity: MainActivity) {
         val find = Intent(activity, LinkService::class.java)
         find.action = LinkService.ACTION_FIND_MAC
         ContextCompat.startForegroundService(activity, find)
+        model.showToast("Asking the Mac to ring")
     }
 
     fun stopRing() {
         val stop = Intent(activity, LinkService::class.java)
         stop.action = LinkService.ACTION_STOP_RING
         ContextCompat.startForegroundService(activity, stop)
+        model.showToast("Asked the Mac to stop ringing")
     }
 
     fun forget() {
@@ -477,7 +489,7 @@ class PhoneWork(private val activity: MainActivity) {
         HistoryDatabase.addLine(activity, line) { lines ->
             activity.runOnUiThread {
                 if (lines == null) {
-                    model.lines = listOf(line) + model.lines
+                    model.lines = app.bridgelink.android.protocol.ActivityTidy.tidyLines(listOf(line) + model.lines)
                 } else {
                     showHistory(lines)
                 }
@@ -491,7 +503,8 @@ class PhoneWork(private val activity: MainActivity) {
     }
 
     private fun showHistory(lines: List<String>) {
-        model.lines = lines
+        // Round feedback2: no progress or "Cancelling" rows, and no repeats, in the Recent lists.
+        model.lines = app.bridgelink.android.protocol.ActivityTidy.tidyLines(lines)
     }
 
     /**
@@ -677,7 +690,12 @@ class PhoneWork(private val activity: MainActivity) {
                     )
                 }
             activity.runOnUiThread {
-                model.history = rows.map { toRow(it) }
+                // Round feedback2: no progress or "Cancelling" rows, and no repeats, in History and Home Recent.
+                model.history = app.bridgelink.android.protocol.ActivityTidy.tidyRows(
+                    rows.map { toRow(it) },
+                    { it.kind },
+                    { it.title },
+                )
                 if (model.historyQuery.isEmpty() || model.historyQuery == "file") model.received = received
                 model.ready("received")
             }
@@ -772,10 +790,12 @@ class PhoneWork(private val activity: MainActivity) {
 
     fun deleteHistory(id: Long) {
         HistoryDatabase.delete(activity, id) { activity.runOnUiThread { searchHistory() } }
+        model.showToast("Deleted from history")
     }
 
     fun clearHistory() {
         HistoryDatabase.clear(activity) { activity.runOnUiThread { model.history = emptyList() } }
+        model.showToast("History cleared")
     }
 
     fun sendOcr() {
@@ -791,6 +811,7 @@ class PhoneWork(private val activity: MainActivity) {
     }
 
     fun cancelOcr() {
+        if (model.ocrText.isNotEmpty()) model.showToast("Text from photo cleared")
         model.ocrText = ""
         model.ocrWarn = false
     }

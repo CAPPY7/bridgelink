@@ -53,6 +53,7 @@ extension LinkModel {
     func clearClipHistory() {
         clips = []
         ClipFile.clear()
+        toast.show("Clipboard history cleared")
     }
 
     func dropOldListFile() {
@@ -64,11 +65,13 @@ extension LinkModel {
         let on = !(clips.first { $0.id == id }?.pinned ?? false)
         clips = StageFour.pin(clips, id, on)
         ClipFile.save(clips)
+        toast.show(on ? "Pinned" : "Unpinned")
     }
 
     func deleteClip(_ id: String) {
         clips = StageFour.delete(clips, id)
         ClipFile.save(clips)
+        toast.show("Deleted from clipboard history")
     }
 
     func armLeaveLock() {
@@ -113,6 +116,7 @@ extension LinkModel {
         lastMedia = raw
         guard case .paired = phase else {
             note("Connect and pair before sending")
+            toast.show(ButtonWords.notConnected)
             return
         }
         guard let parts = StageFour.splitCommand(raw) else {
@@ -157,6 +161,7 @@ extension LinkModel {
         lockOn = on
         refreshBeacon()
         pushLock()
+        toast.show(on ? "Lock when the phone leaves is on" : "Lock when the phone leaves is off")
     }
 
     func setDesk(_ on: Bool) {
