@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (1.3.3)
+## 1.3.3 — 16 Dec 2026
 
 Security round. Not yet tested on a phone or a Mac.
 
