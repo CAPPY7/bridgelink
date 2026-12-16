@@ -75,8 +75,9 @@ struct PopoverView: View {
                     ThemeRoundButton(symbol: "play.fill", helpText: "Play on phone") { model.sendMedia("play") }
                     ThemeRoundButton(symbol: "pause.fill", helpText: "Pause") { model.sendMedia("pause") }
                     ThemeRoundButton(symbol: "forward.fill", helpText: "Next") { model.sendMedia("next") }
-                    PhoneVolume(model: model)
                 }
+                // Volume on its own slim row: beside the song and buttons it made the panel wider than 360.
+                PhoneVolume(model: model)
             }
             Text("RECENT")
                 .font(Theme.section)
