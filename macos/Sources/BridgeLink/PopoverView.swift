@@ -21,9 +21,6 @@ struct PopoverView: View {
     private var popoverBody: some View {
         VStack(alignment: .leading, spacing: Theme.s10) {
             header
-            // No ScrollView here: the screenshot tool (ImageRenderer) draws a ScrollView, or a
-            // ViewThatFits that picks one, as an empty box. The middle is already short (3 Recent
-            // rows, small tiles), and the cap below stops it from growing past the screen.
             // Plain middle: it keeps its own height. The old ScrollView, and later a max-height
             // frame, grew to the cap and left an empty gap; a custom Layout drew Recent under
             // the Open BridgeLink button. The middle is short now (3 Recent rows, small tiles).
@@ -44,6 +41,56 @@ struct PopoverView: View {
         .bridgeDrop(model)
         .overlay(alignment: .bottom) { ToastView(store: model.toast) }
         .onAppear { model.refreshMacBatteryLabel() }
+    }
+
+    private var middle: some View {
+        VStack(alignment: .leading, spacing: Theme.s10) {
+            Text(MenuPanelCopy.latest(model.latestNote))
+                .font(Theme.caption)
+                .foregroundStyle(Theme.secondary)
+                .lineLimit(1)
+            transfers
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(), spacing: Theme.s6), count: 3),
+                spacing: Theme.s6
+            ) {
+                action("arrow.up.doc", "Send file") { model.pickFile() }
+                action("doc.on.clipboard", "Send clipboard") { model.sendClipboard() }
+                action("bell.and.waves.left.and.right", "Ring phone") { model.ring() }
+                action("bell.slash", "Stop ring") { model.stopRing() }
+                action("rectangle.on.rectangle", "Mirror screen") { model.mirrorLater() }
+            }
+            ThemeCard(pad: 10) {
+                FlagToggle(
+                    symbol: "bell.slash",
+                    title: "Pause phone notifications",
+                    isOn: Binding(get: { model.phonePause }, set: { model.pausePhone($0) })
+                )
+                FlagToggle(
+                    symbol: "battery.75",
+                    title: "Show battery on the icon",
+                    isOn: Binding(get: { model.menuBattery }, set: { model.setMenuBattery($0) })
+                )
+            }
+            ThemeCard(pad: 10) {
+                HStack(spacing: Theme.s8) {
+                    SongArt(base64: model.nowArt, size: 28)
+                    Text(model.nowPlaying).font(Theme.caption).foregroundStyle(Theme.text).lineLimit(1)
+                    Spacer(minLength: Theme.s0)
+                    ThemeRoundButton(symbol: "play.fill", helpText: "Play on phone") { model.sendMedia("play") }
+                    ThemeRoundButton(symbol: "pause.fill", helpText: "Pause") { model.sendMedia("pause") }
+                    ThemeRoundButton(symbol: "forward.fill", helpText: "Next") { model.sendMedia("next") }
+                }
+                PhoneVolume(model: model)
+            }
+            Text("RECENT")
+                .font(Theme.section)
+                .kerning(0.8)
+                .foregroundStyle(Theme.faint)
+                .accessibilityLabel("Recent")
+                .accessibilityAddTraits(.isHeader)
+            recent
+        }
     }
 
     /// A send or a file from the phone, with its bar and Cancel, so progress shows here too.
