@@ -39,7 +39,7 @@ struct DeskDetail: View {
         case .clipboard:
             ClipWatch(clips: model.clipsArea, notify: model.notify, notes: model.notes) { clipboard }
         case .shared:
-            SharedWatch(fileArea: model.fileArea) { SharedPane(model: model) }
+            SharedWatch(fileArea: model.fileArea, session: model.session) { SharedPane(model: model) }
         case .mirror:
             MirrorPane(model: model)
         case .webcam:

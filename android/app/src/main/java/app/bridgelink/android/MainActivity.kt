@@ -111,6 +111,10 @@ class MainActivity : AppCompatActivity(), PhoneActions {
                 model.linked = intent.getBooleanExtra(LinkService.EXTRA_LINKED, false)
             }
             val phase = intent?.getStringExtra(LinkService.EXTRA_PHASE)
+            // "Codes match" in Settings shows only while a match code is on screen.
+            if (intent?.hasExtra(LinkCore.EXTRA_MATCH) == true) {
+                model.matchShown = intent.getBooleanExtra(LinkCore.EXTRA_MATCH, false)
+            }
             if (!phase.isNullOrEmpty()) model.linkPhase = phase
             val prefs = Prefs.open(this@MainActivity)
             model.macAllows = prefs.getBoolean("trackpadMac", false)
@@ -179,6 +183,8 @@ class MainActivity : AppCompatActivity(), PhoneActions {
         super.onStart()
         model.linked = LinkService.linked()
         if (model.linked) model.linkPhase = "PAIRED"
+        // The app may open while a match code is already on screen.
+        model.matchShown = app.bridgelink.android.protocol.MatchShown.fromStatus(model.status, model.linked)
         ContextCompat.registerReceiver(this, events, IntentFilter(LinkService.EVENT), ContextCompat.RECEIVER_NOT_EXPORTED)
         ContextCompat.registerReceiver(
             this,

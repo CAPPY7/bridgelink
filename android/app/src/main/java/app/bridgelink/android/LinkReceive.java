@@ -27,6 +27,7 @@ final class LinkReceive {
     void onLine(String line) {
         try {
             Envelope message = Envelope.parse(line);
+            core.silentRetry.reset();
             if (app.bridgelink.android.protocol.OldMessages.ignore(message.type)) return;
             if (!message.id.isEmpty() && !core.seen.firstTime(message.id)) return;
             if (PairPath.dropBeforePair(core.paired, message.type)) {

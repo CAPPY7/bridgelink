@@ -301,7 +301,7 @@ final class Round20Tests: XCTestCase {
         XCTAssertEqual(MenuPanelCopy.battery("80%"), "80%")
         XCTAssertEqual(MenuPanelCopy.signal("Full bars"), "Full bars")
         XCTAssertEqual(MenuPanelCopy.latest("Maps"), "Maps")
-        XCTAssertEqual(MenuPanelCopy.battery(""), "Phone —")
+        XCTAssertEqual(MenuPanelCopy.battery(""), "No phone battery")
         XCTAssertEqual(MenuPanelCopy.latest(""), "No notification yet")
     }
 

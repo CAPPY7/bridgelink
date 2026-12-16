@@ -29,6 +29,9 @@ extension LinkModel {
         liveDeviceId = ""
         book = DeviceBook()
         saveBook()
+        // 1.3.4: a reset also forgets which phones were removed, so an old phone is treated as new.
+        forgottenHashes = []
+        UserDefaults.standard.removeObject(forKey: "forgottenPhones")
         phase = .listening
         OldMessages.dropSaved()
         let keys = [

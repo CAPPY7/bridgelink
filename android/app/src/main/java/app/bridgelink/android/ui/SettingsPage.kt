@@ -45,8 +45,9 @@ fun SettingsPage(model: PhoneModel, actions: PhoneActions) {
             "Pairing",
             listOf<@Composable () -> Unit>(
                 { ActionSetting(R.drawable.lc_qr_code, "Scan a new Mac QR", "", "scan-settings", actions::scan) },
+            ) + (if (model.matchShown) listOf<@Composable () -> Unit>(
                 { ActionSetting(R.drawable.lc_shield_check, "Codes match", "Confirm the code shown on both screens.", "confirm-settings", actions::confirm) },
-            ) + SettingsWords.savedMacRows(model.macName, model.macSaved, model.linked).map<String, @Composable () -> Unit> { row ->
+            ) else emptyList()) + SettingsWords.savedMacRows(model.macName, model.macSaved, model.linked).map<String, @Composable () -> Unit> { row ->
                 if (row == "use-saved-mac") {
                     { ActionSetting(R.drawable.lc_laptop, "Switch to this saved Mac", "", "use-saved-mac", actions::useSavedMac) }
                 } else {

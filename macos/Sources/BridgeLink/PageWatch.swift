@@ -104,6 +104,13 @@ struct DeviceWatch<Page: View>: View {
     }
 }
 
+/// Everything the Shared folder page shows, plus the link phase (1.3.4: the phase was missing).
+@MainActor
+func sharedStamp(_ fileArea: FileArea, _ session: LinkSessionStore) -> String {
+    [String(fileArea.folderOn), String(fileArea.folderPaused), fileArea.folderPath, String(describing: session.phase)]
+        .joined(separator: "|")
+}
+
 /// Everything the Devices page shows. Before 1.3.4 the link phase and the phone battery were missing,
 /// so the card could keep "Connected" or an old battery after the phone dropped.
 @MainActor
@@ -163,11 +170,12 @@ struct MessageWatch<Page: View>: View {
 
 struct SharedWatch<Page: View>: View {
     @ObservedObject var fileArea: FileArea
+    @ObservedObject var session: LinkSessionStore
 
     @ViewBuilder let page: () -> Page
 
     var body: some View {
-        page().environment(\.pageStamp, "\(fileArea.folderOn)\(fileArea.folderPaused)\(fileArea.folderPath)")
+        page().environment(\.pageStamp, sharedStamp(fileArea, session))
     }
 }
 

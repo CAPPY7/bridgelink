@@ -39,6 +39,8 @@ class PhoneModel {
     var macName by mutableStateOf("")
     /** True while this phone holds a pairing token for a Mac. Forget and "reconnects by itself" depend on it. */
     var macSaved by mutableStateOf(false)
+    /** A match code is on screen now, so "Codes match" can be used (1.3.4). */
+    var matchShown by mutableStateOf(false)
     /** The phone's own name for the Home hero, like "OnePlus 9". Empty shows "This phone". */
     var phoneName by mutableStateOf("")
     var blockApp by mutableStateOf("")

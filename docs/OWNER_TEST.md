@@ -612,4 +612,18 @@ Install the new phone app and the new Mac app first. Pair the phone once (Pair n
    1. On the phone, with no Mac paired, open Settings. Pass if there is no Forget this Mac button.
    2. On Home, pass if it says to press Pair new phone on the Mac.
 
+9. Reconnect words.
+   1. Pair the phone. On the Mac open History. Pass if there is one "Paired with (phone)" line.
+   2. Turn Wi-Fi off on the phone, wait 20 seconds, turn it on again. Pass if History says "(phone) connected again" and does not add another "Paired with" line.
+10. Codes match row.
+   1. On the phone open Settings when no match code is on screen. Pass if there is no "Codes match" row.
+11. Menu bar words.
+   1. On the Mac, with no phone connected, click the menu-bar icon. Pass if the pills say "No phone battery" and "No signal", not a dash.
+12. Shared folder page.
+   1. On the Mac, open Shared folder. Turn Wi-Fi off on the phone and on again. Pass if the page does not keep an old state.
+13. Reset Mac, phone hint.
+   1. On the Mac press Settings, Reset BridgeLink. Quit the Mac app and open it again. Do not press Pair new phone.
+   2. Wait about 1 minute with the phone on the same Wi-Fi.
+   3. Pass if the phone says "Can't reach your Mac. If the Mac app was reset or this phone was removed, press Pair new phone on the Mac and pair again."
+   4. Press Pair new phone on the Mac and scan the QR on the phone. Pass if they connect.
 Write Pass or Fail next to each number, with a short note if something looks wrong.

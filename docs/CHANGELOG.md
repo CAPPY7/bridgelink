@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (1.3.4)
+## 1.3.4 — 16 Dec 2026
 
 UI round after the owner's 1.3.3 photos. Not yet tested on a phone or a Mac.
 
@@ -16,6 +16,15 @@ UI round after the owner's 1.3.3 photos. Not yet tested on a phone or a Mac.
 - Home, toolbar and menu bar say "Not paired" with no paired phone instead of "Connecting" / "Listening on port".
 - Android: the old Mac name goes away when the Mac forgets this phone. Forget this Mac and Switch to this saved Mac show only when a Mac is saved. Home and messages say "press Pair new phone on the Mac" instead of "show the QR code".
 - New tests: `UiRoundTests` (Mac), `UiRoundTest` and `UiRoundWiringTest` (Android).
+
+Small fixes (the Low items from the UI audit):
+- Mac History: "Paired with (phone)" is written only when a phone pairs for the first time. A reconnect writes "(phone) connected again".
+- Android Settings: the "Codes match" row shows only while a match code is on screen.
+- Mac Shared folder page redraws when the phone connects or drops (its redraw stamp now includes the link state).
+- Android: if the Mac closes the link without answering 3 times in a row, the phone shows "Can't reach your Mac. If the Mac app was reset or this phone was removed, press Pair new phone on the Mac and pair again." The phone keeps trying. The Mac still never replies to unknown phones while pairing is closed.
+- Mac menu bar: the pills say "No phone battery" and "No signal" instead of a dash when no phone is connected.
+- Mac Reset BridgeLink also clears the list of forgotten phones.
+- New tests: `LowRoundTests` (Mac), `LowRoundTest` and `LowRoundWiringTest` (Android).
 
 ## 1.3.3 — 16 Dec 2026
 

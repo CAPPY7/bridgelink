@@ -75,6 +75,7 @@ class LinkCore extends Service {
     public static final String EXTRA_LINKED = "linked";
     public static final String EXTRA_PHASE = "phase";
     public static final String EXTRA_TRANSFER = "transfer";
+    public static final String EXTRA_MATCH = "matchShown";
 
     static final String CHANNEL = "link";
     static final String FILES_CHANNEL = "files";
@@ -121,6 +122,7 @@ class LinkCore extends Service {
     volatile boolean macAsleep;
     private int connectAttempt;
     final app.bridgelink.android.protocol.RetryPace connectPace = new app.bridgelink.android.protocol.RetryPace();
+    final app.bridgelink.android.protocol.SilentRetry silentRetry = app.bridgelink.android.protocol.SilentRetry.create();
     final Runnable heartbeat = new Runnable() {
         @Override
         public void run() {
@@ -431,15 +433,18 @@ class LinkCore extends Service {
                 mine.close();
                 return;
             }
+            mine.helloWithToken = tokenReady && !plan.payload.has("proof");
             writeEnvelope(Envelope.make("hello", "android", plan.payload));
             Frame.Parser parser = new Frame.Parser();
             byte[] buffer = new byte[8192];
             int count;
+            // Only bytes that came back after our hello count as an answer from the Mac.
             while (!mine.closed && generation.get() == mine.gen && (count = next.getInputStream().read(buffer)) >= 0) {
                 if (count == 0) continue;
                 byte[] chunk = java.util.Arrays.copyOf(buffer, count);
                 for (Frame frame : parser.push(chunk)) {
                     lastRx = System.currentTimeMillis();
+                    mine.answered = true;
                     if (frame.type == Frame.JSON) {
                         onLine(new String(frame.payload, StandardCharsets.UTF_8));
                     }
@@ -475,12 +480,19 @@ class LinkCore extends Service {
         } finally {
             main.removeCallbacks(heartbeat);
             boolean userStopped = mine.closed || generation.get() != mine.gen;
+            if (userStopped) {
+                silentRetry.reset();
+            } else {
+                silentRetry.ended(mine.helloWithToken, mine.answered, paired);
+            }
             String liveToken = Prefs.open(this).getString("token", "");
             boolean tokenSaved = liveToken != null && liveToken.length() >= 16;
             mine.close();
             if (attempt == mine) {
                 attempt = null;
                 markUnpaired();
+                // The match code belonged to this link. It is not on screen any more.
+                matchCode = "";
                 String next = mine.hopTo;
                 if (next != null && !next.isEmpty()) {
                     final int stamp = generation.get();
@@ -494,7 +506,8 @@ class LinkCore extends Service {
                     scheduleConnect(address, port, code, delay);
                 } else if (linkState.afterClose(userStopped, tokenSaved) && !address.isEmpty()) {
                     long delay = connectPace.fail();
-                    publish("Reconnecting…", null);
+                    // The Mac stayed silent a few times: say what to check, but keep trying.
+                    publish(silentRetry.showHint() ? app.bridgelink.android.protocol.SilentRetry.HINT : "Reconnecting…", null);
                     if (BrowseAgain.shouldBrowse(linkState.attempt)) reconnect.browseSaved();
                     reconnect.keepBrowsing();
                     scheduleConnect(address, port, code, delay);
@@ -756,6 +769,8 @@ class LinkCore extends Service {
         event.setPackage(getPackageName());
         event.putExtra(EXTRA_LINKED, paired);
         event.putExtra(EXTRA_PHASE, linkState.phase.name());
+        String code = matchCode;
+        event.putExtra(EXTRA_MATCH, app.bridgelink.android.protocol.MatchShown.on(code, paired));
         if (status != null) event.putExtra(EXTRA_STATUS, status);
         if (line != null) event.putExtra(EXTRA_LINE, line);
         if (transfer != null) event.putExtra(EXTRA_TRANSFER, transfer);
@@ -810,6 +825,8 @@ class LinkCore extends Service {
         volatile FrameChannel channel;
         volatile boolean closed;
         volatile String hopTo;
+        volatile boolean helloWithToken;
+        volatile boolean answered;
 
         Attempt(int gen) {
             this.gen = gen;

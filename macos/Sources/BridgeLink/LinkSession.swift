@@ -388,7 +388,7 @@ extension LinkModel {
     /// Makes a waiting connection the live link. Looks the id up in the waiting list, so a newer
     /// connection never blocks an older one. Returns false when it did not happen.
     @discardableResult
-    func promote(_ connection: NWConnection, id: UUID, name: String, token: String, deviceId: String) -> Bool {
+    func promote(_ connection: NWConnection, id: UUID, name: String, token: String, deviceId: String, firstPair: Bool = false) -> Bool {
         guard promoteAllowed(connection, id: id, deviceId: deviceId) else { return false }
         live?.cancel()
         liveID = id
@@ -401,7 +401,8 @@ extension LinkModel {
         send(type: ConnectHello.ok, payload: [:], on: connection)
         send(type: "mac_awake", payload: [:], on: connection)
         lastRx = Date()
-        note("Paired with \(name)")
+        // Before 1.3.4 every reconnect wrote "Paired with ...". Now only a new phone gets that line.
+        note(firstPair ? "Paired with \(name)" : "\(name) connected again")
         // A new link always gets the battery, even when it did not change since the last link.
         // Before 1.1.8 a phone that was quit and opened again never saw the Mac battery.
         sawMacBattery = BatteryResend.sawAfterNewLink()
@@ -428,7 +429,7 @@ extension LinkModel {
         guard promoteAllowed(connection, id: id, deviceId: "") else { return }
         let issued = UUID().uuidString.replacingOccurrences(of: "-", with: "")
         let device = book.remember(name: name, token: issued, now: now)
-        guard promote(connection, id: id, name: name, token: issued, deviceId: device.id) else {
+        guard promote(connection, id: id, name: name, token: issued, deviceId: device.id, firstPair: true) else {
             book.forget(id: device.id)
             return
         }
