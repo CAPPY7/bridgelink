@@ -26,8 +26,7 @@ struct PopoverView: View {
             // ViewThatFits that picks one, as an empty box. The middle is already short (3 Recent
             // rows, small tiles), and the cap below stops it from growing past the screen.
             middle
-                .frame(maxHeight: middleCap, alignment: .top)
-                .clipped()
+                .modifier(CapHeight(cap: middleCap))
             ThemeButton("Open BridgeLink", symbol: "macwindow", kind: .accent, expands: true) { model.showDesk() }
             HStack {
                 ThemeButton("Quit", height: 32) { model.quit() }
@@ -209,5 +208,30 @@ struct PopoverView: View {
                 .accessibilityElement(children: .combine)
             }
         }
+    }
+}
+
+/// Keeps the middle at its own height, but never taller than the cap (then the bottom is cut).
+/// A plain .frame(maxHeight:) grew to the cap and left an empty gap under Recent.
+private struct CapHeight: ViewModifier {
+    let cap: CGFloat
+
+    func body(content: Content) -> some View {
+        CapLayout(cap: cap) { content }
+    }
+}
+
+private struct CapLayout: Layout {
+    let cap: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let child = subviews.first else { return .zero }
+        let ideal = child.sizeThatFits(.unspecified)
+        return CGSize(width: proposal.width ?? ideal.width, height: min(ideal.height, cap))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let child = subviews.first else { return }
+        child.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: nil))
     }
 }
