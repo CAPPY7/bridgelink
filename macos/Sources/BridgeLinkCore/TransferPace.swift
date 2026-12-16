@@ -9,6 +9,8 @@ public struct TransferPace: Equatable {
     public var speed: String
     public var left: String
     public var sizeLine: String
+    /// "28 MB left" (round feedback2: show how much is still to go).
+    public var remaining: String = ""
 
     public init(
         percent: Int = 0,
@@ -26,6 +28,11 @@ public struct TransferPace: Equatable {
         self.speed = speed
         self.left = left
         self.sizeLine = sizeLine
+    }
+
+    /// "12 MB of 40 MB · 28 MB left" under the bar.
+    public var amountLine: String {
+        [sizeLine, remaining].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     /// Percent, speed, and time left on one line. The send card shows this next to Cancel.
@@ -56,7 +63,7 @@ public struct TransferPace: Equatable {
         let speed = speedText(sent: sent, elapsedMs: elapsed)
         let left = leftText(sent: sent, total: total, elapsedMs: elapsed)
         let done = percent >= 100 && !failed
-        return TransferPace(
+        var pace = TransferPace(
             percent: percent,
             label: "Sending \(name) — \(percent)%",
             failed: failed,
@@ -65,6 +72,8 @@ public struct TransferPace: Equatable {
             left: left,
             sizeLine: sizeText(sent: sent, total: total)
         )
+        pace.remaining = remainingText(sent: sent, total: total)
+        return pace
     }
 
     /// The same numbers for a file the phone is sending to this Mac. Only the label differs.
@@ -101,6 +110,11 @@ public struct TransferPace: Equatable {
         let seconds = Int((Double(total - sent) / rate).rounded())
         if seconds >= 90 { return "\(max(1, seconds / 60)) min left" }
         return "\(max(1, seconds)) s left"
+    }
+
+    public static func remainingText(sent: Int64, total: Int64) -> String {
+        if total <= 0 { return "" }
+        return "\(bytes(max(0, total - sent))) left"
     }
 
     public static func sizeText(sent: Int64, total: Int64) -> String {

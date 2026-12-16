@@ -8,6 +8,17 @@ import XCTest
 /// 1.3 Mac redesign: the words, the two-column layout, the fonts, and the pages still wired to the model.
 @MainActor
 final class RoundCTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        // Shared Folder is hidden in the app for now (round feedback2). These tests still check its rules.
+        SharedFolderGate.on = true
+    }
+
+    override func tearDown() {
+        SharedFolderGate.on = false
+        super.tearDown()
+    }
+
     private func quietModel() -> LinkModel {
         setenv("BRIDGELINK_SHOTS", "1", 1)
         let model = LinkModel()

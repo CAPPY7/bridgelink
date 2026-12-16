@@ -141,6 +141,22 @@ public final class FileBridge {
         }
     }
 
+    /** Bytes stored so far and the full size of a file arriving now, or null (round feedback2). */
+    public long[] progress(String id) {
+        Slot slot = incoming.get(id);
+        if (slot == null) return null;
+        return new long[] {slot.transfer.written(), slot.transfer.size};
+    }
+
+    public String incomingName(String id) {
+        Slot slot = incoming.get(id);
+        return slot == null || slot.display == null ? "" : slot.display;
+    }
+
+    public java.util.List<String> incomingIds() {
+        return new java.util.ArrayList<>(incoming.keySet());
+    }
+
     public long offered(String id) {
         Slot slot = incoming.get(id);
         if (slot == null) return 0;
@@ -352,6 +368,8 @@ public final class FileBridge {
             return "Saved " + slot.display + " in Downloads/BridgeLink";
         }
         if (slot.file == null) throw new IllegalStateException("No downloads folder");
+        // Android 9 and older: no content link to hand out, so no stale link from an older file either.
+        lastUri = null;
         lastName = slot.display;
         return "Saved " + slot.display;
     }

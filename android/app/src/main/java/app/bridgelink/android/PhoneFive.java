@@ -335,6 +335,8 @@ public final class PhoneFive {
     }
 
     private boolean flag(String name) {
+        // Round feedback2: Shared Folder is hidden for now, so it never syncs while hidden.
+        if ("folder".equals(name) && !app.bridgelink.android.protocol.SharedFolderGate.ON) return false;
         return Features.enabled(Prefs.open(context).getString("flags", ""), name, false);
     }
 

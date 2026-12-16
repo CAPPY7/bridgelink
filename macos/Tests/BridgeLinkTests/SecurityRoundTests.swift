@@ -16,9 +16,12 @@ final class SecurityRoundTests: XCTestCase {
         savedDevices = UserDefaults.standard.object(forKey: "devices")
         alerts = []
         DiagRing.reset()
+        // Shared Folder is hidden in the app for now (round feedback2). These tests still check its rules.
+        SharedFolderGate.on = true
     }
 
     override func tearDown() {
+        SharedFolderGate.on = false
         UserDefaults.standard.removeObject(forKey: "forgottenPhones")
         if let savedDevices {
             UserDefaults.standard.set(savedDevices, forKey: "devices")

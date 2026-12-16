@@ -82,6 +82,17 @@ public abstract class HistoryDatabase extends RoomDatabase {
         });
     }
 
+    /** A received file moved to the place the user picked (round feedback2). */
+    public static void moveBody(Context context, String from, String to) {
+        Context app = context.getApplicationContext();
+        IO.execute(() -> {
+            try {
+                get(app).history().moveBody(from, to);
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
     public static void record(Context context, String kind, String direction, String title, String body, long size, String status) {
         if (!HistoryQuery.keep((title == null ? "" : title) + "\n" + (body == null ? "" : body), false)) return;
         Context app = context.getApplicationContext();

@@ -83,7 +83,13 @@ struct PhotosPane: View {
                     if let raw = photo.thumb, let image = model.thumbs.image(id: photo.id, data: raw) {
                         Image(nsImage: image).resizable().scaledToFill()
                     } else {
-                        Theme.fieldBg
+                        // Round feedback2: a tile waiting for its picture shows a small spinner, not an empty box.
+                        ZStack {
+                            Theme.fieldBg
+                            ProgressView()
+                                .controlSize(.small)
+                                .accessibilityLabel("Loading photo")
+                        }
                     }
                 }
                 .frame(minHeight: 96)

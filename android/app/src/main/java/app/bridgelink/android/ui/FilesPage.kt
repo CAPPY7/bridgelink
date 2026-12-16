@@ -51,9 +51,12 @@ fun FilesPage(model: PhoneModel, actions: PhoneActions) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BridgeTokens.s10)) {
             FolderTile(R.drawable.lc_upload, "Send files", "To the Mac", "files-send", Modifier.weight(1f), actions::pickFile)
             FolderTile(R.drawable.lc_scan_line, "Scan", "Makes a PDF", "scan-doc", Modifier.weight(1f), actions::scanDoc)
-            FolderTile(R.drawable.lc_folder_sync, "Shared", FolderWords.state(model.folderOn, model.folderPaused), "folder-on", Modifier.weight(1f), actions::syncFolder)
+            // Round feedback2: Shared Folder is hidden for now. SharedFolderGate.ON brings it back.
+            if (app.bridgelink.android.protocol.SharedFolderGate.ON) {
+                FolderTile(R.drawable.lc_folder_sync, "Shared", FolderWords.state(model.folderOn, model.folderPaused), "folder-on", Modifier.weight(1f), actions::syncFolder)
+            }
         }
-        SharedFolderCard(model, actions)
+        if (app.bridgelink.android.protocol.SharedFolderGate.ON) SharedFolderCard(model, actions)
         GroupLabel("Recent")
         val items = FilesWords.filter(RecentItems.merge(model.history, model.received, 50), chip, query).take(20)
         ListCard(Modifier.testTag("files-recent")) {
@@ -119,18 +122,19 @@ private fun SharedFolderCard(model: PhoneModel, actions: PhoneActions) {
     }
 }
 
+/** The file card: which file and which way, the bar, how much is left, and Cancel. Files and Home show it. */
 @Composable
-private fun FilesProgress(model: PhoneModel, actions: PhoneActions) {
+internal fun FilesProgress(model: PhoneModel, actions: PhoneActions, tag: String = "files-progress") {
     val c = Bridge.colors
     val detail = model.transferDetail
     val percent = SendWords.percent(detail)
     val word = FileRowText.word(if (model.failed == "files") "failed" else "sending")
-    ListCard(Modifier.testTag("files-progress")) {
+    ListCard(Modifier.testTag(tag)) {
         Column(Modifier.padding(BridgeTokens.s14), verticalArrangement = Arrangement.spacedBy(BridgeTokens.s8)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BridgeTokens.s12)) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        word,
+                        if (model.failed == "files") word else model.transferTitle.ifEmpty { word },
                         color = c.ink,
                         fontFamily = Jakarta,
                         fontWeight = FontWeight.SemiBold,

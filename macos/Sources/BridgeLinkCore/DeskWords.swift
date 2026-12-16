@@ -47,6 +47,19 @@ public enum DeskWords {
     }
 
     /// Files page direction filter on the shown row text.
+    /// Where a file is going, under its name on the transfer card (round feedback2).
+    public static func toPhone(_ name: String) -> String {
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return clean.isEmpty || clean == "No phone" ? "To your phone" : "To \(clean)"
+    }
+
+    public static func fromPhone(_ name: String) -> String {
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return clean.isEmpty || clean == "No phone" ? "From your phone" : "From \(clean)"
+    }
+
+    public static let receiveHint = "A save window asks where to put it. Cancel keeps it in Downloads/BridgeLink."
+
     public static func fileMatches(_ shown: String, filter: String) -> Bool {
         let lower = shown.lowercased()
         switch filter {

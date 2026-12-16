@@ -9,9 +9,14 @@ final class CancelFlag: @unchecked Sendable {
 }
 
 extension LinkModel {
+    /// Round feedback2: Cancel answers with a pop-up. The History line comes once, when the send stops.
     func cancelSend() {
+        guard fileSending else {
+            toast.show(ButtonWords.nothingSending)
+            return
+        }
         fileCancel.on = true
-        note("Cancelling the file send")
+        toast.show(ButtonWords.cancelling)
     }
 
     func showDropZone() {
@@ -34,11 +39,11 @@ extension LinkModel {
     func renamePhone(id: String) {
         let name = renameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !id.isEmpty, book.devices.contains(where: { $0.id == id }) else {
-            note("Pair a phone before renaming it")
+            tell("Pair a phone before renaming it")
             return
         }
         guard !name.isEmpty else {
-            note("Type a new name first")
+            tell("Type a new name first")
             return
         }
         book.rename(id: id, name: name)
@@ -47,7 +52,7 @@ extension LinkModel {
             phase = .paired(renamed.name)
         }
         renameDraft = ""
-        note("Renamed the phone")
+        tell("Renamed the phone")
     }
 
     func forgetSaved(_ id: String) {
@@ -59,7 +64,7 @@ extension LinkModel {
         rememberForgotten([device.tokenHash])
         book.forget(id: id)
         saveBook()
-        note(ForgetWords.one(name: device.name, left: book.devices.count))
+        tell(ForgetWords.one(name: device.name, left: book.devices.count))
     }
 
     /// Forget all phones (after the confirm). The phone on the link is told, like Forget phone.
@@ -71,7 +76,7 @@ extension LinkModel {
         book = DeviceBook()
         saveBook()
         dropLiveAfterForget(tell: id)
-        note(ForgetWords.all)
+        tell(ForgetWords.all)
     }
 
     func setLinksAlways(_ on: Bool) {

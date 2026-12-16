@@ -29,6 +29,8 @@ extension LinkModel {
             if outcome.dropped {
                 // Tell the phone to stop, so it does not keep sending a file nobody is saving.
                 send(type: "file_cancel", payload: ["id": id], on: live)
+                dropSaveQuestion(id: id)
+                toast.show(line)
                 if fileArea.receiveId == id { clearReceive() }
             }
             return
@@ -58,7 +60,9 @@ extension LinkModel {
         guard fileArea.receiveId == id else { return }
         let name = fileArea.receiveName
         clearReceive()
-        note(name.isEmpty ? "The phone stopped sending the file." : "The phone stopped sending \(name).")
+        let line = name.isEmpty ? "The phone stopped sending the file." : "The phone stopped sending \(name)."
+        note(line)
+        toast.show(line)
     }
 
     /// Cancel on the receive card. The phone stops its send loop and clears its own row.
@@ -68,8 +72,11 @@ extension LinkModel {
         let name = fileArea.receiveName
         send(type: "file_cancel", payload: ["id": id], on: live)
         files.cancel(id: id)
+        dropSaveQuestion(id: id)
         clearReceive()
-        note(name.isEmpty ? "Stopped the file from the phone." : "Stopped \(name) from the phone.")
+        let line = name.isEmpty ? "Stopped the file from the phone." : "Stopped \(name) from the phone."
+        note(line)
+        toast.show(line)
     }
 
     func clearReceive() {

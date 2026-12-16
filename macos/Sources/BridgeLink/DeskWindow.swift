@@ -15,6 +15,11 @@ enum DeskTab: String, CaseIterable, Identifiable, Equatable {
 
     var id: String { rawValue }
 
+    /// Round feedback2: Shared Folder is hidden until SharedFolderGate.on is true again.
+    var visible: Bool { self != .shared || SharedFolderGate.on }
+
+    static func shown(_ tabs: [DeskTab]) -> [DeskTab] { tabs.filter(\.visible) }
+
     var title: String {
         switch self {
         case .home: return "Home"
@@ -78,7 +83,8 @@ struct DeskSideRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(title)
+        // No .help tooltip: the row already shows its name, and the tooltip looked like a second
+        // "Webcam" row under the pointer (round feedback2).
         .accessibilityLabel(title)
         .accessibilityAddTraits(selected ? AccessibilityTraits.isSelected : [])
     }
@@ -114,7 +120,7 @@ struct DeskWindow: View {
             PerfMark.end("page", mark)
         }
         .onReceive(NotificationCenter.default.publisher(for: .bridgePage)) { note in
-            guard let raw = note.object as? String, let next = DeskTab(rawValue: raw) else { return }
+            guard let raw = note.object as? String, let next = DeskTab(rawValue: raw), next.visible else { return }
             tab = next
         }
         .onReceive(NotificationCenter.default.publisher(for: .bridgeFind)) { _ in
@@ -132,10 +138,8 @@ struct DeskWindow: View {
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
             switch page {
-            case .messages:
-                Button("Refresh") { model.askSms() }.help("Refresh messages")
-            case .photos:
-                Button("Refresh") { model.askPhotos(0) }.help("Refresh photos")
+            // Messages and Photos have their own Refresh button on the page. A second one in the
+            // title bar was a duplicate (round feedback2).
             case .notifications:
                 Button("Refresh") { model.reloadNotes() }.help("Refresh notifications")
             default:
@@ -161,7 +165,7 @@ struct DeskSidebar: View {
                 VStack(alignment: .leading, spacing: Theme.s12) {
                     group("Phone", [.home, .devices, .notifications])
                     group("Media", [.mirror, .webcam, .photos])
-                    group("Files", [.files, .clipboard, .shared])
+                    group("Files", DeskTab.shown([.files, .clipboard, .shared]))
                     group("Messages", [.messages])
                     group("Settings", [.settings])
                 }
@@ -179,6 +183,9 @@ struct DeskSidebar: View {
         .navigationTitle("BridgeLink")
         .focusable()
         .focused($sidebarFocused)
+        // The arrow keys still move between pages, but no blue focus ring is drawn around the
+        // whole sidebar (the "blue line" in the owner's photos).
+        .modifier(NoFocusRing())
         .onMoveCommand { direction in
             if direction == .up { move(-1) }
             if direction == .down { move(1) }
@@ -224,7 +231,7 @@ struct DeskSidebar: View {
     }
 
     private func move(_ delta: Int) {
-        let items = DeskTab.sidebarOrder
+        let items = DeskTab.shown(DeskTab.sidebarOrder)
         guard let index = items.firstIndex(of: page) else { return }
         let next = min(items.count - 1, max(0, index + delta))
         tab = items[next]
@@ -272,6 +279,17 @@ struct LinkToolbar: View {
         case .failed: return Theme.failed
         case .connecting: return Theme.warning
         case .disconnected, .notPaired: return Theme.secondary
+        }
+    }
+}
+
+/// Hides the system focus ring (macOS 14 and later). macOS 13 has no switch for it.
+struct NoFocusRing: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 14.0, *) {
+            content.focusEffectDisabled()
+        } else {
+            content
         }
     }
 }

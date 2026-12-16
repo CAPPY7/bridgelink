@@ -11,7 +11,14 @@ final class ReviewFixModelTests: XCTestCase {
     private let conn = NWConnection(host: "127.0.0.1", port: 9, using: .tcp)
     private var made: [URL] = []
 
+    override func setUp() {
+        super.setUp()
+        // Shared Folder is hidden in the app for now (round feedback2). These tests still check its rules.
+        SharedFolderGate.on = true
+    }
+
     override func tearDown() {
+        SharedFolderGate.on = false
         for url in made { try? FileManager.default.removeItem(at: url) }
         made = []
         super.tearDown()

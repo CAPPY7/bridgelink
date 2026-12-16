@@ -146,7 +146,10 @@ class MainActivity : AppCompatActivity(), PhoneActions {
                 model.volume = macVolume
             }
             val transfer = intent?.getStringExtra(LinkService.EXTRA_TRANSFER)
-            if (transfer != null) model.transferDetail = transfer
+            if (transfer != null) {
+                model.transferDetail = transfer
+                model.transferTitle = if (transfer.isEmpty()) "" else app.bridgelink.android.protocol.TransferWords.title(next) ?: model.transferTitle
+            }
             easy.refreshClips()
             five.refresh()
         }
@@ -204,6 +207,23 @@ class MainActivity : AppCompatActivity(), PhoneActions {
     fun refreshMacBattery() {
         val saved = Prefs.open(this).getString(app.bridgelink.android.protocol.MacBatteryLine.PREF, "")
         model.macBattery = app.bridgelink.android.protocol.MacBatteryLine.shown(model.linked, saved)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        visible = true
+    }
+
+    override fun onPause() {
+        visible = false
+        super.onPause()
+    }
+
+    companion object {
+        /** True while this screen is in front. A file from the Mac opens the save picker only then. */
+        @JvmField
+        @Volatile
+        var visible = false
     }
 
     override fun onStop() {

@@ -168,7 +168,7 @@ final class LinkDesk {
                 String speed = app.bridgelink.android.protocol.TransferMath.speed(sent, elapsed);
                 String left = app.bridgelink.android.protocol.TransferMath.left(sent, total, elapsed);
                 String detail = app.bridgelink.android.protocol.TransferMath.detail(percent, speed, left);
-                core.publish("Sending " + name + " — " + percent + "%", null, detail + "\n" + app.bridgelink.android.protocol.TransferMath.size(sent, total));
+                core.publish("Sending " + name + " — " + percent + "%", null, detail + "\n" + app.bridgelink.android.protocol.TransferMath.amount(sent, total));
             }
 
             @Override
@@ -774,12 +774,13 @@ final class LinkDesk {
         Notification.Builder builder = new Notification.Builder(core, LinkCore.FILES_CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle(title)
-                .setContentText("Saved in Downloads/BridgeLink. Tap to open.")
+                .setContentText(uri == null ? "Saved in Downloads/BridgeLink." : "Saved in Downloads/BridgeLink. Tap to choose where to save it.")
                 .setAutoCancel(true);
         Intent show = new Intent(core, MainActivity.class);
         show.putExtra("page", "received");
         show.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         int flags = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
+        if (uri != null) builder.setContentIntent(SaveAsActivity.pending(core, name, uri, mime, id + 80_000));
         builder.addAction(new Notification.Action.Builder(null, "Show all received",
                 PendingIntent.getActivity(core, id + 70_000, show, flags)).build());
         if (uri != null && StageRules.canOfferOpen(name, mime)) {
@@ -790,7 +791,6 @@ final class LinkDesk {
             Intent chooser = Intent.createChooser(open, title);
             chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
             PendingIntent pending = PendingIntent.getActivity(core, id + 50_000, chooser, flags);
-            builder.setContentIntent(pending);
             builder.addAction(new Notification.Action.Builder(null, "Open", pending).build());
             Intent share = new Intent(Intent.ACTION_SEND);
             share.setType(mime.isEmpty() ? "*/*" : mime);

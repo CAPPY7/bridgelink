@@ -26,6 +26,10 @@ public interface HistoryDao {
     @Query("DELETE FROM lines")
     void clear();
 
+    /** A received file moved to the place the user picked. Its History row follows it. */
+    @Query("UPDATE lines SET body = :to WHERE body = :from")
+    int moveBody(String from, String to);
+
     /** Rows older than the cutoff go. Rows from before 1.1.8 have at = 0 and go too. */
     @Query("DELETE FROM lines WHERE at < :cutoff")
     int pruneBefore(long cutoff);

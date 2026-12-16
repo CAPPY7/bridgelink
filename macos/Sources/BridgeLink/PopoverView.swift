@@ -1,3 +1,4 @@
+import AppKit
 import BridgeLinkCore
 import SwiftUI
 
@@ -10,59 +11,67 @@ struct PopoverView: View {
             session: model.session,
             notes: model.notes,
             settings: model.settings,
-            media: model.media
+            media: model.media,
+            fileArea: model.fileArea
         ) { popoverBody }
     }
 
+    /// Round feedback2: the panel "stretched like Mount Everest" off the bottom of a 13-inch screen.
+    /// Now the middle scrolls inside a capped height, Recent shows 3 rows, the switches have no
+    /// long caption, and Open BridgeLink always stays visible at the bottom.
     private var popoverBody: some View {
-        VStack(alignment: .leading, spacing: Theme.s12) {
+        VStack(alignment: .leading, spacing: Theme.s10) {
             header
-            Text(MenuPanelCopy.latest(model.latestNote))
-                .font(Theme.caption)
-                .foregroundStyle(Theme.secondary)
-                .lineLimit(2)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: Theme.s8), GridItem(.flexible(), spacing: Theme.s8)], spacing: Theme.s8) {
-                action("arrow.up.doc", "Send file") { model.pickFile() }
-                action("doc.on.clipboard", "Send clipboard") { model.sendClipboard() }
-                action("bell.and.waves.left.and.right", "Ring phone") { model.ring() }
-                action("bell.slash", "Stop ring") { model.stopRing() }
-                action("rectangle.on.rectangle", "Mirror screen") { model.mirrorLater() }
-            }
-            ThemeCard(pad: 12) {
-                FlagToggle(
-                    symbol: "bell.slash",
-                    title: "Pause phone notifications",
-                    isOn: Binding(get: { model.phonePause }, set: { model.pausePhone($0) })
-                )
-                FlagToggle(
-                    symbol: "battery.75",
-                    title: "Show battery on the icon",
-                    isOn: Binding(get: { model.menuBattery }, set: { model.setMenuBattery($0) })
-                )
-                Text("Pause phone notifications follows the phone. Quiet Mac banners while the phone is in Do Not Disturb is a separate switch.")
-                    .font(Theme.caption).foregroundStyle(Theme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            ThemeCard(pad: 12) {
-                HStack(spacing: Theme.s10) {
-                    SongArt(base64: model.nowArt, size: 36)
-                    Text(model.nowPlaying).font(Theme.caption).foregroundStyle(Theme.text).lineLimit(2)
-                    Spacer(minLength: Theme.s0)
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.s10) {
+                    Text(MenuPanelCopy.latest(model.latestNote))
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.secondary)
+                        .lineLimit(1)
+                    transfers
+                    LazyVGrid(
+                        columns: Array(repeating: GridItem(.flexible(), spacing: Theme.s6), count: 3),
+                        spacing: Theme.s6
+                    ) {
+                        action("arrow.up.doc", "Send file") { model.pickFile() }
+                        action("doc.on.clipboard", "Send clipboard") { model.sendClipboard() }
+                        action("bell.and.waves.left.and.right", "Ring phone") { model.ring() }
+                        action("bell.slash", "Stop ring") { model.stopRing() }
+                        action("rectangle.on.rectangle", "Mirror screen") { model.mirrorLater() }
+                    }
+                    ThemeCard(pad: 10) {
+                        FlagToggle(
+                            symbol: "bell.slash",
+                            title: "Pause phone notifications",
+                            isOn: Binding(get: { model.phonePause }, set: { model.pausePhone($0) })
+                        )
+                        FlagToggle(
+                            symbol: "battery.75",
+                            title: "Show battery on the icon",
+                            isOn: Binding(get: { model.menuBattery }, set: { model.setMenuBattery($0) })
+                        )
+                    }
+                    ThemeCard(pad: 10) {
+                        HStack(spacing: Theme.s8) {
+                            SongArt(base64: model.nowArt, size: 28)
+                            Text(model.nowPlaying).font(Theme.caption).foregroundStyle(Theme.text).lineLimit(1)
+                            Spacer(minLength: Theme.s0)
+                            ThemeRoundButton(symbol: "play.fill", helpText: "Play on phone") { model.sendMedia("play") }
+                            ThemeRoundButton(symbol: "pause.fill", helpText: "Pause") { model.sendMedia("pause") }
+                            ThemeRoundButton(symbol: "forward.fill", helpText: "Next") { model.sendMedia("next") }
+                        }
+                        PhoneVolume(model: model)
+                    }
+                    Text("RECENT")
+                        .font(Theme.section)
+                        .kerning(0.8)
+                        .foregroundStyle(Theme.faint)
+                        .accessibilityLabel("Recent")
+                        .accessibilityAddTraits(.isHeader)
+                    recent
                 }
-                HStack(spacing: Theme.s8) {
-                    ThemeButton("Play on phone", height: 32, expands: false) { model.sendMedia("play") }
-                    ThemeButton("Pause", height: 32, expands: true) { model.sendMedia("pause") }
-                    ThemeButton("Next", height: 32, expands: true) { model.sendMedia("next") }
-                }
-                PhoneVolume(model: model)
             }
-            Text("RECENT")
-                .font(Theme.section)
-                .kerning(0.8)
-                .foregroundStyle(Theme.faint)
-                .accessibilityLabel("Recent")
-                .accessibilityAddTraits(.isHeader)
-            recent
+            .frame(maxHeight: middleCap)
             ThemeButton("Open BridgeLink", symbol: "macwindow", kind: .accent, expands: true) { model.showDesk() }
             HStack {
                 ThemeButton("Quit", height: 32) { model.quit() }
@@ -72,13 +81,52 @@ struct PopoverView: View {
                 Text("Command-Shift-D").font(Theme.caption).foregroundStyle(Theme.secondary)
             }
         }
-        .padding(Theme.s16)
+        .padding(Theme.s14)
         .frame(width: 360)
         .background(Theme.window)
         .tint(Theme.accent)
         .bridgeDrop(model)
         .overlay(alignment: .bottom) { ToastView(store: model.toast) }
         .onAppear { model.refreshMacBatteryLabel() }
+    }
+
+    /// The scrolling middle gets what is left of the capped panel after the header and the buttons.
+    private var middleCap: CGFloat {
+        let visible = Double(NSScreen.main?.visibleFrame.height ?? 0)
+        return CGFloat(PopoverFit.height(visible: visible)) - 250
+    }
+
+    /// A send or a file from the phone, with its bar and Cancel, so progress shows here too.
+    @ViewBuilder private var transfers: some View {
+        if model.fileSending {
+            miniTransfer(
+                title: model.transfer.label.isEmpty ? "Sending…" : model.transfer.label,
+                line: [DeskWords.toPhone(phoneTitle(model.phase)), model.transfer.amountLine].filter { !$0.isEmpty }.joined(separator: " · "),
+                percent: model.transfer.percent
+            ) { model.cancelSend() }
+        }
+        if !model.fileArea.receiveId.isEmpty {
+            let pace = model.fileArea.receive
+            miniTransfer(
+                title: pace.label.isEmpty ? "Receiving from the phone…" : pace.label,
+                line: [DeskWords.fromPhone(phoneTitle(model.phase)), pace.amountLine].filter { !$0.isEmpty }.joined(separator: " · "),
+                percent: pace.percent
+            ) { model.cancelReceive() }
+        }
+    }
+
+    private func miniTransfer(title: String, line: String, percent: Int, cancel: @escaping () -> Void) -> some View {
+        ThemeCard(pad: 10) {
+            HStack(spacing: Theme.s8) {
+                VStack(alignment: .leading, spacing: Theme.s2) {
+                    Text(title).font(Theme.caption).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.middle)
+                    Text(line).font(Theme.small).foregroundStyle(Theme.secondary).lineLimit(1)
+                }
+                Spacer(minLength: Theme.s4)
+                ThemeButton("Cancel", kind: .danger, height: 28, expands: false, action: cancel)
+            }
+            ProgressView(value: Double(percent), total: 100).tint(Theme.accent)
+        }
     }
 
     private var header: some View {
@@ -117,19 +165,21 @@ struct PopoverView: View {
 
     private func action(_ symbol: String, _ title: String, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            HStack(spacing: Theme.s8) {
-                ThemeWell(symbol: symbol, size: 28)
-                Text(title).font(Theme.button).foregroundStyle(Theme.text).lineLimit(1)
-                Spacer(minLength: Theme.s0)
+            VStack(spacing: Theme.s4) {
+                ThemeWell(symbol: symbol, size: 26)
+                Text(title)
+                    .font(Theme.small)
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
-            .padding(Theme.s6)
-            .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+            .padding(.vertical, Theme.s6)
+            .frame(maxWidth: .infinity, minHeight: 54)
             .background(RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous).fill(Theme.card))
             .overlay(RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous).stroke(Theme.cardBorder, lineWidth: 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(title)
         .accessibilityLabel(title)
     }
 
@@ -139,12 +189,12 @@ struct PopoverView: View {
                 .font(Theme.caption)
                 .foregroundStyle(Theme.secondary)
         } else {
-            ForEach(Array(model.shown.prefix(5).enumerated()), id: \.offset) { _, line in
+            ForEach(Array(model.shown.prefix(PopoverFit.recentRows).enumerated()), id: \.offset) { _, line in
                 let parts = DeskWords.rowParts(line)
                 HStack(spacing: Theme.s8) {
                     FileBadge(kind: DeskWords.fileKind(DeskWords.fileName(parts.title)), size: 28)
                     VStack(alignment: .leading, spacing: Theme.s0) {
-                        Text(parts.title).font(Theme.caption).foregroundStyle(Theme.text).lineLimit(2)
+                        Text(parts.title).font(Theme.caption).foregroundStyle(Theme.text).lineLimit(1)
                         if !parts.sub.isEmpty {
                             Text(parts.sub).font(Theme.small).foregroundStyle(Theme.secondary).lineLimit(1)
                         }

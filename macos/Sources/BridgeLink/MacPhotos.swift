@@ -61,12 +61,12 @@ extension LinkModel {
     func askPhotos(_ offset: Int) {
         guard photosOn else {
             loads.fail("photos")
-            note("Turn on phone photos in Settings, then open this page again.")
+            tell("Turn on phone photos in Settings, then open this page again.")
             return
         }
         guard case .paired = phase else {
             loads.fail("photos")
-            note("Pair the phone, then try the photos again.")
+            tell("Pair the phone, then try the photos again.")
             return
         }
         loads.begin("photos")
@@ -78,13 +78,13 @@ extension LinkModel {
     func saveSelectedPhotos() {
         let chosen = phonePhotos.filter { photoGrid.selected.contains($0.id) }
         if chosen.isEmpty {
-            note("Select one or more photos first.")
+            tell("Select one or more photos first.")
             return
         }
         for photo in chosen where photo.id.allSatisfy({ $0.isNumber }) {
             send(type: "photo_get", payload: ["id": photo.id], on: live)
         }
-        note("Asking the phone for \(chosen.count) photo\(chosen.count == 1 ? "" : "s"). They are checked before they are saved.")
+        tell("Asking the phone for \(chosen.count) photo\(chosen.count == 1 ? "" : "s"). They are checked before they are saved.")
     }
 
     func applyPhotoPage(_ offset: String, _ ids: String, _ more: Bool) {
@@ -122,7 +122,7 @@ extension LinkModel {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.keyboard?Shortcuts") {
             NSWorkspace.shared.open(url)
         }
-        note("Right-click a file in Finder, then Quick Actions or Services, then Send to phone. The app must be in Applications.")
+        tell("Right-click a file in Finder, then Quick Actions or Services, then Send to phone. The app must be in Applications.")
     }
 }
 

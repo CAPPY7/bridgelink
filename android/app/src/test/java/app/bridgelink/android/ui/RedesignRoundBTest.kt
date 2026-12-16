@@ -273,8 +273,15 @@ class RedesignRoundBTest {
         assertEquals(listOf("clearHistory"), calls)
     }
 
+    @org.junit.After
+    fun hideSharedFolderAgain() {
+        app.bridgelink.android.protocol.SharedFolderGate.ON = false
+    }
+
     @Test
     fun filesListsSentAndReceivedAndButtonsCallTheRealActions() {
+        // Shared Folder is hidden for now (round feedback2). This test still checks its buttons.
+        app.bridgelink.android.protocol.SharedFolderGate.ON = true
         val model = PhoneModel()
         val now = System.currentTimeMillis()
         model.history = listOf(HistoryRow(5, "file", "out", "sent.pdf", "", "done", 10, now - 60_000))

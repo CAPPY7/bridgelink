@@ -38,6 +38,12 @@ public final class TransferMath {
         return bytes(sent) + " of " + bytes(total);
     }
 
+    /** "12.0 MB of 40.0 MB · 28.0 MB left" (round feedback2: how much is still to go). */
+    public static String amount(long sent, long total) {
+        if (total <= 0) return "";
+        return size(sent, total) + " · " + bytes(Math.max(0, total - sent)) + " left";
+    }
+
     public static String detail(int percent, String speed, String left) {
         StringBuilder out = new StringBuilder();
         out.append(percent).append('%');

@@ -144,6 +144,24 @@ struct SettingsWatch<Page: View>: View {
     }
 }
 
+/// Everything the Photos page shows. Round feedback2: the stamp had only the photo count, so a
+/// thumbnail that arrived later did not redraw its tile. The tiles stayed empty until a click
+/// changed the selection. The number of tiles with a picture is part of the stamp now.
+@MainActor
+func photoStamp(_ photos: PhotoArea, _ grid: PhotoGridModel, _ loads: LoadBoard) -> String {
+    let pictures = photos.phonePhotos.reduce(0) { $0 + ($1.thumb == nil ? 0 : 1) }
+    return [
+        String(photos.photosOn),
+        String(photos.phoneSaysOff),
+        String(photos.phonePhotos.count),
+        String(pictures),
+        String(photos.photoMore),
+        String(grid.shown),
+        String(grid.selected.count),
+        loads.sentence("photos"),
+    ].joined(separator: "|")
+}
+
 struct PhotoWatch<Page: View>: View {
     @ObservedObject var photos: PhotoArea
     @ObservedObject var grid: PhotoGridModel
@@ -152,7 +170,7 @@ struct PhotoWatch<Page: View>: View {
     @ViewBuilder let page: () -> Page
 
     var body: some View {
-        page().environment(\.pageStamp, "\(photos.photosOn)\(photos.phoneSaysOff)\(photos.phonePhotos.count)\(photos.photoMore)\(grid.shown)\(grid.selected.count)\(loads.sentence("photos"))")
+        page().environment(\.pageStamp, photoStamp(photos, grid, loads))
     }
 }
 
@@ -184,10 +202,33 @@ struct PopoverWatch<Page: View>: View {
     @ObservedObject var notes: NoteStore
     @ObservedObject var settings: SettingsArea
     @ObservedObject var media: MediaStore
+    @ObservedObject var fileArea: FileArea
 
     @ViewBuilder let page: () -> Page
 
     var body: some View {
-        page().environment(\.pageStamp, "\(session.phase)\(session.phoneList.count)\(session.phoneBattery)\(session.phoneSignal)\(session.phonePause)\(notes.latestNote)\(settings.menuBattery)\(media.nowPlaying)")
+        page().environment(\.pageStamp, popoverStamp(session, notes, settings, media, fileArea))
     }
+}
+
+/// Everything the menu-bar panel shows. Round feedback2 added the Recent rows and the transfer
+/// card, so the panel no longer shows an old Recent list or a finished send.
+@MainActor
+func popoverStamp(_ session: LinkSessionStore, _ notes: NoteStore, _ settings: SettingsArea, _ media: MediaStore, _ fileArea: FileArea) -> String {
+    [
+        String(describing: session.phase),
+        String(session.phoneList.count),
+        session.phoneBattery,
+        session.phoneSignal,
+        String(session.phonePause),
+        notes.latestNote,
+        notes.shown.prefix(PopoverFit.recentRows).joined(separator: "/"),
+        String(settings.menuBattery),
+        media.nowPlaying,
+        media.volumeText,
+        String(fileArea.fileSending),
+        fileArea.transfer.detail,
+        fileArea.receiveId,
+        fileArea.receive.detail,
+    ].joined(separator: "|")
 }

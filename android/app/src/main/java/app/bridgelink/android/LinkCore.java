@@ -98,6 +98,7 @@ class LinkCore extends Service {
     static volatile LinkCore running;
     final LinkDesk desk = new LinkDesk(this);
     private final LinkReceive receive = new LinkReceive(this);
+    final ReceivePace receivePace = new ReceivePace(this);
 
     private volatile Attempt attempt;
     volatile boolean paired;
@@ -257,7 +258,7 @@ class LinkCore extends Service {
                 int chosen = sim;
                 five.sendLocalSms(intent.getStringExtra("address"), intent.getStringExtra(EXTRA_BODY), chosen);
             }
-            else if ("cancel-file".equals(kind)) fileCancel.set(true);
+            else if ("cancel-file".equals(kind)) { fileCancel.set(true); receivePace.cancelAll(); }
             else if ("lock-refresh".equals(kind) && leave != null) leave.start();
             else send(kind, intent.getStringExtra(EXTRA_BODY));
         } else if (ACTION_STOP_RING.equals(action)) {

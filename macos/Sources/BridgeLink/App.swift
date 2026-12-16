@@ -74,6 +74,14 @@ final class LinkModel: ObservableObject {
     var lastMacNow = ""
     let fileCancel = CancelFlag()
     private var fileSends = 0
+    /// The id of the file this Mac is sending now, so file_cancel from the phone can stop it.
+    var outgoingId = ""
+    /// Where-to-save answers for files from the phone (round feedback2).
+    let saveChoice = SaveChoice()
+    /// Open save panels, by file id, so a cancelled file closes its question.
+    var savePanels: [String: NSSavePanel] = [:]
+    /// Tests replace this. Nil shows the real save panel, except in screenshot and test runs.
+    var pickSavePlace: ((_ id: String, _ name: String, _ done: @escaping (URL?) -> Void) -> Void)?
     var phoneLowAlerted = false
     var phoneFullAlerted = false
     var dropPanel: DropPanel?
@@ -183,6 +191,7 @@ final class LinkModel: ObservableObject {
     func openPairing() {
         newPin()
         note(PairWords.opened)
+        toast.show(PairWords.opened)
     }
 
     /// Cancel, the two-minute timeout, or one new phone paired. The PIN stops working at once.
@@ -207,18 +216,18 @@ final class LinkModel: ObservableObject {
     /// The Codes match button. It confirms only the match-code connection and only the code that was on screen.
     func confirmMatch(shown: String) {
         guard let sid = sasConnectionID, let connection = pendingLinks[sid] else {
-            note("No phone is waiting to match a code.")
+            tell("No phone is waiting to match a code.")
             return
         }
         guard !sasExpected.isEmpty, !shown.isEmpty, constantTimeEquals(shown, sasExpected) else {
             sasMacConfirmed = false
             sasConfirmedCode = ""
-            note("The match code changed. Check both screens again.")
+            tell("The match code changed. Check both screens again.")
             return
         }
         sasMacConfirmed = true
         sasConfirmedCode = shown
-        note("This Mac confirmed \(shown). Confirm the same code on the phone.")
+        tell("This Mac confirmed \(shown). Confirm the same code on the phone.")
         finishSas(connection: connection, id: sid)
     }
 
@@ -234,7 +243,7 @@ final class LinkModel: ObservableObject {
             saveBook()
         }
         dropLiveAfterForget(tell: id)
-        note(ForgetWords.one(name: name, left: book.devices.count))
+        tell(ForgetWords.one(name: name, left: book.devices.count))
     }
 
     /// Tells the phone (when it is on the link) and closes the link after the message is out.
@@ -264,6 +273,7 @@ final class LinkModel: ObservableObject {
     func phoneReady() -> Bool {
         if case .paired = phase, live != nil { return true }
         note(phoneList.isEmpty ? ForgetWords.nothing : "Your phone is not connected. Nothing was sent.")
+        toast.show(ButtonWords.notConnected)
         return false
     }
 
@@ -276,7 +286,7 @@ final class LinkModel: ObservableObject {
             }
             launchAtLogin = SMAppService.mainApp.status == .enabled
         } catch {
-            note("Login item failed. Move BridgeLink to Applications, then try again.")
+            tell("Login item failed. Move BridgeLink to Applications, then try again.")
         }
     }
 
@@ -332,7 +342,11 @@ final class LinkModel: ObservableObject {
 
     func mirrorLater() {
         showDesk()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            NotificationCenter.default.post(name: .bridgePage, object: DeskTab.mirror.rawValue)
+        }
         note("Open Mirror in the window. Allow the screen on the phone when it asks.")
+        toast.show(ButtonWords.mirrorOpen)
     }
 
     func sendDropped(_ urls: [URL]) {
@@ -442,8 +456,10 @@ final class LinkModel: ObservableObject {
     func sendFile(_ url: URL) {
         guard case .paired = phase else {
             note("Connect and pair before sending")
+            toast.show(ButtonWords.notConnected)
             return
         }
+        toast.show(ButtonWords.sending(Transfers.sanitizeName(url.lastPathComponent)))
         fileCancel.on = false
         fileSends += 1
         fileSending = true
@@ -455,6 +471,8 @@ final class LinkModel: ObservableObject {
                     finished()
                     return
                 }
+                // The phone can stop this file with file_cancel and its id.
+                if type == "file_begin" { self.outgoingId = payload["id"] ?? "" }
                 self.send(type: type, payload: payload, on: self.live, done: finished)
             }
         }, wait: { [weak self] id, fallback in
@@ -471,7 +489,7 @@ final class LinkModel: ObservableObject {
         }, progress: { [weak self] pace in
             Task { @MainActor in
                 guard let self else { return }
-                self.note(pace.label)
+                // Round feedback2: progress updates the card only. It no longer adds History rows.
                 self.transfer = pace
             }
         }, cancelled: {
@@ -486,7 +504,9 @@ final class LinkModel: ObservableObject {
                 } else {
                     self.loads.ready("files")
                 }
+                if self.fileSends == 0 { self.outgoingId = "" }
                 self.note(line)
+                self.toast.show(ButtonWords.sendDone(line))
             }
         })
     }
@@ -552,12 +572,14 @@ final class LinkModel: ObservableObject {
         guard phoneReady() else { return }
         send(type: "ring", payload: ["flash": "0", "vibrate": "1"], on: live)
         note("Ringing the phone")
+        toast.show(ButtonWords.ringing)
     }
 
     func stopRing() {
         guard phoneReady() else { return }
         send(type: "find_stop", payload: [:], on: live)
         note("Asked the phone to stop")
+        toast.show(ButtonWords.ringStopped)
     }
 }
 

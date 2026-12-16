@@ -20,7 +20,22 @@ enum class Page(val label: String, val title: String) {
 /** What the screen shows. The activity owns this object and writes it from the link service. */
 class PhoneModel {
     var page by mutableStateOf(Page.Home)
-    var status by mutableStateOf("Not connected")
+    private var statusText by mutableStateOf("Not connected")
+
+    /**
+     * The status line. Round feedback2: a button's answer also pops up at the bottom of the screen.
+     * Lines set here come from buttons on this screen. Lines from the link go through onStatus,
+     * which pops up only the ones ToastWords picks.
+     */
+    var status: String
+        get() = statusText
+        set(value) {
+            statusText = value
+            app.bridgelink.android.protocol.ToastWords.fromButton(value)?.let { showToast(it) }
+        }
+
+    /** "Sending x to the Mac" or "Receiving x from the Mac" over the file card. */
+    var transferTitle by mutableStateOf("")
     var linked by mutableStateOf(false)
     var linkPhase by mutableStateOf("IDLE")
     var macAllows by mutableStateOf(false)
@@ -110,7 +125,7 @@ class PhoneModel {
     /** MainActivity calls this for every link status. The snackbar uses the same words. */
     fun onStatus(next: String?) {
         if (next == null) return
-        status = next
+        statusText = next
         app.bridgelink.android.protocol.ToastWords.fromStatus(next)?.let { showToast(it) }
     }
     private val pace = app.bridgelink.android.protocol.PointerPace()

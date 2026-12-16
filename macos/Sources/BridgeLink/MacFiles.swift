@@ -318,6 +318,11 @@ final class MacFiles {
         return dest
     }
 
+    /// Where the save panel starts: Downloads/BridgeLink.
+    func saveFolder() -> URL? {
+        try? downloadsFolder()
+    }
+
     private func downloadsFolder() throws -> URL {
         let base = saveRoot
             ?? FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first

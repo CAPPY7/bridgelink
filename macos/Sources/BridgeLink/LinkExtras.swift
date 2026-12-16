@@ -30,6 +30,8 @@ extension LinkModel {
     func note(_ line: String) {
         // The same line again within 10 seconds is one event, not two History rows.
         let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Round feedback2: progress ("Sending x — 40%") and button lines live on the card and the pop-up only.
+        guard ActivityTidy.keep(trimmed) else { return }
         if let newest = activity.first, newest.line == trimmed,
            Date().timeIntervalSince1970 - newest.at < 10 {
             return
@@ -63,7 +65,8 @@ extension LinkModel {
     }
 
     func publishHistory() {
-        let saved = HistoryFile.entries(from: historyURL())
+        // Old 1.3.4 files still hold progress rows and repeats. They are folded away when shown.
+        let saved = ActivityTidy.tidy(HistoryFile.entries(from: historyURL()))
         activity = saved
         shown = saved.map { HistoryWords.row(line: $0.line, at: $0.at) }
     }
@@ -88,6 +91,7 @@ extension LinkModel {
             return
         }
         lines = saved
+        publishHistory()
         loads.ready("notifications")
     }
 
@@ -245,6 +249,8 @@ extension LinkModel {
     }
 
     func notifySaved(_ name: String, _ url: URL, opened: Bool) {
+        // swift test has no app bundle, and the notification center needs one.
+        if Bundle.main.bundleIdentifier == nil { return }
         ensureNoteCategories()
         let content = UNMutableNotificationContent()
         content.title = "\(name) saved"

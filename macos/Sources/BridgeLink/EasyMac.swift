@@ -106,7 +106,7 @@ extension LinkModel {
         guard let clip = clips.first(where: { $0.id == id }) else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(clip.text, forType: .string)
-        note("Copied from history")
+        tell("Copied from history")
     }
 
     func sendMedia(_ raw: String) {

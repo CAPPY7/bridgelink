@@ -104,8 +104,11 @@ struct DeskDetail: View {
                     Text(model.transfer.detail)
                         .font(Theme.caption)
                         .foregroundStyle(Theme.secondary)
-                    if !model.transfer.sizeLine.isEmpty {
-                        Text(model.transfer.sizeLine)
+                    Text(DeskWords.toPhone(phoneTitle(model.phase)))
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.secondary)
+                    if !model.transfer.amountLine.isEmpty {
+                        Text(model.transfer.amountLine)
                             .font(Theme.caption)
                             .foregroundStyle(Theme.secondary)
                     }
@@ -142,8 +145,11 @@ struct DeskDetail: View {
                     Text(pace.detail)
                         .font(Theme.caption)
                         .foregroundStyle(Theme.secondary)
-                    if !pace.sizeLine.isEmpty {
-                        Text(pace.sizeLine)
+                    Text(DeskWords.fromPhone(phoneTitle(model.phase)))
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.secondary)
+                    if !pace.amountLine.isEmpty {
+                        Text(pace.amountLine)
                             .font(Theme.caption)
                             .foregroundStyle(Theme.secondary)
                     }
@@ -154,7 +160,7 @@ struct DeskDetail: View {
             }
             ProgressView(value: Double(pace.percent), total: 100)
                 .tint(Theme.accent)
-            Text("Saved in Downloads/BridgeLink when it finishes.")
+            Text(DeskWords.receiveHint)
                 .font(Theme.caption)
                 .foregroundStyle(Theme.secondary)
         }
@@ -339,13 +345,17 @@ struct DeskDetail: View {
                     height: 178
                 )
             } else {
+                // Round feedback2: the list scrolls inside its own box, so the page stays one screen.
                 ThemeCard {
-                    LazyVStack(alignment: .leading, spacing: Theme.s0) {
-                        ForEach(Array(rows.prefix(40).enumerated()), id: \.offset) { index, line in
-                            if index > 0 { ThemeDivider() }
-                            InboxRow(shown: line)
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: Theme.s0) {
+                            ForEach(Array(rows.prefix(ListBox.rows).enumerated()), id: \.offset) { index, line in
+                                if index > 0 { ThemeDivider() }
+                                InboxRow(shown: line)
+                            }
                         }
                     }
+                    .frame(maxHeight: ListBox.height)
                 }
             }
         }
@@ -376,7 +386,7 @@ struct DeskDetail: View {
     private var files: some View {
         ThemePage {
             ThemeTitle(text: "Files") { ThemeMeta(text: "Sent and received") }
-            dropZone
+            sendBar
             LoadStatus(sentence: model.loads.sentence("files"), failed: model.loads.failed("files")) {
                 model.pickFile()
             }
@@ -395,46 +405,30 @@ struct DeskDetail: View {
                 )
                 .frame(width: 260)
                 Spacer()
-                ThemeButton(
-                    "Cancel send",
-                    kind: .danger,
-                    expands: false,
-                    dimmed: !model.fileSending
-                ) { model.cancelSend() }
             }
             fileList
         }
     }
 
-    private var dropZone: some View {
-        HStack(spacing: Theme.s16) {
-            ThemeWell(symbol: "arrow.up.doc", size: 48)
-            VStack(alignment: .leading, spacing: Theme.s4) {
-                Text("Drop files here")
-                    .font(Theme.nowPlaying)
-                    .foregroundStyle(Theme.text)
-                Text("Anywhere on this window, the menu-bar icon or the drop zone. Folders are sent as a zip. Up to 4 GB per file.")
-                    .font(Theme.caption)
-                    .foregroundStyle(Theme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .trailing, spacing: Theme.s8) {
-                ThemeButton("Choose files", symbol: "folder", kind: .accent) { model.pickFile() }
-                ThemeButton("Show drop zone") { model.showDropZone() }
+    /// Round feedback2: the big dashed "Drop files here" box is gone. One plain row and one button.
+    /// Dropping on the window or the menu-bar icon still sends.
+    private var sendBar: some View {
+        ThemeCard {
+            HStack(spacing: Theme.s12) {
+                ThemeWell(symbol: "arrow.up.doc")
+                VStack(alignment: .leading, spacing: Theme.s2) {
+                    Text("Send files to your phone")
+                        .font(Theme.rowTitle)
+                        .foregroundStyle(Theme.text)
+                    Text("Folders are sent as a zip. Up to 4 GB per file. The phone asks where to save.")
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                ThemeButton("Choose files", symbol: "folder", kind: .accent, expands: false) { model.pickFile() }
             }
         }
-        .padding(Theme.s20)
-        .frame(maxWidth: .infinity, minHeight: 120)
-        .background(Theme.mintSoft)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.radiusCard, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.radiusCard, style: .continuous)
-                .stroke(Theme.drop, style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
-        )
-        .bridgeDrop(model)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Drop files here")
     }
 
     private var fileList: some View {
@@ -449,16 +443,25 @@ struct DeskDetail: View {
                 ThemeEmpty(title: "No files yet", line: "Files you send and receive will show here.", height: 178)
             } else {
                 ThemeCard {
-                    LazyVStack(alignment: .leading, spacing: Theme.s0) {
-                        ForEach(Array(lines.prefix(8).enumerated()), id: \.offset) { index, line in
-                            if index > 0 { ThemeDivider() }
-                            FileRow(shown: line)
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: Theme.s0) {
+                            ForEach(Array(lines.prefix(ListBox.rows).enumerated()), id: \.offset) { index, line in
+                                if index > 0 { ThemeDivider() }
+                                FileRow(shown: line)
+                            }
                         }
                     }
+                    .frame(maxHeight: ListBox.height)
                 }
             }
         }
     }
+}
+
+/// Lists that grow (Notifications, Files, Messages) scroll inside a box of this height.
+enum ListBox {
+    static let height: CGFloat = 420
+    static let rows = 100
 }
 
 /// One inbox line: a well for the kind, the title, and the time underneath.

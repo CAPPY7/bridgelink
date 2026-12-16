@@ -381,14 +381,14 @@ final class FolderFlags: @unchecked Sendable {
     func allows() -> Bool {
         lock.lock()
         defer { lock.unlock() }
-        return on && !paused && linked
+        return SharedFolderGate.on && on && !paused && linked
     }
 
     /// Watch and push only while the link is up and the folder is on and not paused.
     func live() -> Bool {
         lock.lock()
         defer { lock.unlock() }
-        return on && !paused && linked
+        return SharedFolderGate.on && on && !paused && linked
     }
 }
 

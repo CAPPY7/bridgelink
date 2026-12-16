@@ -627,3 +627,50 @@ Install the new phone app and the new Mac app first. Pair the phone once (Pair n
    3. Pass if the phone says "Can't reach your Mac. If the Mac app was reset or this phone was removed, press Pair new phone on the Mac and pair again."
    4. Press Pair new phone on the Mac and scan the QR on the phone. Pass if they connect.
 Write Pass or Fail next to each number, with a short note if something looks wrong.
+
+## 24. Next version checks (your feedback: files, pop-ups, Photos, lists, menu bar)
+
+Install the new phone app and the new Mac app first. Pair the phone once. Use a file of about 50 MB or more so you can see it move.
+
+1. Mac to phone: progress, then the save question.
+   1. Keep BridgeLink open on the phone screen.
+   2. On the Mac open Files and press Choose files. Pick the big file.
+   3. Pass if the Mac shows a card with the file name, "To your phone", the percent, a bar and how much is left.
+   4. Pass if the phone shows a card at the top of Home and Files with "Receiving (name) from the Mac", the percent, a bar and how much is left.
+   5. When it finishes, pass if the phone opens a "save as" screen. Pick a folder and press Save.
+   6. Pass if the phone says "Saved (name) in (folder)", and the file is in that folder.
+2. Phone in the background.
+   1. Send another file from the Mac, but press Home on the phone first so BridgeLink is not on screen.
+   2. Pass if a notification says the file arrived and "Tap to choose where to save it". Tap it. Pass if the save screen opens.
+3. Phone to Mac: progress and the save question.
+   1. On the phone open Files, press Send files and pick the big file.
+   2. Pass if the Mac asks where to save it (a normal Mac save window), while the file is still moving.
+   3. Pass if both the phone and the Mac show the file name, direction, percent and how much is left.
+   4. Pick a folder on the Mac. Pass if the Mac says "Saved (name) in (folder)" and the file is there.
+   5. Do it again and press Cancel in the Mac save window. Pass if the file stays in Downloads/BridgeLink.
+4. Cancel really stops.
+   1. Send the big file from the Mac. At about 30%, press Cancel on the phone.
+   2. Pass if both cards go away, the Mac says the phone stopped the file, and no half file is left in Downloads/BridgeLink on the phone.
+   3. Send it from the phone. At about 30%, press Cancel on the Mac.
+   4. Pass if both cards go away and no half file is left on the Mac.
+5. Pop-ups for buttons.
+   1. On the Mac press Ring phone, Stop ringing, a file send, and Cancel with nothing sending.
+   2. Pass if each one shows a short pop-up at the bottom (for example "Ringing your phone", "Nothing is sending").
+   3. On the phone press Clipboard sync, Cancel, and Send files with no Mac. Pass if each shows a short pop-up.
+6. Mac Photos.
+   1. Open Photos on the Mac and wait. Do not click anything.
+   2. Pass if the pictures appear by themselves. Empty tiles show a small spinner until their picture arrives.
+7. Notifications and lists do not pile up.
+   1. Send 3 files. Open Notifications (History) on the Mac.
+   2. Pass if each file has one line only, with no "— 10%", "— 20%" lines and no repeated "Cancelling" lines.
+   3. Pass if the list, Messages and Home Recent scroll inside their box instead of making the page very long.
+8. Files page.
+   1. Open Files on the Mac. Pass if there is no "Drop files here" dashed box, only a Choose files button and the list.
+9. Sidebar.
+   1. Click around the Mac sidebar. Pass if there is no blue line or blue outline on it.
+   2. Hold the mouse over Webcam. Pass if no second "Webcam" label pops up.
+10. Shared folder hidden.
+   1. Pass if Shared folder is not in the Mac sidebar, and the phone's Files page has no Shared tile.
+11. Menu bar fits.
+   1. Click the BridgeLink icon in the Mac menu bar.
+   2. Pass if the panel fits on the 13 inch screen, shows about 3 Recent lines, and Open BridgeLink is visible at the bottom without scrolling.

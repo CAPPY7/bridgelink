@@ -226,7 +226,11 @@ extension LinkModel {
                 Task { @MainActor in
                     self?.send(type: "file_have", payload: ["id": fileId, "offset": String(have)], on: self?.live)
                     self?.note(line)
-                    if line.hasPrefix("Receiving") { self?.startReceive(id: fileId, name: shownName, size: size) }
+                    if line.hasPrefix("Receiving") {
+                        self?.startReceive(id: fileId, name: shownName, size: size)
+                        // Round feedback2: ask where to save at once. Scans keep their auto-open folder.
+                        if !scan { self?.askSaveLocation(id: fileId, name: shownName) }
+                    }
                 }
             }
         case "file_chunk":
@@ -261,20 +265,28 @@ extension LinkModel {
             let endId = envelope.text("id")
             files.finish(id: endId, sha256: envelope.text("sha256")) { [weak self] line, url, opened in
                 Task { @MainActor in
-                    self?.finishReceive(id: endId)
-                    self?.note(line)
+                    guard let self else { return }
+                    self.finishReceive(id: endId)
                     if let url {
-                        self?.notifySaved(url.lastPathComponent, url, opened: opened)
+                        self.placeReceived(id: endId, url: url, line: line, opened: opened)
                     } else {
-                        self?.notify("File from the phone", line)
+                        self.dropSaveQuestion(id: endId)
+                        self.note(line)
+                        self.toast.show(line)
+                        self.notify("File from the phone", line)
                     }
                 }
             }
         case "file_cancel":
             if folderSink.has(envelope.text("id")) { folderSink.drop(envelope.text("id")) }
             files.cancel(id: envelope.text("id"))
+            dropSaveQuestion(id: envelope.text("id"))
             if fileArea.receiveId == envelope.text("id") {
                 phoneStoppedReceive(id: envelope.text("id"))
+            } else if !outgoingId.isEmpty, outgoingId == envelope.text("id"), fileSending {
+                // Round feedback2: Cancel on the phone stops the file this Mac is sending, on both sides.
+                fileCancel.on = true
+                toast.show(ButtonWords.phoneStopped)
             } else {
                 note("File cancelled")
             }

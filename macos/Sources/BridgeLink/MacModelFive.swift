@@ -68,7 +68,7 @@ extension LinkModel {
     func askSms() {
         guard case .paired = phase else {
             loads.fail("messages")
-            note("Connect and pair before reading texts")
+            tell("Connect and pair before reading texts")
             return
         }
         loads.begin("messages")

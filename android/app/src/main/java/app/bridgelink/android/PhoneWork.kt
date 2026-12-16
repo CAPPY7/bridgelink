@@ -267,6 +267,10 @@ class PhoneWork(private val activity: MainActivity) {
     }
 
     fun cancelFile() {
+        if (model.transferDetail.isEmpty()) {
+            model.status = "Nothing is sending"
+            return
+        }
         val intent = Intent(activity, LinkService::class.java)
         intent.action = LinkService.ACTION_SEND
         intent.putExtra(LinkService.EXTRA_KIND, "cancel-file")

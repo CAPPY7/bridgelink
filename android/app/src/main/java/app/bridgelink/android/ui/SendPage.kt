@@ -108,7 +108,7 @@ private fun SendProgress(model: PhoneModel, actions: PhoneActions) {
                 FileBadge(if (detail.isEmpty()) FileKind.OTHER else FileKind.DOC)
                 Column(Modifier.weight(1f)) {
                     Text(
-                        if (detail.isEmpty()) "Nothing is sending" else "Sending to the Mac",
+                        if (detail.isEmpty()) "Nothing is sending" else model.transferTitle.ifEmpty { "Sending to the Mac" },
                         color = c.ink,
                         fontFamily = Jakarta,
                         fontWeight = FontWeight.SemiBold,

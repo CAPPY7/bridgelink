@@ -8,6 +8,17 @@ import XCTest
 
 @MainActor
 final class Round20Tests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        // Shared Folder is hidden in the app for now (round feedback2). These tests still check its rules.
+        SharedFolderGate.on = true
+    }
+
+    override func tearDown() {
+        SharedFolderGate.on = false
+        super.tearDown()
+    }
+
     private func quietModel() -> LinkModel {
         setenv("BRIDGELINK_SHOTS", "1", 1)
         let model = LinkModel()

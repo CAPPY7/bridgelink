@@ -86,6 +86,8 @@ private struct MessagesList: View {
     private func conversationList(_ list: [DeskWords.Conversation], current: String) -> some View {
         ThemeCard(pad: 12) {
             ThemeField(placeholder: "Search texts", text: $query, focus: model.searchFocus, symbol: "magnifyingglass")
+            // Round feedback2: the list scrolls in its own box instead of stretching the page.
+            ScrollView {
             LazyVStack(alignment: .leading, spacing: Theme.s2) {
                 ForEach(list.prefix(40)) { item in
                     Button {
@@ -125,6 +127,8 @@ private struct MessagesList: View {
                     .accessibilityAddTraits(item.address == current ? AccessibilityTraits.isSelected : AccessibilityTraits())
                 }
             }
+            }
+            .frame(maxHeight: ListBox.height)
         }
     }
 
@@ -144,12 +148,20 @@ private struct MessagesList: View {
             .padding(.horizontal, Theme.s16)
             .padding(.top, Theme.s14)
             ThemeDivider()
-            LazyVStack(alignment: .leading, spacing: Theme.s8) {
-                ForEach(Array(texts)) { sms in
-                    SmsBubble(sms: sms)
+            ScrollViewReader { reader in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: Theme.s8) {
+                        ForEach(Array(texts)) { sms in
+                            SmsBubble(sms: sms).id(sms.id)
+                        }
+                    }
+                    .padding(.horizontal, Theme.s16)
                 }
+                .frame(maxHeight: ListBox.height)
+                // The newest text is at the bottom, like Messages.
+                .onAppear { if let last = texts.last { reader.scrollTo(last.id, anchor: .bottom) } }
+                .onChange(of: texts.count) { _ in if let last = texts.last { reader.scrollTo(last.id, anchor: .bottom) } }
             }
-            .padding(.horizontal, Theme.s16)
             ThemeDivider()
             HStack(spacing: Theme.s8) {
                 ThemeField(

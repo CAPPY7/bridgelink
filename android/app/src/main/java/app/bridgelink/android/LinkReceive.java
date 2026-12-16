@@ -228,6 +228,7 @@ final class LinkReceive {
                     reply.addProperty("offset", Long.toString(core.files.offered(id)));
                     core.writeEnvelope(Envelope.make("file_have", "android", reply));
                     if (status != null) core.publish(status, null);
+                    if (status != null && status.startsWith("Receiving")) core.receivePace.began(id);
                     }
                 }
                 case "file_have" -> core.acceptFileHave(message.text("id"), longText(message, "offset"));
@@ -237,17 +238,19 @@ final class LinkReceive {
                         if (status != null) core.publish(status, null);
                     } else {
                     String status = core.files.chunk(message.text("id"), longText(message, "offset"), message.text("data"));
-                    if (status != null) core.publish(status, null);
+                    if (status == null) core.receivePace.chunk(message.text("id"));
+                    else core.publish(status, null, core.receivePace.ended(message.text("id")) ? app.bridgelink.android.protocol.TransferEnd.CLEAR : null);
                     }
                 }
                 case "file_end" -> {
                     if (core.five != null && core.five.hasFolderFile(message.text("id"))) {
                         core.publish(core.five.finishFolderFile(message.text("id"), message.text("sha256")), null);
                     } else {
+                    boolean tracked = core.receivePace.ended(message.text("id"));
                     String saved = core.files.finish(message.text("id"), message.text("sha256"));
-                    core.publish(saved, null);
+                    core.publish(saved, null, tracked ? app.bridgelink.android.protocol.TransferEnd.CLEAR : null);
                     if (saved != null && saved.startsWith("Saved")) {
-                        core.desk.askFile(core.files.lastName(), core.files.lastUri());
+                        SaveAsk.offer(core, core.files.lastName(), core.files.lastUri());
                         String uri = core.files.lastUri() == null ? "" : core.files.lastUri().toString();
                         HistoryDatabase.record(core, "file", "in", core.files.lastName(), uri, 0, "done");
                     }
@@ -262,7 +265,8 @@ final class LinkReceive {
                         core.publish(app.bridgelink.android.protocol.TransferEnd.MAC_STOPPED, null);
                     } else {
                         if (core.files != null) core.files.cancel(cancelId);
-                        core.publish("File cancelled", null);
+                        String gone = core.receivePace.ended(cancelId) ? app.bridgelink.android.protocol.TransferEnd.CLEAR : null;
+                        core.publish("The Mac stopped the file", null, gone);
                     }
                 }
                 case "media" -> {

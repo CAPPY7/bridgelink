@@ -28,6 +28,8 @@ fun HomePage(model: PhoneModel, actions: PhoneActions) {
     val on = model.linked
     DesignScroll {
         HeroCard(model, actions)
+        // Round feedback2: a file going either way shows its bar and Cancel on Home too.
+        if (model.transferDetail.isNotEmpty()) FilesProgress(model, actions, "home-progress")
         if (model.status.contains("key changed", ignoreCase = true)) {
             BigButton("Forget this Mac and scan again", "repair", actions::repair)
         }
