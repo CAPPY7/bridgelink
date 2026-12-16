@@ -262,9 +262,17 @@ final class FeedbackRoundTests: XCTestCase {
         let text = source.split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
         XCTAssertFalse(text.contains("ScrollView"), "a ScrollView in the panel draws as an empty box and grows to the cap")
         XCTAssertFalse(text.contains("ViewThatFits"), "ViewThatFits can pick the empty ScrollView in the screenshot tool")
-        XCTAssertTrue(text.contains(".modifier(CapHeight(cap: middleCap))"), "the middle must stay under the cap")
         XCTAssertFalse(text.contains(".frame(maxHeight: middleCap"), "a max-height frame grows to the cap and leaves an empty gap")
+        XCTAssertFalse(text.contains("CapLayout"), "the custom layout drew Recent under the Open BridgeLink button")
         let model = quietModel()
+        model.shown = ["Sent a.pdf", "Received b.pdf", "Sent c.pdf", "Sent d.pdf", "Sent e.pdf"]
+        let short = NSHostingView(rootView: PopoverView(model: model))
+        short.layoutSubtreeIfNeeded()
+        model.shown = []
+        let empty = NSHostingView(rootView: PopoverView(model: model))
+        empty.layoutSubtreeIfNeeded()
+        XCTAssertGreaterThan(short.fittingSize.height, empty.fittingSize.height + 40, "Recent rows must add their own height, not be cut or drawn under the buttons")
+        withExtendedLifetime((short, empty)) {}
         let host = NSHostingView(rootView: PopoverView(model: model))
         host.layoutSubtreeIfNeeded()
         XCTAssertGreaterThan(host.fittingSize.height, 200, "the panel lost its middle")

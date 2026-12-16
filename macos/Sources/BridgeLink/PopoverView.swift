@@ -1,4 +1,3 @@
-import AppKit
 import BridgeLinkCore
 import SwiftUI
 
@@ -25,8 +24,10 @@ struct PopoverView: View {
             // No ScrollView here: the screenshot tool (ImageRenderer) draws a ScrollView, or a
             // ViewThatFits that picks one, as an empty box. The middle is already short (3 Recent
             // rows, small tiles), and the cap below stops it from growing past the screen.
+            // Plain middle: it keeps its own height. The old ScrollView, and later a max-height
+            // frame, grew to the cap and left an empty gap; a custom Layout drew Recent under
+            // the Open BridgeLink button. The middle is short now (3 Recent rows, small tiles).
             middle
-                .modifier(CapHeight(cap: middleCap))
             ThemeButton("Open BridgeLink", symbol: "macwindow", kind: .accent, expands: true) { model.showDesk() }
             HStack {
                 ThemeButton("Quit", height: 32) { model.quit() }
@@ -43,62 +44,6 @@ struct PopoverView: View {
         .bridgeDrop(model)
         .overlay(alignment: .bottom) { ToastView(store: model.toast) }
         .onAppear { model.refreshMacBatteryLabel() }
-    }
-
-    /// The scrolling middle gets what is left of the capped panel after the header and the buttons.
-    private var middleCap: CGFloat {
-        let visible = Double(NSScreen.main?.visibleFrame.height ?? 0)
-        return CGFloat(PopoverFit.height(visible: visible)) - 250
-    }
-
-    private var middle: some View {
-        VStack(alignment: .leading, spacing: Theme.s10) {
-            Text(MenuPanelCopy.latest(model.latestNote))
-                .font(Theme.caption)
-                .foregroundStyle(Theme.secondary)
-                .lineLimit(1)
-            transfers
-            LazyVGrid(
-                columns: Array(repeating: GridItem(.flexible(), spacing: Theme.s6), count: 3),
-                spacing: Theme.s6
-            ) {
-                action("arrow.up.doc", "Send file") { model.pickFile() }
-                action("doc.on.clipboard", "Send clipboard") { model.sendClipboard() }
-                action("bell.and.waves.left.and.right", "Ring phone") { model.ring() }
-                action("bell.slash", "Stop ring") { model.stopRing() }
-                action("rectangle.on.rectangle", "Mirror screen") { model.mirrorLater() }
-            }
-            ThemeCard(pad: 10) {
-                FlagToggle(
-                    symbol: "bell.slash",
-                    title: "Pause phone notifications",
-                    isOn: Binding(get: { model.phonePause }, set: { model.pausePhone($0) })
-                )
-                FlagToggle(
-                    symbol: "battery.75",
-                    title: "Show battery on the icon",
-                    isOn: Binding(get: { model.menuBattery }, set: { model.setMenuBattery($0) })
-                )
-            }
-            ThemeCard(pad: 10) {
-                HStack(spacing: Theme.s8) {
-                    SongArt(base64: model.nowArt, size: 28)
-                    Text(model.nowPlaying).font(Theme.caption).foregroundStyle(Theme.text).lineLimit(1)
-                    Spacer(minLength: Theme.s0)
-                    ThemeRoundButton(symbol: "play.fill", helpText: "Play on phone") { model.sendMedia("play") }
-                    ThemeRoundButton(symbol: "pause.fill", helpText: "Pause") { model.sendMedia("pause") }
-                    ThemeRoundButton(symbol: "forward.fill", helpText: "Next") { model.sendMedia("next") }
-                }
-                PhoneVolume(model: model)
-            }
-            Text("RECENT")
-                .font(Theme.section)
-                .kerning(0.8)
-                .foregroundStyle(Theme.faint)
-                .accessibilityLabel("Recent")
-                .accessibilityAddTraits(.isHeader)
-            recent
-        }
     }
 
     /// A send or a file from the phone, with its bar and Cancel, so progress shows here too.
@@ -208,30 +153,5 @@ struct PopoverView: View {
                 .accessibilityElement(children: .combine)
             }
         }
-    }
-}
-
-/// Keeps the middle at its own height, but never taller than the cap (then the bottom is cut).
-/// A plain .frame(maxHeight:) grew to the cap and left an empty gap under Recent.
-private struct CapHeight: ViewModifier {
-    let cap: CGFloat
-
-    func body(content: Content) -> some View {
-        CapLayout(cap: cap) { content }
-    }
-}
-
-private struct CapLayout: Layout {
-    let cap: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard let child = subviews.first else { return .zero }
-        let ideal = child.sizeThatFits(.unspecified)
-        return CGSize(width: proposal.width ?? ideal.width, height: min(ideal.height, cap))
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard let child = subviews.first else { return }
-        child.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: nil))
     }
 }
