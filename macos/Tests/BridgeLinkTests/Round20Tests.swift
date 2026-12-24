@@ -91,7 +91,7 @@ final class Round20Tests: XCTestCase {
         let host = NSHostingView(rootView: DeskDetail(model: model, tab: Binding(get: { tab }, set: { tab = $0 })).frame(width: 980, height: 640))
         host.frame = NSRect(x: 0, y: 0, width: 980, height: 640)
         host.layoutSubtreeIfNeeded()
-        XCTAssertGreaterThan(PhoneVolume.built, before, "Settings does not build PhoneVolume(model:)")
+        XCTAssertEqual(PhoneVolume.built, before, "Settings should not duplicate Now Playing / PhoneVolume from Home")
         let actions = PhoneVolumeActions.make(model)
         actions.louder()
         XCTAssertEqual(model.lastMedia, "volume:50")
