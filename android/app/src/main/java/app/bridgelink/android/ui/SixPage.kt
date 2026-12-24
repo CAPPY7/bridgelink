@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -106,32 +105,31 @@ fun MirrorPage(model: PhoneModel, actions: PhoneActions) {
 @Composable
 private fun MirrorHero(model: PhoneModel, sharing: Boolean) {
     val c = Bridge.colors
-    val ink = if (sharing) c.heroInk else c.ink
-    val muted = if (sharing) c.heroMuted else c.muted
-    val glass = if (sharing) c.heroGlass else c.iconWell
-    val glassLine = if (sharing) c.heroGlassLine else c.line
-    val brush = if (sharing) Brush.linearGradient(listOf(c.heroTop, c.heroMid, c.heroEnd)) else Brush.linearGradient(listOf(c.offTop, c.offEnd))
+    val shape = RoundedCornerShape(BridgeTokens.heroRadius)
+    val well = if (sharing) c.iconWell else c.bg
+    val glyph = if (sharing) c.teal else c.muted
+    val border = if (sharing) c.teal.copy(alpha = 0.35f) else c.line
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(BridgeTokens.heroRadius))
-            .background(brush)
-            .then(if (sharing) Modifier else Modifier.border(BridgeTokens.hairline, c.line, RoundedCornerShape(BridgeTokens.heroRadius)))
+            .clip(shape)
+            .background(c.card)
+            .border(BridgeTokens.hairline, border, shape)
             .padding(BridgeTokens.heroPad)
             .testTag("mirror-hero"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(BridgeTokens.s10),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            MirrorDevice(R.drawable.lc_smartphone, glass, glassLine, ink)
-            Box(Modifier.width(BridgeTokens.mirrorWire).height(BridgeTokens.wire).background(if (sharing) c.linkGlow else c.line))
-            MirrorDevice(R.drawable.lc_laptop, glass, glassLine, ink)
+            MirrorDevice(R.drawable.lc_smartphone, well, glyph)
+            Box(Modifier.width(BridgeTokens.mirrorWire).height(BridgeTokens.wire).background(if (sharing) c.teal.copy(alpha = 0.45f) else c.line))
+            MirrorDevice(R.drawable.lc_laptop, well, glyph)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BridgeTokens.s8)) {
-            Box(Modifier.size(BridgeTokens.statusDot).clip(CircleShape).background(if (sharing) c.liveDot else c.idleDot))
+            Box(Modifier.size(BridgeTokens.statusDot).clip(CircleShape).background(if (sharing) c.ok else c.idleDot))
             Text(
                 if (sharing) "Sharing now" else "Share this screen",
-                color = ink,
+                color = c.ink,
                 fontFamily = Jakarta,
                 fontWeight = FontWeight.Bold,
                 fontSize = BridgeTokens.mirrorTitle,
@@ -140,7 +138,7 @@ private fun MirrorHero(model: PhoneModel, sharing: Boolean) {
         }
         Text(
             if (sharing) "to " + BannerWords.mac(model.macName) else model.mirrorStatus,
-            color = muted,
+            color = c.muted,
             fontFamily = Jakarta,
             fontWeight = FontWeight.Medium,
             fontSize = BridgeTokens.rowSub,
@@ -151,13 +149,12 @@ private fun MirrorHero(model: PhoneModel, sharing: Boolean) {
 }
 
 @Composable
-private fun MirrorDevice(icon: Int, glass: androidx.compose.ui.graphics.Color, line: androidx.compose.ui.graphics.Color, ink: androidx.compose.ui.graphics.Color) {
+private fun MirrorDevice(icon: Int, well: androidx.compose.ui.graphics.Color, ink: androidx.compose.ui.graphics.Color) {
     Box(
         Modifier
             .size(BridgeTokens.mirrorDevice)
             .clip(RoundedCornerShape(BridgeTokens.mirrorDeviceRadius))
-            .background(glass)
-            .border(BridgeTokens.hairline, line, RoundedCornerShape(BridgeTokens.mirrorDeviceRadius)),
+            .background(well),
         contentAlignment = Alignment.Center,
     ) {
         LineIcon(icon, null, ink, BridgeTokens.mirrorGlyph)

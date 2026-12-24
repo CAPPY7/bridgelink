@@ -43,11 +43,11 @@ fun HomePage(model: PhoneModel, actions: PhoneActions) {
         val wait = "Connect first"
         TileRow {
             ActionTile(R.drawable.lc_file_text, c.iconWell, c.teal, "Send file", if (on) "Photos or documents" else wait, "quick-file", actions::pickFile, Modifier.weight(1f), dimmed = !on)
-            ActionTile(R.drawable.lc_sticky_note, c.indigoWell, c.indigoInk, "Send note", if (on) "Text or a link" else wait, "go-send", { model.page = Page.Send }, Modifier.weight(1f), dimmed = !on)
+            ActionTile(R.drawable.lc_sticky_note, c.iconWell, c.teal, "Send note", if (on) "Text or a link" else wait, "go-send", { model.page = Page.Send }, Modifier.weight(1f), dimmed = !on)
         }
         TileRow {
-            ActionTile(R.drawable.lc_clipboard_list, c.amberWell, c.amberInk, "Clipboard", if (on) "Copy to the Mac" else wait, "quick-clipboard", actions::sendClipboard, Modifier.weight(1f), dimmed = !on)
-            ActionTile(R.drawable.lc_radar, c.roseWell, c.roseInk, "Find my Mac", if (on) "Ring the laptop" else wait, "find-sound", actions::ringMac, Modifier.weight(1f), dimmed = !on)
+            ActionTile(R.drawable.lc_clipboard_list, c.iconWell, c.teal, "Clipboard", if (on) "Copy to the Mac" else wait, "quick-clipboard", actions::sendClipboard, Modifier.weight(1f), dimmed = !on)
+            ActionTile(R.drawable.lc_radar, c.iconWell, c.teal, "Find my Mac", if (on) "Ring the laptop" else wait, "find-sound", actions::ringMac, Modifier.weight(1f), dimmed = !on)
         }
         if (!on && !model.macSaved) {
             SectionHeader("How to connect")

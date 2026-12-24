@@ -7,10 +7,9 @@ enum DeskTab: String, CaseIterable, Identifiable, Equatable {
     case home, notifications, messages, files, clipboard, shared, mirror, webcam, photos, devices, settings
 
     static let sidebarOrder: [DeskTab] = [
-        .home, .devices, .notifications,
-        .mirror, .webcam, .photos,
-        .files, .clipboard, .shared,
-        .messages, .settings,
+        .home, .devices, .notifications, .messages,
+        .files, .clipboard, .shared, .photos,
+        .mirror, .webcam, .settings,
     ]
 
     var id: String { rawValue }
@@ -163,11 +162,9 @@ struct DeskSidebar: View {
             brand
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.s12) {
-                    group("Phone", [.home, .devices, .notifications])
-                    group("Media", [.mirror, .webcam, .photos])
-                    group("Files", DeskTab.shown([.files, .clipboard, .shared]))
-                    group("Messages", [.messages])
-                    group("Settings", [.settings])
+                    group("Connect", [.home, .devices, .notifications, .messages])
+                    group("Share", DeskTab.shown([.files, .clipboard, .shared, .photos]))
+                    group("Tools", [.mirror, .webcam, .settings])
                 }
                 .padding(.horizontal, Theme.s10)
                 .padding(.bottom, Theme.s12)

@@ -149,7 +149,7 @@ class RedesignRoundBTest {
         val rows = listOf(
             "battery" to "batterySettings", "find-mac" to "findMac", "scan-settings" to "scan", "confirm-settings" to "confirm",
             "use-saved-mac" to "useSavedMac", "forget" to "forget", "clip-sync" to "toggleClipboard", "links-always" to "toggleLinks",
-            "dnd" to "dndAccess", "stop-ring" to "stopRing", "at-desk" to "toggleDesk", "lock-save" to "saveLock",
+            "stop-ring" to "stopRing", "at-desk" to "toggleDesk", "lock-save" to "saveLock",
             "diagnostics" to "diagnostics", "show-setup" to "showSetup", "reset-app" to "resetApp",
         )
         for ((tag, action) in rows) {
@@ -380,14 +380,13 @@ class RedesignRoundBTest {
     @Test
     fun alertsButtonsCallTheRealActions() {
         val model = PhoneModel()
+        model.installedApps = listOf(AppChoice("WhatsApp", "com.whatsapp"), AppChoice("Example", "com.example"))
         compose.setContent { NotificationsPage(model, recorder()) }
         compose.onNodeWithTag("mirror-page").performClick()
         compose.onNodeWithTag("dnd-alerts").performClick()
-        compose.onNodeWithTag("block-app").performScrollTo().performTextInput("com.example")
-        compose.onNodeWithTag("block-app-go").performScrollTo().performClick()
+        compose.onNodeWithTag("app-toggle-com.example").performScrollTo().performClick()
         compose.waitForIdle()
-        assertEquals(listOf("mirror", "dndAccess", "blockNotify"), calls)
-        assertEquals("com.example", model.blockApp)
+        assertEquals(listOf("mirror", "dndAccess", "toggleBlockedApp(com.example)"), calls)
         compose.onNodeWithText(BannerWords.alerts(false, "")).assertIsDisplayed()
     }
 
@@ -399,7 +398,7 @@ class RedesignRoundBTest {
         compose.onNodeWithTag("restricted").performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(listOf("restrictedHelp"), calls)
-        assertEquals(0, compose.onAllNodes(hasTestTag("block-app")).fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodes(hasTestTag("block-app-list")).fetchSemanticsNodes().size)
     }
 
     @Test

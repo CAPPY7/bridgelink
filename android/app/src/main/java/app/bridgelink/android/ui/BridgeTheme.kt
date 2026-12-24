@@ -606,7 +606,7 @@ private fun NavLabel(text: String) {
 @Composable
 private fun BridgeBar(model: PhoneModel) {
     val c = Bridge.colors
-    val primary = listOf(Page.Home, Page.Send, Page.Notifications, Page.Messages, Page.Files, Page.More)
+    val primary = listOf(Page.Home, Page.Send, Page.Notifications, Page.Messages, Page.More)
     Column {
         Box(Modifier.fillMaxWidth().height(BridgeTokens.hairline).background(c.line))
         NavigationBar(containerColor = c.card, tonalElevation = BridgeTokens.s0) {
@@ -664,7 +664,7 @@ fun Page.header(): String = when (this) {
 }
 
 /** Pages reached from More. They show a back arrow to More. */
-fun Page.underMore(): Boolean = this == Page.Remote || this == Page.Mirror || this == Page.History || this == Page.Settings
+fun Page.underMore(): Boolean = this == Page.Files || this == Page.Remote || this == Page.Mirror || this == Page.History || this == Page.Settings
 
 /** More and Alerts show the link in a banner and Settings in its first row, so the top bar skips it there. */
 fun Page.showsLinkLine(): Boolean = this != Page.Home && this != Page.More && this != Page.Notifications && this != Page.Settings

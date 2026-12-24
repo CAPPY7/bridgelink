@@ -6,11 +6,11 @@ object PageStateCopy {
         app.bridgelink.android.protocol.PageCopy.sentence(loading, failed)
 
     fun empty(page: String): String = when (page) {
-        "messages" -> "No texts yet."
+        "messages" -> "No text messages yet."
         "photos" -> "No photos yet."
-        "received" -> "No files from the Mac yet."
-        "history" -> "Nothing in the last 24 hours."
-        "files" -> "Files you send and receive will show here."
+        "received" -> "No recent activity yet. Send a file or note to see it here."
+        "history" -> "No transfers in the last 24 hours. Files and notes you send or receive will appear here."
+        "files" -> "No files yet. Tap Send files or Scan above to get started."
         else -> "Nothing here yet."
     }
 }

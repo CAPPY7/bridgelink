@@ -92,7 +92,6 @@ fun SettingsPage(model: PhoneModel, actions: PhoneActions) {
                         actions::toggleCalls,
                     )
                 },
-                { ActionSetting(R.drawable.lc_moon, "Sync Do Not Disturb", "", "dnd", actions::dndAccess) },
                 { ActionSetting(R.drawable.lc_bell_off, "Stop Mac ringing", "", "stop-ring", actions::stopRing) },
             ),
         )
@@ -158,10 +157,6 @@ fun SettingsPage(model: PhoneModel, actions: PhoneActions) {
                 SettingRow(R.drawable.lc_info, "BridgeLink", if (model.version.isNotEmpty()) "Version " + model.version else "Version unknown", "about")
             },
         )
-        GroupLabel("Recent")
-        ListCard {
-            Column(Modifier.padding(BridgeTokens.s14)) { RecentList(model.lines) }
-        }
     }
 }
 

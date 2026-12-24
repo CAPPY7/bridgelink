@@ -38,7 +38,7 @@ fun SendPage(model: PhoneModel, actions: PhoneActions) {
         SectionHeader("Choose what to send")
         TileRow {
             ActionTile(R.drawable.lc_file_text, c.iconWell, c.teal, "Choose file", "PDF, docs, photos, up to 4 GB", "send-file", actions::pickFile, Modifier.weight(1f))
-            ActionTile(R.drawable.lc_image, c.amberWell, c.amberInk, "Text from photo", "Copy words from a picture", "text-photo", actions::pickTextPhoto, Modifier.weight(1f))
+            ActionTile(R.drawable.lc_image, c.iconWell, c.teal, "Text from photo", "Copy words from a picture", "text-photo", actions::pickTextPhoto, Modifier.weight(1f))
         }
         Text(
             "Files go one by one, not as a whole folder.",
@@ -81,8 +81,10 @@ fun SendPage(model: PhoneModel, actions: PhoneActions) {
             singleLine = true,
         )
         BigButton("Open link on Mac", "send-link", actions::sendLink, tonal = true)
-        SectionHeader("In progress")
-        SendProgress(model, actions)
+        if (model.transferDetail.isNotEmpty()) {
+            SectionHeader("In progress")
+            SendProgress(model, actions)
+        }
         SectionHeader("Clipboard")
         ClipboardBlock(model, actions)
     }

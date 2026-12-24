@@ -5,13 +5,28 @@ public enum HistoryWords {
     public static func row(line: String, at: TimeInterval, now: Date = Date()) -> String {
         let when = clock(at, now: now)
         let text = line.trimmingCharacters(in: .whitespacesAndNewlines)
-        if text.hasPrefix("Saved "), text.contains("Downloads/BridgeLink") {
+        if text.hasPrefix("Saved "), let folder = savedFolder(text) {
             let name = StageFour.fileTitle(text)
             let size = sizeSuffix(text)
-            let middle = size.isEmpty ? "From the phone · File" : "From the phone · File · \(size)"
+            let place = "Saved in \(folder)"
+            let middle = size.isEmpty ? "From the phone · \(place)" : "From the phone · \(place) · \(size)"
             return "\(name)\n\(middle) · \(when)"
         }
         return "\(plain(text))\n\(when)"
+    }
+
+    /// Extracts the folder from "Saved report.pdf in Desktop" or "Saved report.pdf in Downloads/BridgeLink · 12 KB".
+    public static func savedFolder(_ line: String) -> String? {
+        var text = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard text.hasPrefix("Saved ") else { return nil }
+        text = String(text.dropFirst(6))
+        guard let inRange = text.range(of: " in ", options: .backwards) else { return nil }
+        var tail = String(text[inRange.upperBound...])
+        if let dot = tail.range(of: " · ") {
+            tail = String(tail[..<dot.lowerBound])
+        }
+        tail = tail.trimmingCharacters(in: .whitespacesAndNewlines)
+        return tail.isEmpty ? nil : tail
     }
 
     /// Drops a stored direction code. Ordinary sentences are left alone.

@@ -42,7 +42,7 @@ public enum DeskWords {
             break
         }
         if let mark = text.range(of: " · ") { text = String(text[..<mark.lowerBound]) }
-        if let mark = text.range(of: " in Downloads") { text = String(text[..<mark.lowerBound]) }
+        if let mark = text.range(of: " in ", options: .backwards) { text = String(text[..<mark.lowerBound]) }
         return text.trimmingCharacters(in: .whitespaces)
     }
 

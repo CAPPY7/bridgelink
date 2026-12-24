@@ -83,9 +83,18 @@ private struct MirrorBody: View {
                 VStack(alignment: .leading, spacing: Theme.s16) {
                     ThemeCard {
                         ThemeCardHeader(title: "Stream") { EmptyView() }
-                        HStack(spacing: Theme.s8) {
-                            ThemeStat(label: "Size", value: "\(six.picW)×\(six.picH)")
-                            ThemeStat(label: "Quality", value: DeskWords.qualityLabel(six.quality))
+                        VStack(alignment: .leading, spacing: Theme.s6) {
+                            HStack {
+                                Text("Size").font(Theme.caption).foregroundStyle(Theme.secondary)
+                                Spacer(minLength: Theme.s8)
+                                Text("\(six.picW)×\(six.picH)").font(Theme.rowTitle).foregroundStyle(Theme.text)
+                            }
+                            ThemeDivider()
+                            HStack {
+                                Text("Quality").font(Theme.caption).foregroundStyle(Theme.secondary)
+                                Spacer(minLength: Theme.s8)
+                                Text(DeskWords.qualityLabel(six.quality)).font(Theme.rowTitle).foregroundStyle(Theme.text)
+                            }
                         }
                         Text("Quality").font(Theme.caption).foregroundStyle(Theme.secondary)
                         ThemeChoices(

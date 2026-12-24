@@ -2,19 +2,19 @@ package app.bridgelink.android.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.layout.fillMaxWidth
+import app.bridgelink.android.NotifyBlockList
 import app.bridgelink.android.R
 
-/** Words for the mint banners on Alerts and More. Pure, so the unit test can run it. */
+/** Words for the banners on Alerts and More. Pure, so the unit test can run it. */
 object BannerWords {
     fun mac(name: String): String = name.trim().ifEmpty { "your Mac" }
 
@@ -35,8 +35,8 @@ object BannerWords {
 }
 
 /**
- * Alerts. The phone does not keep a list of mirrored notifications, so there is no feed here:
- * the page turns mirroring on, keeps an app off the Mac, and explains the sideload block.
+ * Alerts: turn notification mirroring and Do Not Disturb sync on, choose which installed apps
+ * may show on the Mac, and explain the sideload block if Android restricts access.
  */
 @Composable
 fun NotificationsPage(model: PhoneModel, actions: PhoneActions) {
@@ -61,24 +61,45 @@ fun NotificationsPage(model: PhoneModel, actions: PhoneActions) {
                 ActionSetting(R.drawable.lc_info, "Show me the steps", "", "restricted", actions::restrictedHelp)
             }
         } else {
-            GroupLabel("Keep an app off the Mac")
-            ListCard {
-                Column(Modifier.padding(BridgeTokens.s14), verticalArrangement = Arrangement.spacedBy(BridgeTokens.s10)) {
-                    OutlinedTextField(
-                        value = model.blockApp,
-                        onValueChange = { model.blockApp = it },
-                        modifier = Modifier.fillMaxWidth().testTag("block-app"),
-                        label = { Text("App package, like com.whatsapp") },
-                        singleLine = true,
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(BridgeTokens.fieldRadius),
+            val allApps = NotifyBlockList.merge(model.installedApps, model.blockedApps)
+            val mutedCount = model.blockedApps.size
+            GroupLabel(
+                if (mutedCount == 0) "Apps allowed on the Mac"
+                else if (mutedCount == 1) "Apps allowed on the Mac · 1 muted"
+                else "Apps allowed on the Mac · $mutedCount muted",
+            )
+            if (allApps.size > 5 || model.appQuery.isNotEmpty()) {
+                SearchField(model.appQuery, { model.appQuery = it }, "Search installed apps", "block-app-search")
+            }
+            val shown = NotifyBlockList.filter(allApps, model.appQuery).take(40)
+            ListCard(Modifier.testTag("block-app-list")) {
+                if (shown.isEmpty()) {
+                    Text(
+                        if (allApps.isEmpty()) "Your installed apps will appear here so you can mute any app with one tap."
+                        else "No installed app matches your search.",
+                        color = c.muted,
+                        fontFamily = Jakarta,
+                        fontSize = BridgeTokens.settingSub,
+                        modifier = Modifier.fillMaxWidth().padding(BridgeTokens.s16),
                     )
-                    PillButton("Block this app", R.drawable.lc_ban, "block-app-go", actions::blockNotify, c.mint, c.teal)
+                } else {
+                    shown.forEachIndexed { index, app ->
+                        if (index > 0) RowDivider()
+                        val allowed = app.pkg !in model.blockedApps
+                        SwitchSetting(
+                            R.drawable.lc_bell,
+                            app.label,
+                            if (allowed) "Showing on Mac" else "Kept off Mac",
+                            allowed,
+                            "app-toggle-" + app.pkg,
+                        ) { actions.toggleBlockedApp(app.pkg) }
+                    }
                 }
             }
             EmptyState(
                 Icons.Filled.Notifications,
-                "No mirrored list is kept here.",
-                "Banners show on the Mac. This page does not store the message text.",
+                "Notifications go straight to your Mac",
+                "When mirroring is on, new phone alerts appear on your Mac automatically. Turn off any app above to keep it private.",
             )
         }
     }

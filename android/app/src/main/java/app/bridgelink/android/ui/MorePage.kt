@@ -23,7 +23,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import app.bridgelink.android.R
 
-/** More: the link banner, then one big row for each page that is not on the bottom bar. */
+/** More: the link banner, then one clean row for each page that is not on the bottom bar. */
 @Composable
 fun MorePage(model: PhoneModel, actions: PhoneActions) {
     val c = Bridge.colors
@@ -34,13 +34,14 @@ fun MorePage(model: PhoneModel, actions: PhoneActions) {
             "more-banner",
             BannerWords.battery(model.linked, model.macBattery),
         )
+        MoreRow(R.drawable.lc_folder, c.iconWell, c.teal, "Files", "Send, scan and browse recent files", "more-files") { model.page = Page.Files }
         MoreRow(R.drawable.lc_mouse_pointer_2, c.iconWell, c.teal, "Remote", "Trackpad, volume and media keys for the Mac", "more-remote") { model.page = Page.Remote }
-        MoreRow(R.drawable.lc_cast, c.indigoWell, c.indigoInk, "Mirror", "Show this phone's screen on the Mac", "more-mirror") { model.page = Page.Mirror }
-        MoreRow(R.drawable.lc_history, c.amberWell, c.amberInk, "History", "Everything you sent and received", "more-history") {
+        MoreRow(R.drawable.lc_cast, c.iconWell, c.teal, "Mirror", "Show this phone's screen on the Mac", "more-mirror") { model.page = Page.Mirror }
+        MoreRow(R.drawable.lc_history, c.iconWell, c.teal, "History", "Everything you sent and received", "more-history") {
             model.page = Page.History
             actions.searchHistory()
         }
-        MoreRow(R.drawable.lc_settings, c.roseWell, c.roseInk, "Settings", "Connection, pairing, sharing and permissions", "more-settings") { model.page = Page.Settings }
+        MoreRow(R.drawable.lc_settings, c.iconWell, c.teal, "Settings", "Connection, pairing, sharing and permissions", "more-settings") { model.page = Page.Settings }
         FootNote(
             (if (model.version.isNotEmpty()) "BridgeLink " + model.version else "BridgeLink") + " · Encrypted link",
             "more-foot",

@@ -1,10 +1,10 @@
 import Foundation
 
-/// Command-1 through Command-9, in sidebar order.
+/// Command-1 through Command-9. Every shortcut opens a visible page (Shared Folder is hidden).
 public enum ShortcutMap {
     public static let order = [
         "home", "notifications", "messages", "files", "clipboard",
-        "shared", "mirror", "webcam", "photos",
+        "devices", "mirror", "webcam", "photos",
     ]
 
     public static func page(_ key: String) -> String? {

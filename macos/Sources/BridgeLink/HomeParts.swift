@@ -77,7 +77,7 @@ struct TileGrid: Layout {
     }
 }
 
-/// The teal-to-indigo card at the top of Home: phone, the locked bridge, this Mac, the status and the batteries.
+/// The native status card at the top of Home: phone, the locked bridge, this Mac, the status and the batteries.
 struct HomeHero: View {
     let phase: Phase
     let host: String
@@ -103,17 +103,17 @@ struct HomeHero: View {
             VStack(alignment: .leading, spacing: Theme.s6) {
                 HStack(spacing: Theme.s8) {
                     Circle()
-                        .fill(paired ? Theme.liveDot : Theme.fixed(ThemeTokens.hex.warning))
+                        .fill(paired ? Theme.connected : Theme.warning)
                         .frame(width: 10, height: 10)
                         .accessibilityLabel(MacLinkFace.label(look))
                     Text(title)
                         .font(Theme.heroTitle)
-                        .foregroundStyle(Theme.onHero)
+                        .foregroundStyle(Theme.text)
                         .lineLimit(1)
                 }
                 Text(MacLinkFace.explain(phase, host: host, port: port, paired: pairedCount))
                     .font(Theme.listen)
-                    .foregroundStyle(Theme.heroMuted)
+                    .foregroundStyle(Theme.secondary)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 let pills = DeskWords.heroPills(phoneBattery: phoneBattery, macBattery: macBattery)
@@ -122,12 +122,12 @@ struct HomeHero: View {
                         ForEach(pills, id: \.self) { pill in
                             Text(pill)
                                 .font(Theme.small)
-                                .foregroundStyle(Theme.onHero)
+                                .foregroundStyle(Theme.selectedText)
                                 .lineLimit(1)
                                 .padding(.horizontal, Theme.s10)
                                 .frame(height: 24)
-                                .background(Capsule().fill(Theme.heroGlass))
-                                .overlay(Capsule().stroke(Theme.heroGlassBorder, lineWidth: 1))
+                                .background(Capsule().fill(Theme.mintSoft))
+                                .overlay(Capsule().stroke(Theme.cardBorder, lineWidth: 1))
                         }
                     }
                 }
@@ -140,10 +140,10 @@ struct HomeHero: View {
                     Text(paired ? "Devices" : "Pair a phone").lineLimit(1)
                 }
                 .font(Theme.button)
-                .foregroundStyle(Theme.heroButtonText)
+                .foregroundStyle(Theme.onAccent)
                 .padding(.horizontal, Theme.s16)
                 .frame(height: Theme.control)
-                .background(RoundedRectangle(cornerRadius: Theme.radiusM, style: .continuous).fill(Theme.heroButton))
+                .background(RoundedRectangle(cornerRadius: Theme.radiusM, style: .continuous).fill(Theme.accent))
                 .contentShape(Rectangle())
                 .fixedSize()
             }
@@ -153,8 +153,12 @@ struct HomeHero: View {
         }
         .padding(Theme.s20)
         .frame(maxWidth: .infinity, minHeight: 138, alignment: .leading)
-        .background(Theme.hero)
+        .background(Theme.card)
         .clipShape(RoundedRectangle(cornerRadius: Theme.radiusHero, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.radiusHero, style: .continuous)
+                .stroke(Theme.cardBorder, lineWidth: 1)
+        )
         .accessibilityElement(children: .contain)
     }
 
@@ -177,13 +181,12 @@ struct HomeHero: View {
         VStack(spacing: Theme.s6) {
             Image(systemName: symbol)
                 .font(Theme.statusTitle)
-                .foregroundStyle(Theme.onHero)
+                .foregroundStyle(paired ? Theme.accent : Theme.secondary)
                 .frame(width: 44, height: 44)
-                .background(RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous).fill(Theme.heroGlass))
-                .overlay(RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous).stroke(Theme.heroGlassBorder, lineWidth: 1))
+                .background(RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous).fill(Theme.well))
             Text(name)
                 .font(Theme.small)
-                .foregroundStyle(Theme.heroMuted)
+                .foregroundStyle(Theme.secondary)
                 .lineLimit(1)
                 .truncationMode(.tail)
         }
@@ -193,13 +196,13 @@ struct HomeHero: View {
     private func bridge(_ on: Bool) -> some View {
         ZStack {
             Rectangle()
-                .fill(on ? Theme.glow : Theme.heroGlassBorder)
+                .fill(on ? Theme.accent.opacity(0.45) : Theme.cardBorder)
                 .frame(width: 44, height: 2)
             Image(systemName: on ? "lock.fill" : "lock.open")
                 .font(Theme.small)
-                .foregroundStyle(Theme.onHero)
+                .foregroundStyle(on ? Theme.accent : Theme.faint)
                 .frame(width: 22, height: 22)
-                .background(Circle().fill(Theme.heroGlass))
+                .background(Circle().fill(on ? Theme.mint : Theme.well))
         }
         .padding(.bottom, Theme.s20)
     }

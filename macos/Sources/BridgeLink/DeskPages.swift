@@ -5,7 +5,7 @@ import BridgeLinkCore
 struct DeskDetail: View {
     var model: LinkModel
     @Binding var tab: DeskTab
-    @State var inboxFilter = "All"
+    @State var inboxFilter = "Notifications"
     @State var inboxQuery = ""
     @State var fileFilter = "all"
     @State var openScans = UserDefaults.standard.object(forKey: "openScans") as? Bool ?? false
@@ -270,7 +270,7 @@ struct DeskDetail: View {
             }
             // Chips, not a ViewThatFits: each piece is built once so the page switch stays fast.
             HStack(spacing: Theme.s8) {
-                ForEach(["All", "Notifications", "Messages", "Files"], id: \.self) { name in
+                ForEach(["Notifications", "All", "Messages", "Files"], id: \.self) { name in
                     ThemeChip(title: name, on: inboxFilter == name) { inboxFilter = name }
                 }
             }
@@ -340,8 +340,10 @@ struct DeskDetail: View {
         return Group {
             if rows.isEmpty && !model.loads.failed("notifications") && !model.loads.loading("notifications") {
                 ThemeEmpty(
-                    title: "Nothing in the inbox yet",
-                    line: "Notifications, texts and received files show up here.",
+                    title: inboxFilter == "Notifications" ? "No phone notifications yet" : "Nothing in the inbox yet",
+                    line: inboxFilter == "Notifications"
+                        ? "When notification mirroring is on, new alerts from your phone appear here."
+                        : "Notifications, texts and received files show up here.",
                     height: 178
                 )
             } else {

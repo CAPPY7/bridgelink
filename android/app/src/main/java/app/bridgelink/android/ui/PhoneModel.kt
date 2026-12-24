@@ -59,6 +59,9 @@ class PhoneModel {
     /** The phone's own name for the Home hero, like "OnePlus 9". Empty shows "This phone". */
     var phoneName by mutableStateOf("")
     var blockApp by mutableStateOf("")
+    var installedApps by mutableStateOf(listOf<AppChoice>())
+    var blockedApps by mutableStateOf(setOf<String>())
+    var appQuery by mutableStateOf("")
     var nowPlaying by mutableStateOf("Nothing is playing")
     var clips by mutableStateOf(listOf<ClipRow>())
     var clipHistory by mutableStateOf(false)
@@ -155,6 +158,8 @@ class PhoneModel {
     }
 }
 
+data class AppChoice(val label: String, val pkg: String)
+
 data class ClipRow(val id: String, val text: String, val pinned: Boolean)
 
 data class HistoryRow(
@@ -198,6 +203,7 @@ interface PhoneActions {
     fun renameMac()
     fun useSavedMac()
     fun blockNotify()
+    fun toggleBlockedApp(pkg: String) {}
     fun repair()
     fun dndAccess()
     fun media(action: String)

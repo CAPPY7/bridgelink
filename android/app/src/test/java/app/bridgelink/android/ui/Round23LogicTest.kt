@@ -68,7 +68,7 @@ class Round23LogicTest {
 
     @Test
     fun messagesEmptyUsesPageStateCopy() {
-        assertEquals("No texts yet.", PageStateCopy.empty("messages"))
+        assertEquals("No text messages yet.", PageStateCopy.empty("messages"))
         val model = PhoneModel()
         compose.setContent { MessagesPage(model, QuietActions) }
         compose.onNodeWithText(PageStateCopy.empty("messages")).performScrollTo().assertIsDisplayed()

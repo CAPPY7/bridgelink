@@ -107,7 +107,7 @@ class RoundBWordsTest {
     @Test
     fun morePagesAreTheOnesBehindTheBackArrow() {
         val under = Page.entries.filter { it.underMore() }
-        assertEquals(listOf(Page.History, Page.Remote, Page.Mirror, Page.Settings), under)
+        assertEquals(listOf(Page.Files, Page.History, Page.Remote, Page.Mirror, Page.Settings), under)
         assertFalse(Page.More.showsLinkLine())
         assertFalse(Page.Settings.showsLinkLine())
         assertTrue(Page.Send.showsLinkLine())

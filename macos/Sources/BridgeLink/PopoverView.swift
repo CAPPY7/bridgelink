@@ -134,10 +134,10 @@ struct PopoverView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: Theme.s6) {
             HStack(alignment: .center, spacing: Theme.s10) {
-                LinkDot(phase: model.phase, onHero: true)
+                LinkDot(phase: model.phase, onHero: false)
                 VStack(alignment: .leading, spacing: Theme.s2) {
-                    Text(phoneTitle(model.phase)).font(Theme.nowPlaying).foregroundStyle(Theme.onHero)
-                    Text(statusLine(model)).font(Theme.caption).foregroundStyle(Theme.heroMuted).lineLimit(3)
+                    Text(phoneTitle(model.phase)).font(Theme.nowPlaying).foregroundStyle(Theme.text)
+                    Text(statusLine(model)).font(Theme.caption).foregroundStyle(Theme.secondary).lineLimit(3)
                 }
                 Spacer(minLength: Theme.s0)
             }
@@ -149,8 +149,12 @@ struct PopoverView: View {
         .padding(.horizontal, Theme.s12)
         .padding(.vertical, Theme.s8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.hero)
+        .background(Theme.card)
         .clipShape(RoundedRectangle(cornerRadius: Theme.radiusCard, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.radiusCard, style: .continuous)
+                .stroke(Theme.cardBorder, lineWidth: 1)
+        )
     }
 
     private func pill(_ symbol: String, _ text: String) -> some View {
@@ -159,11 +163,11 @@ struct PopoverView: View {
             Text(text).lineLimit(1)
         }
         .font(Theme.small)
-        .foregroundStyle(Theme.onHero)
+        .foregroundStyle(Theme.selectedText)
         .padding(.horizontal, Theme.s10)
         .frame(height: 24)
-        .background(Capsule().fill(Theme.heroGlass))
-        .overlay(Capsule().stroke(Theme.heroGlassBorder, lineWidth: 1))
+        .background(Capsule().fill(Theme.mintSoft))
+        .overlay(Capsule().stroke(Theme.cardBorder, lineWidth: 1))
     }
 
     private func action(_ symbol: String, _ title: String, _ run: @escaping () -> Void) -> some View {

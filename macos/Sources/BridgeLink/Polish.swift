@@ -67,27 +67,36 @@ struct FirstRunView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.s16) {
-            Text("Set up BridgeLink").font(.title2.weight(.semibold))
-            Text(stepTitle).font(.headline)
-            Text(stepBody).font(.body).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text("Set up BridgeLink")
+                .font(Theme.statusTitle)
+                .foregroundStyle(Theme.text)
+            Text(stepTitle)
+                .font(Theme.nowPlaying)
+                .foregroundStyle(Theme.text)
+            Text(stepBody)
+                .font(Theme.body)
+                .foregroundStyle(Theme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             if step == 1 {
-                Button("Allow notifications") { model.notifications() }
+                ThemeButton("Allow notifications", kind: .accent, expands: false) { model.notifications() }
             }
             if step == 3 {
                 Toggle("Launch at login", isOn: Binding(get: { model.launchAtLogin }, set: { _ in model.toggleLogin() }))
+                    .font(Theme.body)
+                    .foregroundStyle(Theme.text)
                     .toggleStyle(PillToggleStyle())
                     .accessibilityLabel("Launch at login")
                     .accessibilityValue(model.launchAtLogin ? "On" : "Off")
             }
             if step == 4 {
-                Button("Open Keyboard Shortcuts") { model.openFinderServices() }
+                ThemeButton("Open Keyboard Shortcuts", expands: false) { model.openFinderServices() }
             }
             HStack {
                 if step > 0 {
-                    Button("Back") { step -= 1 }
+                    ThemeButton("Back", expands: false) { step -= 1 }
                 }
                 Spacer()
-                Button(step == 5 ? "Done" : "Next") {
+                ThemeButton(step == 5 ? "Done" : "Next", kind: .accent, expands: false) {
                     if step == 5 {
                         model.finishSetup()
                     } else {
@@ -99,6 +108,7 @@ struct FirstRunView: View {
         }
         .padding(Theme.s24)
         .frame(width: 440)
+        .background(Theme.window)
         .tint(Theme.accent)
     }
 

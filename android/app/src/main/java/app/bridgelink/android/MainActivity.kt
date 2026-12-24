@@ -89,6 +89,7 @@ class MainActivity : AppCompatActivity(), PhoneActions {
 
     private val featurePermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         work.refreshPermissions()
+        AppBlockStore.refresh(this, model)
         val allowed = granted.values.all { it }
         if (!allowed) model.status = "That permission was not allowed. You can try again in Settings."
         else model.status = "Permission saved."
@@ -279,6 +280,7 @@ class MainActivity : AppCompatActivity(), PhoneActions {
     override fun renameMac() = work.renameMac()
     override fun useSavedMac() = work.useSavedMac()
     override fun blockNotify() = work.blockNotify()
+    override fun toggleBlockedApp(pkg: String) = AppBlockStore.toggle(this, model, pkg)
     override fun repair() = work.repair()
     override fun dndAccess() = work.dndAccess()
     override fun media(action: String) = easy.media(action)

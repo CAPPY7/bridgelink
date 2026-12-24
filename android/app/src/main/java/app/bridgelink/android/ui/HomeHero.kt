@@ -21,9 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -75,36 +73,20 @@ object HeroWords {
     }
 }
 
-/** The connection card: phone, lock, Mac; one status word; one main button. */
+/** The connection card: solid native surface with a subtle border; phone, lock, Mac; one status word; one main button. */
 @Composable
 fun HeroCard(model: PhoneModel, actions: PhoneActions) {
     val c = Bridge.colors
     val face = HeroWords.face(model)
     val on = face.on
-    val ink = if (on) c.heroInk else c.ink
-    val muted = if (on) c.heroMuted else c.muted
     val shape = RoundedCornerShape(BridgeTokens.heroRadius)
-    val fill = if (on) {
-        Brush.linearGradient(listOf(c.heroTop, c.heroMid, c.heroEnd), start = Offset.Zero, end = Offset.Infinite)
-    } else {
-        Brush.linearGradient(listOf(c.offTop, c.offEnd), start = Offset.Zero, end = Offset.Infinite)
-    }
-    val glow = c.heroGlow
+    val border = if (on) c.teal.copy(alpha = 0.30f) else c.line
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(fill)
-            .then(if (on) Modifier else Modifier.border(BridgeTokens.hairline, c.line, shape))
-            .drawBehind {
-                if (on) {
-                    drawCircle(
-                        Brush.radialGradient(listOf(glow, Color.Transparent), center = Offset(size.width, 0f), radius = size.width * 0.6f),
-                        radius = size.width * 0.6f,
-                        center = Offset(size.width, 0f),
-                    )
-                }
-            }
+            .background(c.card)
+            .border(BridgeTokens.hairline, border, shape)
             .padding(BridgeTokens.heroPad)
             .testTag("home-hero"),
     ) {
@@ -114,14 +96,14 @@ fun HeroCard(model: PhoneModel, actions: PhoneActions) {
             DeviceTile(R.drawable.lc_laptop, face.macLabel, face.macLine, on, Modifier.weight(1f).testTag("hero-mac"))
         }
         Row(
-            modifier = Modifier.padding(top = BridgeTokens.s14),
+            modifier = Modifier.padding(top = BridgeTokens.s16),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(BridgeTokens.s10),
         ) {
             StatusDot(model)
             Text(
                 face.word,
-                color = ink,
+                color = c.ink,
                 fontFamily = Jakarta,
                 fontWeight = FontWeight.Bold,
                 fontSize = BridgeTokens.heroTitle,
@@ -131,7 +113,7 @@ fun HeroCard(model: PhoneModel, actions: PhoneActions) {
         }
         Text(
             StatusText.detail(model.linked, model.linkPhase, model.status),
-            color = muted,
+            color = c.muted,
             fontFamily = Jakarta,
             fontWeight = FontWeight.Medium,
             fontSize = BridgeTokens.heroMeta,
@@ -143,9 +125,9 @@ fun HeroCard(model: PhoneModel, actions: PhoneActions) {
                 R.drawable.lc_send,
                 "hero-send",
                 { model.page = Page.Send },
-                c.heroButton,
-                c.heroButtonInk,
-                Modifier.padding(top = BridgeTokens.s14),
+                c.teal,
+                c.onTeal,
+                Modifier.padding(top = BridgeTokens.s16),
             )
         } else {
             PillButton(
@@ -155,7 +137,7 @@ fun HeroCard(model: PhoneModel, actions: PhoneActions) {
                 actions::scan,
                 c.teal,
                 c.onTeal,
-                Modifier.padding(top = BridgeTokens.s14),
+                Modifier.padding(top = BridgeTokens.s16),
             )
             Text(
                 HeroWords.hint(model.macSaved),
@@ -173,30 +155,32 @@ fun HeroCard(model: PhoneModel, actions: PhoneActions) {
 @Composable
 private fun DeviceTile(@DrawableRes icon: Int, label: String, line: String, on: Boolean, modifier: Modifier) {
     val c = Bridge.colors
-    val ink = if (on) c.heroInk else c.ink
-    val shape = RoundedCornerShape(BridgeTokens.deviceRadius)
     Column(
-        modifier = modifier
-            .clip(shape)
-            .background(if (on) c.heroGlass else c.teal.copy(alpha = 0.08f))
-            .border(BridgeTokens.hairline, if (on) c.heroGlassLine else c.line, shape)
-            .padding(horizontal = BridgeTokens.s6, vertical = BridgeTokens.s10),
+        modifier = modifier.padding(horizontal = BridgeTokens.s4, vertical = BridgeTokens.s4),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        LineIcon(icon, null, ink, BridgeTokens.deviceGlyph)
+        Box(
+            modifier = Modifier
+                .size(BridgeTokens.bigWell)
+                .clip(RoundedCornerShape(BridgeTokens.bigWellRadius))
+                .background(if (on) c.iconWell else c.bg),
+            contentAlignment = Alignment.Center,
+        ) {
+            LineIcon(icon, null, if (on) c.teal else c.muted, BridgeTokens.deviceGlyph)
+        }
         Text(
             label,
-            color = ink,
+            color = c.ink,
             fontFamily = Jakarta,
             fontWeight = FontWeight.Bold,
             fontSize = BridgeTokens.deviceName,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = BridgeTokens.s4),
+            modifier = Modifier.padding(top = BridgeTokens.s6),
         )
         Text(
             line,
-            color = if (on) c.heroMuted else c.muted,
+            color = c.muted,
             fontFamily = Jakarta,
             fontWeight = FontWeight.Medium,
             fontSize = BridgeTokens.deviceSub,
@@ -210,7 +194,7 @@ private fun DeviceTile(@DrawableRes icon: Int, label: String, line: String, on: 
 @Composable
 private fun LockBridge(on: Boolean) {
     val c = Bridge.colors
-    val wire = if (on) c.linkGlow else c.faint
+    val wire = if (on) c.teal.copy(alpha = 0.45f) else c.line
     Box(Modifier.width(BridgeTokens.bridgeWidth).height(BridgeTokens.icon), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxWidth().height(BridgeTokens.wire)) {
             drawLine(
@@ -226,15 +210,10 @@ private fun LockBridge(on: Boolean) {
             modifier = Modifier
                 .size(BridgeTokens.lock + BridgeTokens.lockRing * 2)
                 .clip(CircleShape)
-                .background(if (on) c.linkGlow.copy(alpha = 0.22f) else c.line),
+                .background(if (on) c.mint else c.bg),
             contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier.size(BridgeTokens.lock).clip(CircleShape).background(if (on) c.heroInk else c.card),
-                contentAlignment = Alignment.Center,
-            ) {
-                LineIcon(R.drawable.lc_lock, if (on) "Encrypted" else "Not linked", if (on) c.tealDeep else c.faint, BridgeTokens.lockIcon)
-            }
+            LineIcon(R.drawable.lc_lock, if (on) "Encrypted" else "Not linked", if (on) c.teal else c.faint, BridgeTokens.lockIcon)
         }
     }
 }
@@ -245,7 +224,7 @@ private fun StatusDot(model: PhoneModel) {
     val kind = StatusText.dot(model.linked, model.linkPhase)
     val color = when {
         model.linkPhase == "FATAL" && !model.linked -> MaterialTheme.colorScheme.error
-        kind == "on" -> c.liveDot
+        kind == "on" -> c.ok
         kind == "wait" -> c.wait
         else -> c.idleDot
     }
@@ -253,7 +232,7 @@ private fun StatusDot(model: PhoneModel) {
         modifier = Modifier
             .size(BridgeTokens.statusDot + BridgeTokens.dotRing * 2)
             .clip(CircleShape)
-            .background(if (kind == "on") color.copy(alpha = 0.22f) else Color.Transparent),
+            .background(if (kind == "on") color.copy(alpha = 0.18f) else Color.Transparent),
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(BridgeTokens.statusDot).clip(CircleShape).background(color))

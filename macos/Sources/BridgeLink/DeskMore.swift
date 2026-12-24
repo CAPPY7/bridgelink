@@ -152,9 +152,19 @@ extension DeskDetail {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             if face.state != .noPhone {
-                HStack(spacing: Theme.s8) {
-                    ThemeStat(label: "Phone battery", value: face.battery)
-                    ThemeStat(label: "Paired phones", value: "\(model.phoneList.count)")
+                ThemeDivider()
+                VStack(alignment: .leading, spacing: Theme.s8) {
+                    HStack {
+                        Text("Phone battery").font(Theme.caption).foregroundStyle(Theme.secondary)
+                        Spacer(minLength: Theme.s8)
+                        Text(face.battery).font(Theme.rowTitle).foregroundStyle(Theme.text)
+                    }
+                    ThemeDivider()
+                    HStack {
+                        Text("Paired phones").font(Theme.caption).foregroundStyle(Theme.secondary)
+                        Spacer(minLength: Theme.s8)
+                        Text("\(model.phoneList.count)").font(Theme.rowTitle).foregroundStyle(Theme.text)
+                    }
                 }
             }
             if let id = face.targetId {
@@ -331,7 +341,6 @@ extension DeskDetail {
                 }
                 VStack(alignment: .leading, spacing: Theme.s16) {
                     shortcutsCard
-                    MediaButtons(model: model)
                     aboutCard
                 }
             }
