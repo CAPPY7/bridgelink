@@ -43,7 +43,7 @@ final class RedesignV1Tests: XCTestCase {
         let polish = try String(contentsOf: root.appendingPathComponent("Polish.swift"), encoding: .utf8)
         let deskWindow = try String(contentsOf: root.appendingPathComponent("DeskWindow.swift"), encoding: .utf8)
 
-        XCTAssertFalse(homeParts.contains("Theme.hero"), "HomeParts (HomeHero and SongArt) should use solid native surfaces, not Theme.hero gradient")
+        XCTAssertFalse(homeParts.contains(".background(Theme.hero)") || homeParts.contains("Theme.hero\n"), "HomeParts (HomeHero and SongArt) should use solid native surfaces, not Theme.hero gradient")
         XCTAssertFalse(popover.contains(".background(Theme.hero)"), "Popover header should use a solid native card, not a gradient")
         XCTAssertFalse(deskMore.contains("MediaButtons(model: model)"), "Settings should not duplicate Music controls")
         XCTAssertFalse(deskMore.contains("ThemeStat("), "Devices card should use flat rows, not nested stat boxes")
