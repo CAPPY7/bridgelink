@@ -95,7 +95,7 @@ if "NavigationSplitView" not in desk:
     errors.append("DeskWindow is not a NavigationSplitView")
 if "contentShape(Rectangle())" not in desk:
     errors.append("DeskWindow sidebar row has no contentShape")
-if "Phone" not in desk or "Media" not in desk or "Files" not in desk or "Messages" not in desk or "Settings" not in desk:
+if "Connect" not in desk or "Share" not in desk or "Tools" not in desk:
     errors.append("DeskWindow sidebar is missing a section")
 
 lazy_needles = {
