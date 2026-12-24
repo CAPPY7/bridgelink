@@ -251,11 +251,15 @@ struct SongArt: View {
                     .accessibilityLabel("Song art")
             } else {
                 ZStack {
-                    Theme.hero
+                    Theme.mintSoft
                     Image(systemName: "music.note")
                         .font(Theme.statusTitle)
-                        .foregroundStyle(Theme.onHero)
+                        .foregroundStyle(Theme.accent)
                 }
+                .overlay(
+                    RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous)
+                        .stroke(Theme.cardBorder, lineWidth: 1)
+                )
                 .accessibilityHidden(true)
             }
         }

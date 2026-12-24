@@ -198,6 +198,7 @@ class MainActivity : AppCompatActivity(), PhoneActions {
         )
         model.restricted = work.restrictedBlocked()
         work.refreshPermissions()
+        AppBlockStore.refresh(this, model)
         refreshMacBattery()
         if (model.linked && StatusText.detail(true, "PAIRED", model.status) != model.status) model.status = "Paired with the Mac"
         work.autoConnect()

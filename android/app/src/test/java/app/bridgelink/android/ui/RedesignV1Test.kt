@@ -112,4 +112,26 @@ class RedesignV1Test {
         compose.setContent { NotificationsPage(model, QuietActions) }
         compose.onNodeWithText("Notifications go straight to your Mac").performScrollTo().assertIsDisplayed()
     }
+
+    @Test
+    fun appBlockStoreRefreshLoadsSavedBlockedAppsOnLaunch() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        Prefs.open(context).edit().putString("notifyOff", "com.existing.one,com.existing.two").commit()
+        val model = PhoneModel()
+        AppBlockStore.refresh(context, model)
+        assertTrue("com.existing.one" in model.blockedApps)
+        assertTrue("com.existing.two" in model.blockedApps)
+        assertTrue(model.installedApps.any { it.pkg == "com.existing.one" })
+        assertTrue(model.installedApps.any { it.pkg == "com.existing.two" })
+    }
+
+    @Test
+    fun mainActivityOnStartRefreshesAppBlockStoreAndRemoteHasNoGradients() {
+        val mainDir = java.io.File("src/main/java/app/bridgelink/android")
+        val mainAct = java.io.File(mainDir, "MainActivity.kt").readText()
+        val onStart = mainAct.substringAfter("override fun onStart()").substringBefore("override fun onResume()")
+        assertTrue("onStart must call AppBlockStore.refresh", onStart.contains("AppBlockStore.refresh(this, model)"))
+        val remote = java.io.File(mainDir, "ui/RemotePage.kt").readText()
+        assertFalse("RemotePage should not use gradients", remote.contains("Brush.linearGradient") || remote.contains("Brush.verticalGradient"))
+    }
 }

@@ -34,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -128,7 +127,7 @@ private fun Trackpad(model: PhoneModel, actions: PhoneActions) {
             .fillMaxWidth()
             .clip(shape)
             .border(BridgeTokens.hairline, c.line, shape)
-            .background(Brush.verticalGradient(listOf(c.mint, c.iconWell))),
+            .background(c.iconWell),
     ) {
         Box(Modifier.fillMaxWidth().height(BridgeTokens.pad - BridgeTokens.padButton)) {
         Box(
@@ -229,8 +228,12 @@ private fun MediaCard(model: PhoneModel, actions: PhoneActions) {
                     Modifier
                         .size(BridgeTokens.art)
                         .clip(RoundedCornerShape(BridgeTokens.artRadius))
-                        .background(Brush.linearGradient(listOf(c.heroEnd, c.heroTop))),
-                )
+                        .background(c.iconWell)
+                        .border(BridgeTokens.hairline, c.line, RoundedCornerShape(BridgeTokens.artRadius)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    LineIcon(R.drawable.lc_file_audio, null, c.teal, BridgeTokens.bigWellIcon)
+                }
                 Column(Modifier.weight(1f)) {
                     Text(RemoteWords.title(model.nowPlaying), color = c.ink, fontFamily = Jakarta, fontWeight = FontWeight.Bold, fontSize = BridgeTokens.tileTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("on the Mac", color = c.muted, fontFamily = Jakarta, fontWeight = FontWeight.Medium, fontSize = BridgeTokens.rowSub)
